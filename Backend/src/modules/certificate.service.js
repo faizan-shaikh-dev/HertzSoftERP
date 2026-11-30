@@ -289,9 +289,7 @@ const getStampBase64 = () => {
   return '';
 };
 
-let cachedLetterheadBg = null;
 const getLetterheadBgBase64 = () => {
-  if (cachedLetterheadBg) return cachedLetterheadBg;
   try {
     const candidates = [
       path.resolve(__dirname, '../assets/hertzsoft-letterhead-bg.jpg'),
@@ -303,8 +301,7 @@ const getLetterheadBgBase64 = () => {
     ];
     for (const p of candidates) {
       if (fs.existsSync(p)) {
-        cachedLetterheadBg = `data:image/jpeg;base64,${fs.readFileSync(p).toString('base64')}`;
-        return cachedLetterheadBg;
+        return `data:image/jpeg;base64,${fs.readFileSync(p).toString('base64')}`;
       }
     }
   } catch (err) {
@@ -411,25 +408,25 @@ export const getCertificateHtml = async (id) => {
     .page-content {
       position: relative;
       z-index: 1;
-      padding: 50mm 18mm 25mm 18mm;
+      padding: 48mm 18mm 25mm 18mm;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       height: 100%;
       box-sizing: border-box;
-      font-size: 13.5px;
-      line-height: 1.48;
+      font-size: 13px;
+      line-height: 1.42;
       color: #000000;
       text-align: justify;
     }
 
     .p-indent {
-      text-indent: 32px;
-      margin: 0 0 12px 0;
+      text-indent: 28px;
+      margin: 0 0 8px 0;
     }
 
     p {
-      margin: 0 0 12px 0;
+      margin: 0 0 8px 0;
     }
 
     .meta-row {
@@ -437,53 +434,161 @@ export const getCertificateHtml = async (id) => {
       justify-content: space-between;
       font-weight: 700;
       font-size: 13.5px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: #000000;
     }
 
     .candidate-address-box {
-      font-size: 13.5px;
-      line-height: 1.45;
-      margin-bottom: 16px;
+      font-size: 13px;
+      line-height: 1.35;
+      margin-bottom: 12px;
       color: #000000;
     }
 
     .subject-heading {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 700;
       text-align: center;
-      margin: 16px 0;
+      margin: 10px 0;
       color: #000000;
     }
 
     .clause-heading {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
       text-align: center;
       letter-spacing: 0.5px;
-      margin: 0 0 18px 0;
+      margin: 0 0 14px 0;
       color: #000000;
     }
 
     .bullet-list {
-      margin: 4px 0 14px 22px;
+      margin: 2px 0 10px 20px;
       padding: 0;
     }
 
     .bullet-list li {
-      margin-bottom: 6px;
-      line-height: 1.45;
+      margin-bottom: 4px;
+      line-height: 1.4;
     }
 
-    .sign-area {
+    .acceptance-section {
+      margin-top: 10px;
+    }
+
+    .acceptance-note {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #000000;
+    }
+
+    .acceptance-sign-grid {
       display: flex;
-      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .candidate-sign-col {
+      margin-left: 6mm;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 200px;
+    }
+
+    .candidate-sign-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: #000000;
+      text-align: center;
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .candidate-sign-label {
+      font-size: 12.5px;
+      color: #000000;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .meta-sign-col {
+      margin-left: auto;
+      margin-right: 28mm;
+      display: flex;
+      flex-direction: column;
+      min-width: 160px;
+    }
+
+    .sign-meta-row {
+      font-size: 13px;
+      line-height: 1.3;
+      color: #000000;
+      display: flex;
       align-items: flex-end;
-      margin-top: 20px;
+      margin-bottom: 5px;
+    }
+
+    .sign-meta-row strong {
+      font-weight: 700;
+      margin-right: 5px;
+    }
+
+    .sign-underline {
+      display: inline-block;
+      width: 28mm;
+      border-bottom: 1.2px solid #000000;
+      height: 1px;
+      margin-bottom: 2px;
+    }
+
+    .letterhead-footer-address {
+      position: absolute;
+      bottom: 5.5mm;
+      right: 18mm;
+      text-align: right;
+      color: #ffffff;
+      z-index: 2;
+      pointer-events: none;
+      font-family: 'Lato', 'Calibri', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .footer-addr-title {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      margin-bottom: 2px;
+      line-height: 1;
+    }
+
+    .footer-pin-icon {
+      width: 13px;
+      height: 13px;
+      fill: #ffffff;
+    }
+
+    .footer-company-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .footer-address-desc {
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.95;
+      line-height: 1.2;
     }
 
     .ceo-stamp-img {
-      height: 65px;
+      height: 52px;
       display: block;
       margin: 2px 0;
     }
@@ -551,6 +656,19 @@ export const getCertificateHtml = async (id) => {
     }
   `;
 
+  const footerOfficeAddressHtml = `
+    <div class="letterhead-footer-address">
+      <div class="footer-addr-title">
+        <svg class="footer-pin-icon" viewBox="0 0 24 24">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+        <span>ADDRESS:</span>
+      </div>
+      <div class="footer-company-title">HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</div>
+      <div class="footer-address-desc">Office No. 105, 1st Floor, Al-Ameer Tower, Jail Road (S), Dongri X Lane, Mumbai: 400 009</div>
+    </div>
+  `;
+
   // 1. Offer Letter Template (9 Pages - 1:1 Pixel Identical with Authentic Letterhead)
   if (cert.document_type === 'Offer Letter') {
     return `
@@ -599,27 +717,28 @@ export const getCertificateHtml = async (id) => {
               <li>Before commencing employment with Hertzsoft, you must provide evidence of your right to work in India and any other documentation requested by Hertzsoft.</li>
             </ul>
 
-            <div style="margin-top: 10px;">
+            <div style="margin-top: 6px;">
               Sincerely,<br>
               ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
               <strong>TAHSEEN S. GHATTE</strong><br>
               Chief Executive Officer
             </div>
 
-            <div style="margin-top: 16px;">
-              <p style="margin-bottom: 8px;">I have read, understood, and accept the above-mentioned terms.</p>
-              <div class="sign-area" style="margin-top: 8px;">
-                <div>
-                  <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
-                  Signature
+            <div class="acceptance-section">
+              <p class="acceptance-note">I have read, understood, and accept the above-mentioned terms.</p>
+              <div class="acceptance-sign-grid">
+                <div class="candidate-sign-col">
+                  <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                  <div class="candidate-sign-label">Signature</div>
                 </div>
-                <div style="text-align: right;">
-                  Place: Mumbai<br>
-                  Date: _________________
+                <div class="meta-sign-col">
+                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
                 </div>
               </div>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 2: Employment Agreement Preamble & Clauses 1-4a -->
@@ -651,6 +770,7 @@ export const getCertificateHtml = async (id) => {
               <p>a) Throughout the Employment Term, The Employee is required to follow the standard working hours, usually eight (8) hours per day, excluding breaks, as per the regulations set forth by applicable laws.</p>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 3: Employment Agreement Clauses 4b-9 -->
@@ -681,6 +801,7 @@ export const getCertificateHtml = async (id) => {
 
             <p><strong>9) Termination:</strong> This Agreement may be terminated by either party upon 15 days written notice to the other party. The Company may also terminate this Agreement immediately upon written notice to the Employee in the event of any of the Material Breach: The Employee commits a material breach of this Agreement, including but not limited to:</p>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 4: Employment Agreement Clauses 9 bullets - 11 -->
@@ -712,6 +833,7 @@ export const getCertificateHtml = async (id) => {
               <p>c) The Employee acknowledges that a breach of this clause could lead to substantial harm to the Company. Therefore, The Employee consents to the Company's entitlement to pursue injunctive relief in a Court of competent jurisdiction in the event of a breach or threatened breach of this clause.</p>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 5: Employment Agreement Clauses 12 - 15 -->
@@ -736,6 +858,7 @@ export const getCertificateHtml = async (id) => {
               <p>b) Additionally, The Employee is required to maintain strict confidentiality regarding the terms and conditions outlined in their service contract, as specified herein or as communicated subsequently. Under no circumstances should The Employee disclose this information to any employee or individual associated with the Company.</p>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 6: Employment Agreement Clauses 16 - 17 & Signatures -->
@@ -785,6 +908,7 @@ export const getCertificateHtml = async (id) => {
               </div>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 7: Annexure I (Salary Structure) -->
@@ -864,6 +988,7 @@ export const getCertificateHtml = async (id) => {
               </tbody>
             </table>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 8: Annexure II (List of Documents) -->
@@ -923,46 +1048,48 @@ export const getCertificateHtml = async (id) => {
 
               <p style="margin-top: 20px;">I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
-              <div class="sign-area" style="margin-top: 30px;">
-                <div>
-                  <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
-                  Signature
+              <div class="acceptance-sign-grid" style="margin-top: 18px;">
+                <div class="candidate-sign-col">
+                  <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                  <div class="candidate-sign-label">Signature</div>
                 </div>
-                <div style="text-align: right;">
-                  Place: Mumbai<br>
-                  Date: _________________
+                <div class="meta-sign-col">
+                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
                 </div>
               </div>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
         <!-- PAGE 9: Annexure III (Acknowledgement and Acceptance) -->
         <div class="page">
           ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
           <div class="page-content">
-            <div style="text-align: center; margin-bottom: 28px;">
+            <div style="text-align: center; margin-bottom: 24px;">
               <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – III</div>
               <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(Acknowledgement and Acceptance of Appointment)</div>
             </div>
 
-            <p style="margin-bottom: 22px;">a. Any change in the joining date must be sent to HR at least 7 days prior to your original joining date.</p>
+            <p style="margin-bottom: 16px;">a. Any change in the joining date must be sent to HR at least 7 days prior to your original joining date.</p>
 
-            <p style="margin-bottom: 24px;">b. I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on <strong>${joiningDateStr}</strong>.</p>
+            <p style="margin-bottom: 18px;">b. I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on <strong>${joiningDateStr}</strong>.</p>
 
-            <p style="margin-top: 25px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
+            <p style="margin-top: 18px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
 
-            <div class="sign-area" style="margin-top: 50px;">
-              <div>
-                <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
-                Signature
+            <div class="acceptance-sign-grid" style="margin-top: 24px;">
+              <div class="candidate-sign-col">
+                <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                <div class="candidate-sign-label">Signature</div>
               </div>
-              <div style="text-align: right;">
-                Place: Mumbai<br>
-                Date: _________________
+              <div class="meta-sign-col">
+                <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
               </div>
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
 
       </body>
@@ -1072,6 +1199,7 @@ export const getCertificateHtml = async (id) => {
               Chief Executive Officer
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
       </body>
       </html>
@@ -1126,6 +1254,7 @@ export const getCertificateHtml = async (id) => {
               Official Verification Serial: <strong>${cert.certificate_number}</strong> | Digitally signed and verifiable on the Hertzsoft ERP Portal.
             </div>
           </div>
+          ${footerOfficeAddressHtml}
         </div>
       </body>
       </html>
