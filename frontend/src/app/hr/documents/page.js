@@ -29,7 +29,8 @@ const DOC_TYPES = [
   'All Documents',
   'Offer Letter',
   'Experience Letter',
-  'Appraisal Letter'
+  'Appraisal Letter',
+  'Employment Letter'
 ];
 
 export default function DocumentIssuancePage() {

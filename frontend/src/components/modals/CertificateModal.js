@@ -24,7 +24,8 @@ import {
 const DOCUMENT_TYPES = [
   'Offer Letter',
   'Experience Letter',
-  'Appraisal Letter'
+  'Appraisal Letter',
+  'Employment Letter'
 ];
 
 const DOMAIN_OPTIONS = [
@@ -348,7 +349,14 @@ export default function CertificateModal({
             <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
               <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Annual Appraisal &amp; CTC Revision:</span> Official increment &amp; compensation revision document for core staff members.
+                <span className="font-bold">Annual Appraisal &amp; CTC Revision:</span> Official increment &amp; compensation revision document for core staff members with Annexure I salary breakdown.
+              </div>
+            </div>
+          ) : documentType === 'Employment Letter' ? (
+            <div className="p-3 bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-lg flex items-start gap-2.5 text-xs text-indigo-900 dark:text-indigo-200">
+              <Briefcase className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Confirmation of Employment:</span> Official letter certifying active employment, roles, responsibilities, and tenure at Hertzsoft Technologies.
               </div>
             </div>
           ) : (
@@ -436,11 +444,11 @@ export default function CertificateModal({
             </div>
           </div>
 
-          {/* Residential Address (Crucial for Offer Letter Page 1 & 2) */}
-          {documentType === 'Offer Letter' && (
+          {/* Residential Address (Crucial for Offer, Appraisal, & Experience Letters) */}
+          {['Offer Letter', 'Appraisal Letter', 'Experience Letter'].includes(documentType) && (
             <div>
               <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
-                Residential Address (Printed on Page 1 &amp; Agreement Preamble)
+                Residential Address (Printed on Document Header)
               </label>
               <textarea
                 rows={2}
@@ -565,8 +573,53 @@ export default function CertificateModal({
                 />
               </div>
             </div>
+          ) : documentType === 'Appraisal Letter' ? (
+            /* Appraisal Letter Compensation Breakdown */
+            <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg space-y-2">
+              <div className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                <IndianRupee className="w-3.5 h-3.5" />
+                <span>Revised Compensation (Annexure I Breakdown)</span>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                  Annual Revised Total CTC (₹) <span className="text-[#F5365C] font-bold">*</span>
+                </label>
+                <input
+                  type="number"
+                  required
+                  value={annualCtc}
+                  onChange={(e) => {
+                    setAnnualCtc(e.target.value);
+                    if (e.target.value) {
+                      setStipend(String(Math.round(Number(e.target.value) / 12)));
+                    }
+                  }}
+                  placeholder="e.g. 720000"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs font-bold font-mono rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                />
+                <span className="text-[10px] text-slate-500 mt-0.5 block">
+                  Gross Monthly: ₹{Math.round(Number(annualCtc || 0) / 12).toLocaleString('en-IN')}/mo
+                </span>
+              </div>
+            </div>
+          ) : documentType === 'Employment Letter' ? (
+            /* Employment Letter Details */
+            <div className="p-3.5 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-lg space-y-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                  Roles &amp; Responsibilities Clause
+                </label>
+                <textarea
+                  rows={3}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React..."
+                  className="w-full px-3.5 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition"
+                />
+              </div>
+            </div>
           ) : (
-            /* Standard Stipend / Evaluation for Certificate / Appt */
+            /* Standard Stipend / Evaluation for Experience Letter & Others */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
@@ -607,7 +660,13 @@ export default function CertificateModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
-                {documentType === 'Offer Letter' ? 'Expected Joining Date' : 'Tenure Start Date'}
+                {documentType === 'Offer Letter' 
+                  ? 'Expected Joining Date' 
+                  : documentType === 'Appraisal Letter'
+                  ? 'Effective Appraisal Date'
+                  : documentType === 'Employment Letter'
+                  ? 'Employed Since Date'
+                  : 'Tenure Start Date'}
               </label>
               <input
                 type="date"
@@ -617,10 +676,10 @@ export default function CertificateModal({
               />
             </div>
 
-            {documentType !== 'Offer Letter' && (
+            {['Experience Letter'].includes(documentType) && (
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
-                  Completion / End Date
+                  Relieving / Last Working Date
                 </label>
                 <input
                   type="date"
@@ -671,8 +730,10 @@ export default function CertificateModal({
                     {documentType === 'Offer Letter'
                       ? 'Generate 9-Page Offer Letter'
                       : documentType === 'Appraisal Letter'
-                      ? 'Generate Appraisal Letter'
-                      : 'Generate Experience Letter'}
+                      ? 'Generate 2-Page Appraisal Letter'
+                      : documentType === 'Employment Letter'
+                      ? 'Generate Employment Letter'
+                      : 'Generate 2-Page Experience Letter'}
                   </span>
                 </>
               )}

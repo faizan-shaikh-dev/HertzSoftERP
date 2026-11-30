@@ -42,10 +42,20 @@ const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
     const fyCode = getFinancialYearCode(issueDate);
     const [rows] = await pool.query(
       `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Experience Letter' AND certificate_number LIKE ?`,
-      [`HRE${fyCode}/EXP/%`]
+      [`HRE${fyCode}/EXPERIENCE/%`]
     );
     const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRE${fyCode}/EXP/${nextSeq}`;
+    return `HRE${fyCode}/EXPERIENCE/${nextSeq}`;
+  }
+
+  if (docType === 'Employment Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Employment Letter' AND certificate_number LIKE ?`,
+      [`HRE${fyCode}/EMPLOYMENT/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRE${fyCode}/EMPLOYMENT/${nextSeq}`;
   }
 
   const prefix = docType === 'Appointment Letter' 
@@ -289,6 +299,27 @@ const getStampBase64 = () => {
   return '';
 };
 
+const getSaqibStampBase64 = () => {
+  try {
+    const candidates = [
+      path.resolve(__dirname, '../assets/hertzsoft-saqib-stamp-signature.png'),
+      path.resolve(process.cwd(), 'Backend/src/assets/hertzsoft-saqib-stamp-signature.png'),
+      path.resolve(process.cwd(), 'src/assets/hertzsoft-saqib-stamp-signature.png'),
+      path.resolve(process.cwd(), '../Backend/src/assets/hertzsoft-saqib-stamp-signature.png'),
+      path.resolve(process.cwd(), 'frontend/public/images/hertzsoft-saqib-stamp-signature.png'),
+      path.resolve(process.cwd(), '../frontend/public/images/hertzsoft-saqib-stamp-signature.png')
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(p)) {
+        return `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not read Saqib stamp image file:', err.message);
+  }
+  return '';
+};
+
 const getLetterheadBgBase64 = () => {
   try {
     const candidates = [
@@ -332,11 +363,22 @@ export const getCertificateHtml = async (id) => {
   const cert = await getCertificateById(id);
   const letterheadBg = getLetterheadBgBase64();
   const stampSrc = getStampBase64();
+  const saqibStampSrc = getSaqibStampBase64();
   const issueDateStr = formatLongDate(cert.issue_date);
   const joiningDateStr = formatLongDate(cert.start_date || cert.issue_date);
   const ctcAmount = cert.annual_ctc ? Number(cert.annual_ctc) : 720000;
   const formattedCtc = formatInr(ctcAmount);
   const salary = calculateSalaryBreakdown(ctcAmount);
+
+  // Gender and Pronoun helpers
+  const isFemale = /^(ms\.?|mrs\.?|miss)\s+/i.test(cert.candidate_name) || /\b(muniza|muneeza|fatima|aisha|priya|pooja|sneha|anjali|neha|priyanka|riya|tanvi)\b/i.test(cert.candidate_name);
+  const genderHonorific = isFemale ? 'Ms.' : 'Mr.';
+  const genderHonorificUpper = isFemale ? 'MS.' : 'MR.';
+  const pronounSubject = isFemale ? 'She' : 'He';
+  const pronounSubjectLower = isFemale ? 'she' : 'he';
+  const pronounPossessive = isFemale ? 'her' : 'his';
+  const pronounObject = isFemale ? 'her' : 'him';
+  const cleanCandidateName = cert.candidate_name.replace(/^(mr\.?|ms\.?|mrs\.?|miss)\s+/i, '').trim();
 
   // Format address into 3-4 clean lines
   let fullAddress = cert.address || cert.emp_address || '60, Tandel Street North, Badrunnisa, Bldg,\n1st Floor, Flat No. 13, Siddhi Mohalla,\nDongri, Mumbai: 400 009';
@@ -1097,7 +1139,7 @@ export const getCertificateHtml = async (id) => {
     `;
   }
 
-  // 2. Appraisal Letter Template (Official Letterhead)
+  // 2. Appraisal Letter Template (Official Letterhead - 2 Pages Pixel-Identical)
   if (cert.document_type === 'Appraisal Letter') {
     return `
       <!DOCTYPE html>
@@ -1110,6 +1152,8 @@ export const getCertificateHtml = async (id) => {
         </style>
       </head>
       <body>
+
+        <!-- PAGE 1: Appraisal Salary Revision & Annexure I -->
         <div class="page">
           ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
           <div class="page-content">
@@ -1119,35 +1163,42 @@ export const getCertificateHtml = async (id) => {
             </div>
 
             <div class="candidate-address-box">
-              <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+              <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>
               ${addressHtml}
             </div>
 
             <div class="subject-heading">
-              Sub: Annual Performance Appraisal &amp; Compensation Revision
+              Sub: Appraisal Salary Revision as ${cert.course_or_domain}
             </div>
 
-            <p><strong>Dear Mr. ${cert.candidate_name},</strong></p>
+            <p><strong>${genderHonorific} ${cleanCandidateName},</strong></p>
 
-            <p class="p-indent">In recognition of your performance, dedication, and valuable contributions to Hertzsoft Technologies Private Limited during the recent evaluation cycle, the Management is pleased to announce your Annual Appraisal.</p>
+            <p class="p-indent">Congratulations! We are pleased to inform you that, following a review of your performance and contribution to Hertzsoft, the Company has approved the revision to your compensation as appraisal along with your designation being promoted as <strong>${cert.course_or_domain}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
-            <p class="p-indent">Based on your evaluation review, your performance rating has been assessed as <strong>${cert.performance_rating || 'Outstanding (A+)'}</strong>. Accordingly, your annual Cost to Company (CTC) has been revised to <strong>INR ${formattedCtc}</strong> per annum, effective from <strong>${joiningDateStr}</strong>.</p>
+            <p class="p-indent">Your revised salary will be effective from <strong>${joiningDateStr}</strong>. The revised compensation details are provided below:</p>
 
-            <p class="p-indent">Please find the detailed breakdown of your revised compensation structure in the table below:</p>
+            <div style="text-align: center; margin: 14px 0 10px 0;">
+              <div style="font-size: 16px; font-weight: 800; text-decoration: underline; color: #000000;">ANNEXURE – I</div>
+              <div style="font-size: 13.5px; font-weight: 600; color: #000000; margin-top: 2px;">(Salary Structure)</div>
+            </div>
 
-            <table class="annexure-table" style="margin: 12px 0;">
+            <table class="annexure-table" style="margin: 8px 0;">
               <thead>
                 <tr>
-                  <th style="width: 50px;" class="text-center">Sr</th>
+                  <th style="width: 45px;" class="text-center">Sr</th>
                   <th>Particulars</th>
-                  <th style="width: 140px;" class="text-center">Monthly (₹)</th>
-                  <th style="width: 140px;" class="text-center">Yearly (₹)</th>
+                  <th style="width: 140px;" class="text-center">Monthly</th>
+                  <th style="width: 140px;" class="text-center">Yearly</th>
                 </tr>
               </thead>
               <tbody>
+                <tr class="bg-gray-sub">
+                  <td class="text-center">A</td>
+                  <td colspan="3">GROSS SALARY</td>
+                </tr>
                 <tr>
                   <td class="text-center">1</td>
-                  <td>Basic Salary</td>
+                  <td>Basic</td>
                   <td class="text-center">${formatInr(salary.monthlyBasic)}</td>
                   <td class="text-center">${formatInr(salary.yearlyBasic)}</td>
                 </tr>
@@ -1165,60 +1216,152 @@ export const getCertificateHtml = async (id) => {
                 </tr>
                 <tr>
                   <td class="text-center">4</td>
-                  <td>Medical & Special Allowance</td>
+                  <td>Medical Allowance</td>
                   <td class="text-center">${formatInr(salary.monthlyMed)}</td>
                   <td class="text-center">${formatInr(salary.yearlyMed)}</td>
                 </tr>
                 <tr style="font-weight: 800; background-color: #f1f5f9;">
                   <td class="text-center">5</td>
-                  <td>Gross Total Compensation</td>
+                  <td>Total (Gross Salary)</td>
                   <td class="text-center">₹ ${formatInr(salary.monthlyGross)}</td>
                   <td class="text-center">₹ ${formatInr(salary.yearlyGross)}</td>
                 </tr>
+                <tr style="height: 12px;">
+                  <td colspan="4" style="background-color: #ffffff; border-left: none; border-right: none;"></td>
+                </tr>
+                <tr class="bg-gray-sub">
+                  <td class="text-center">B</td>
+                  <td colspan="3">DEDUCTIONS</td>
+                </tr>
                 <tr>
                   <td class="text-center">6</td>
-                  <td>Statutory Deductions (PT)</td>
+                  <td>Professional Tax</td>
                   <td class="text-center">${formatInr(salary.monthlyPt)}</td>
                   <td class="text-center">${formatInr(salary.yearlyPt)}</td>
                 </tr>
-                <tr style="font-weight: 900; background-color: #e2e8f0;">
-                  <td colspan="2">Net In-Hand Remuneration</td>
+                <tr style="height: 12px;">
+                  <td colspan="4" style="background-color: #ffffff; border-left: none; border-right: none;"></td>
+                </tr>
+                <tr style="font-weight: 900; background-color: #e2e8f0; font-size: 13.5px;">
+                  <td colspan="2">Total Renumeration Net Salary (A - B)</td>
                   <td class="text-center">₹ ${formatInr(salary.monthlyNet)}</td>
                   <td class="text-center">₹ ${formatInr(salary.yearlyNet)}</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
 
-            <p class="p-indent">All other terms and conditions of your Employment Agreement remain unchanged. We appreciate your persistent commitment and look forward to your continued excellence in achieving our organizational goals.</p>
+        <!-- PAGE 2: Agreement Witness & Deliverables -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content" style="padding-top: 55mm;">
+            <p style="margin-bottom: 25px; line-height: 1.45;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
 
-            <div style="margin-top: 25px;">
-              Sincerely,<br>
-              For <strong>HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong><br>
-              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
-              <strong>TAHSEEN S. GHATTE</strong><br>
-              Chief Executive Officer
+            <div style="margin-bottom: 30px; font-size: 13.5px; line-height: 1.6;">
+              <strong>Place: MUMBAI</strong><br>
+              <strong>Date: _______________________</strong>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 45px;">
+              <div style="line-height: 1.45; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
+                Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
+                <strong>MR. SAQIB NISAR GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
+              </div>
+              <div style="text-align: center; min-width: 200px;">
+                ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 68px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp" />` : ''}
+                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+              <div style="line-height: 1.45; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
+                Within named the Employee &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
+              </div>
+              <div style="text-align: center; min-width: 200px; padding-bottom: 5px;">
+                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+              </div>
             </div>
           </div>
           ${footerOfficeAddressHtml}
         </div>
+
       </body>
       </html>
     `;
   }
 
-  // 3. Experience Letter Template (Official Letterhead)
+  // 3. Experience & Relieving Letter Template (Official Letterhead - 2 Pages Pixel-Identical)
   if (cert.document_type === 'Experience Letter') {
+    const relievingRefNo = cert.certificate_number.replace('EXPERIENCE', 'RELIEVING').replace('/EXP/', '/RELIEVING/');
+    const resignationDateStr = cert.resignation_date 
+      ? formatLongDate(cert.resignation_date) 
+      : formatLongDate(new Date(new Date(cert.end_date || cert.issue_date).getTime() - 33 * 24 * 3600 * 1000));
+    const relievingDateStr = formatLongDate(cert.end_date || cert.issue_date);
+
     return `
       <!DOCTYPE html>
       <html lang="en">
       <head>
         <meta charset="UTF-8">
-        <title>Experience Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <title>Experience &amp; Relieving Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
         <style>
           ${sharedDocumentStyles}
         </style>
       </head>
       <body>
+
+        <!-- PAGE 1: Relieving Letter -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${relievingRefNo}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: Relieve from the post of ${cert.course_or_domain} at Hertzsoft Technologies Pvt. Ltd.
+            </div>
+
+            <p><strong>${genderHonorific} ${cleanCandidateName},</strong></p>
+
+            <p class="p-indent">We have received your resignation letter dated <strong>${resignationDateStr}</strong>, in which you requested to be relieved from your position with our company.</p>
+
+            <p class="p-indent">We are writing to inform you that your resignation has been accepted, and your duties have been concluded as of <strong>${relievingDateStr}</strong>, at the close of business hours. This action is subject to the terms and conditions outlined in your appointment letter and the <strong>Employment Agreement</strong> that you signed.</p>
+
+            <p class="p-indent">As stipulated in the Employment Agreement, we trust that you will uphold the confidentiality of the company’s trade secrets, proprietary information, and any other knowledge acquired during your employment. You are prohibited from engaging, either directly or indirectly, with any customer, client, or vendor with whom you had dealings during your tenure, or with any organization associated with such entities, for a period of 12 months following the cessation of your employment.</p>
+
+            <p class="p-indent">Furthermore, you acknowledge and agree that, except for your full and final settlement of compensation, which will be completed within 45 working days from the issuance of your clearance certificate, you have no outstanding claims or rights against the company, its officers, or employees.</p>
+
+            <p class="p-indent">You also confirm and agree that you will refrain from making or publishing any derogatory or disparaging statements or engaging in any activities intended to or likely to damage the reputation of the company or its affiliates, officers, or employees.</p>
+
+            <p class="p-indent">We extend our best wishes to you for your future endeavors.</p>
+
+            <div style="margin-top: 15px; margin-left: auto; width: 220px; text-align: center;">
+              ${stampSrc ? `<img src="${stampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">TAHSEEN GHATTE</strong><br>
+              <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 2: Experience Certificate (TO WHOMSOEVER IT MAY CONCERN) -->
         <div class="page">
           ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
           <div class="page-content">
@@ -1227,35 +1370,86 @@ export const getCertificateHtml = async (id) => {
               <div>Dated: ${issueDateStr}</div>
             </div>
 
-            <div style="text-align: center; margin: 25px 0 20px 0;">
-              <span style="font-size: 16px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px;">EXPERIENCE &amp; RELIEVING CERTIFICATE</span><br>
-              <span style="font-size: 13.5px; font-weight: 700; margin-top: 5px; display: inline-block;">TO WHOMSOEVER IT MAY CONCERN</span>
+            <div style="text-align: center; margin: 24px 0 26px 0;">
+              <span style="font-size: 17px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px; color: #000000;">TO WHOMSOEVER IT MAY CONCERN</span>
             </div>
 
-            <p class="p-indent">This is to certify that <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> was employed with <strong>M/s. Hertzsoft Technologies Private Limited</strong> from <strong>${joiningDateStr}</strong> to <strong>${formatLongDate(cert.end_date || cert.issue_date)}</strong>.</p>
+            <p class="p-indent">This is to certify that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked for the position of <strong>${cert.course_or_domain}</strong> starting from <strong>${joiningDateStr}</strong> to <strong>${relievingDateStr}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
-            <p class="p-indent">During his tenure of service with us, he was designated as <strong>${cert.course_or_domain}</strong>. His roles and responsibilities involved ${cert.roles_responsibilities || defaultRoles}</p>
+            <p class="p-indent">During ${pronounPossessive} tenure with the Company, ${pronounSubjectLower} carried out the responsibilities assigned to ${pronounObject} in accordance with the Company's requirements. ${pronounSubject} is sincere and hard-working person with a very professional approach.</p>
 
-            <p class="p-indent">During his employment with us, we found him to be sincere, hardworking, dedicated, and professionally competent with an overall performance rating of <strong>${cert.performance_rating || 'Excellent (A)'}</strong>. He has demonstrated strong teamwork and technical acumen across all project engagements.</p>
+            <p class="p-indent">To be the best of our knowledge ${pronounSubjectLower} bears a good moral character, team player and we found ${pronounObject} to be diligent and capable to handle the allocated task efficient with best of ${pronounPossessive} knowledge and abilities.</p>
 
-            <p class="p-indent">He has been relieved from his services and duties at Hertzsoft Technologies Private Limited at the close of working hours on <strong>${formatLongDate(cert.end_date || cert.issue_date)}</strong>. There are no outstanding dues pending from his end against the company.</p>
+            <p class="p-indent">This is to inform that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> has been relieved of all ${pronounPossessive} duties. We thank ${pronounObject} for ${pronounPossessive} contributions to the Company and We wish ${pronounObject} good luck and great future professional endeavors.</p>
 
-            <p>We take this opportunity to thank him for his valuable contributions and wish him all the best in his future endeavors and career milestones.</p>
-
-            <div style="margin-top: 35px;">
-              Sincerely,<br>
-              For <strong>HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong><br>
-              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
-              <strong>TAHSEEN S. GHATTE</strong><br>
-              Chief Executive Officer
-            </div>
-
-            <div style="margin-top: 30px; font-size: 11.5px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 8px;">
-              Official Verification Serial: <strong>${cert.certificate_number}</strong> | Digitally signed and verifiable on the Hertzsoft ERP Portal.
+            <div style="margin-top: 35px; margin-left: auto; width: 220px; text-align: center;">
+              ${stampSrc ? `<img src="${stampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">TAHSEEN GHATTE</strong><br>
+              <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
             </div>
           </div>
           ${footerOfficeAddressHtml}
         </div>
+
+      </body>
+      </html>
+    `;
+  }
+
+  // 4. Employment Letter Template (Confirmation of Employment - 1 Page Pixel-Identical)
+  if (cert.document_type === 'Employment Letter') {
+    const defaultEmploymentRoles = 'training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React. Her role involves preparing structured learning content, conducting hands-on coding sessions, mentoring learners, and ensuring they gain a strong foundation in front-end technologies.';
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Employment Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div></div>
+            </div>
+
+            <div style="text-align: center; margin: 22px 0 16px 0;">
+              <span style="font-size: 17px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px; color: #000000;">TO WHOMSOEVER IT MAY CONCERN</span>
+            </div>
+
+            <div style="text-align: center; font-size: 13.5px; font-weight: 700; margin-bottom: 24px; color: #000000;">
+              Sub: Confirmation of employment as ${cert.course_or_domain} for ${genderHonorific} ${cleanCandidateName}
+            </div>
+
+            <p class="p-indent">This is to certify that <strong>${genderHonorific} ${cleanCandidateName}</strong> has been employed with <strong>Hertzsoft Technologies Pvt. Ltd.</strong> as a <strong>${cert.course_or_domain}</strong> since <strong>${joiningDateStr}</strong>.</p>
+
+            <p class="p-indent">${pronounSubject} is responsible for ${cert.roles_responsibilities || defaultEmploymentRoles}</p>
+
+            <p class="p-indent">During ${pronounPossessive} tenure with us, ${pronounSubjectLower} has consistently demonstrated professionalism, dedication, and strong subject knowledge. ${pronounSubject} is a reliable team member and plays a valuable role in nurturing technical talent within our organization.</p>
+
+            <div style="margin-top: 25px; font-size: 13.5px; line-height: 1.6; color: #000000;">
+              <strong>Date:</strong> ${issueDateStr}<br>
+              <strong>Place:</strong> Mumbai
+            </div>
+
+            <div style="margin-top: 15px; font-size: 13px; line-height: 1.4; color: #000000;">
+              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 68px; display: block; margin-bottom: 4px;" alt="Official Seal" />` : ''}
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px;">SAQIB GHATTE</strong><br>
+              Founder &amp; CEO<br>
+              Hertzsoft Technologies Private Limited
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+
       </body>
       </html>
     `;
