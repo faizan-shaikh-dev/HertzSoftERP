@@ -58,6 +58,26 @@ const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
     return `HRE${fyCode}/EMPLOYMENT/${nextSeq}`;
   }
 
+  if (docType === 'Internship Offer Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Internship Offer Letter' AND certificate_number LIKE ?`,
+      [`HRI${fyCode}/OFFER/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRI${fyCode}/OFFER/${nextSeq}`;
+  }
+
+  if (docType === 'Internship Experience Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Internship Experience Letter' AND certificate_number LIKE ?`,
+      [`HRI${fyCode}/EXPERIENCE/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRI${fyCode}/EXPERIENCE/${nextSeq}`;
+  }
+
   const prefix = docType === 'Appointment Letter' 
     ? 'HZ-APPT' 
     : (docType === 'Internship Certificate' ? 'HZ-INT' : (docType === 'Experience Letter' ? 'HZ-EXP' : 'HZ-DOC'));
@@ -89,16 +109,18 @@ export const createCertificate = async (data, userId) => {
     performance_rating = 'Excellent'
   } = data;
 
-  // Strict Eligibility Check: Offer letters are ONLY for full-time staff & core team members
-  if (document_type === 'Offer Letter' && employee_id) {
+  // Auto-route Intern vs Staff if selected under general type
+  let effectiveDocType = document_type;
+  if (employee_id) {
     const [empRows] = await pool.query('SELECT id, type, name, address, city, salary_monthly FROM employees WHERE id = ?', [employee_id]);
     if (empRows.length > 0) {
       const emp = empRows[0];
-      if (emp.type !== 'Full-time') {
-        const error = new Error('Offer letters can strictly be issued to Full-time Staff & Core Team members. Trainees and Interns are not eligible.');
-        error.statusCode = 400;
-        error.code = 'ELIGIBILITY_ERROR';
-        throw error;
+      if (emp.type === 'Intern') {
+        if (effectiveDocType === 'Offer Letter') {
+          effectiveDocType = 'Internship Offer Letter';
+        } else if (effectiveDocType === 'Experience Letter') {
+          effectiveDocType = 'Internship Experience Letter';
+        }
       }
     }
   }
@@ -108,17 +130,18 @@ export const createCertificate = async (data, userId) => {
   if (!computedCtc && stipend) {
     computedCtc = Number(stipend) * 12;
   }
-  if (!computedCtc && document_type === 'Offer Letter') {
+  if (!computedCtc && effectiveDocType === 'Offer Letter') {
     computedCtc = 720000.00; // Standard baseline CTC fallback
   }
 
-  const certificate_number = await generateCertNumber(document_type, course_or_domain, issue_date);
+  const certificate_number = await generateCertNumber(effectiveDocType, course_or_domain, issue_date);
 
   const defaultRoles = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
 
   // Ensure valid issued_by user
   let effectiveUserId = userId;
-  if (!effectiveUserId) {
+  const [validUser] = await pool.query('SELECT id FROM users WHERE id = ?', [effectiveUserId]);
+  if (!validUser || validUser.length === 0) {
     const [uRows] = await pool.query('SELECT id FROM users LIMIT 1');
     effectiveUserId = uRows[0]?.id || null;
   }
@@ -134,7 +157,7 @@ export const createCertificate = async (data, userId) => {
       candidate_email || null,
       candidate_phone || null,
       address || null,
-      document_type,
+      effectiveDocType,
       course_or_domain,
       start_date || null,
       end_date || null,
@@ -594,6 +617,19 @@ export const getCertificateHtml = async (id) => {
       z-index: 2;
       pointer-events: none;
       font-family: 'Lato', 'Calibri', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .page-number-footer {
+      position: absolute;
+      bottom: 21mm;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #000000;
+      z-index: 2;
+      pointer-events: none;
     }
 
     .footer-addr-title {
@@ -1445,6 +1481,468 @@ export const getCertificateHtml = async (id) => {
               <strong style="font-size: 13.5px; letter-spacing: 0.5px;">SAQIB GHATTE</strong><br>
               Founder &amp; CEO<br>
               Hertzsoft Technologies Private Limited
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+      </body>
+      </html>
+    `;
+  }
+
+  // 5. Internship Offer Letter (8 Pages - 1:1 Pixel Identical with Authentic Letterhead)
+  if (cert.document_type === 'Internship Offer Letter') {
+    const nameParts = cleanCandidateName.split(/\s+/).filter(Boolean);
+    const firstName = nameParts.length > 2 ? nameParts[1] : (nameParts[0] || cleanCandidateName);
+    const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 5);
+    const internDurationWords = internDurationMonths === 1 ? 'ONE MONTH' : internDurationMonths === 2 ? 'TWO MONTHS' : internDurationMonths === 3 ? 'THREE MONTHS' : internDurationMonths === 4 ? 'FOUR MONTHS' : internDurationMonths === 5 ? 'FIVE MONTHS' : internDurationMonths === 6 ? 'SIX MONTHS' : `${internDurationMonths} MONTHS`;
+    const internEndDateStr = cert.end_date ? formatLongDate(cert.end_date) : formatLongDate(new Date(new Date(cert.start_date || cert.issue_date).getTime() + (internDurationMonths * 30.5 * 24 * 3600 * 1000)));
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Internship Offer Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+
+        <!-- PAGE 1: Offer cum Appointment of Internship -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: Offer cum Appointment of Internship as ${cert.course_or_domain}
+            </div>
+
+            <p><strong>Dear ${firstName},</strong></p>
+
+            <p class="p-indent">Congratulations! Following your application and the subsequent selection process, we are thrilled to extend an offer for the Internship as <strong>${cert.course_or_domain}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
+
+            <p class="p-indent">Your designation will be <strong>Junior ${cert.course_or_domain}</strong>, and your Personal Level will be 1. The location for your reporting will be ${cert.reporting_location || 'Dongri, Mumbai, India'}, and your expected joining date is <strong>${joiningDateStr}</strong>.</p>
+
+            <p class="p-indent">While this internship is primarily focused on skill development and hands-on experience, please be aware that the compensation is limited due to the nature of the internship. We understand the dedication and passion you bring to the role, and we're excited about the opportunity to work together.</p>
+
+            <p class="p-indent">Your appointment will be governed by the terms and conditions of Internship presented in <strong>Internship Agreement</strong>, as well as any rules, regulations, and practices currently in place at the time of internship.</p>
+
+            <p><strong>Please note:</strong></p>
+            <ul class="bullet-list">
+              <li>This offer is contingent upon satisfactory professional reference checks.</li>
+              <li>This offer is valid for 15 Days from the date of offer. Any extension shall be at the discretion of Hertzsoft and shall be communicated to you in writing.</li>
+              <li>Before commencing internship with Hertzsoft, you must provide evidence of your right to work in India and any other documentation requested by Hertzsoft.</li>
+            </ul>
+
+            <div style="margin-top: 6px;">
+              Sincerely,<br>
+              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 52px; display: block; margin: 2px 0;" alt="Official Stamp" />` : '<div style="height: 50px;"></div>'}
+              <strong>SAQIB GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+
+            <div class="acceptance-section">
+              <p class="acceptance-note">I have read, understood and accept the above-mentioned terms.</p>
+              <div class="acceptance-sign-grid">
+                <div class="candidate-sign-col">
+                  <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
+                  <div class="candidate-sign-label">Signature</div>
+                </div>
+                <div class="meta-sign-col">
+                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="page-number-footer">- 1 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 2: Internship Agreement Preamble & Clauses 1-4 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="clause-heading">INTERNSHIP AGREEMENT</div>
+
+            <p class="p-indent">This Internship Agreement ("Agreement") is hereby made, executed and entered into as of ${issueDateStr}, by and between <strong>M/S. HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong>, a company incorporated under the Companies Act, 2013, with its current working office located at Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009 (hereinafter referred to as "The Company"), and <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong>, residing at ${singleLineAddress} (hereinafter referred to as "The Intern").</p>
+
+            <p class="p-indent">WHEREAS, the Company desires to offer an internship to the Intern, and the Intern desires to accept such internship upon the terms and conditions set forth herein.</p>
+
+            <p class="p-indent">NOW, THEREFORE, in consideration of the mutual covenants contained herein, the parties agree as follows:</p>
+
+            <p><strong>1) Internship</strong></p>
+            <p>The Company agrees to provide the internship program as <strong>${cert.course_or_domain}</strong> (the "Internship") for a period of <strong>${internDurationWords}</strong>, commencing on <strong>${joiningDateStr}</strong>, and ending on <strong>${internEndDateStr}</strong> (the "Internship Term").</p>
+
+            <p><strong>2) Stipends:</strong></p>
+            <p>${cert.stipend ? `The Company agrees to provide a monthly stipend of INR ${formatInr(cert.stipend)}/- per month to the Intern during the active Internship Term.` : 'The Internship is an unpaid learning experience focused on skill development and gaining hands-on experience. The Company is committed to providing the Intern with valuable opportunities to learn and grow in their chosen field.'}</p>
+
+            <p><strong>3) Work Location:</strong></p>
+            <p>The Intern will be primarily working from the office located at Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009. The company also retains the authority to request the Intern to work remotely occasionally, in alignment with business requirements or governmental directives.</p>
+
+            <p><strong>4) Office Timings:</strong></p>
+            <p>During the Internship Term, the Intern is expected to adhere to the standard working hours, typically eight (8) hours per day, excluding breaks, within the limits set by relevant laws. The company may require the Intern to work additional hours or days, including weekends, based on project needs, business requirements, or for the satisfactory completion of the internship duties, within legal limits. Any changes to the internship\'s working hours will be prior communicated to the Intern.</p>
+            <p>The Intern’s work hours will be monitored by the company through established systems and processes, which are expected to always be adhered by the Intern.</p>
+          </div>
+          <div class="page-number-footer">- 2 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 3: Internship Agreement Clauses 5-7 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p><strong>5) Roles &amp; Responsibilities:</strong></p>
+            <p>During the Internship Tenure, The Intern agrees to diligently perform the duties and responsibilities assigned by the Company. These responsibilities may include, but are not limited to:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              <li>Contributing to relevant tasks or projects integral to the internship.</li>
+              <li>Conducting research and analytical tasks as directed by the Company.</li>
+              <li>Actively engaging in team meetings and offering valuable input during discussions.</li>
+              <li>Providing regular updates on project progress to the Team Leader/Project Manager.</li>
+              <li>Demonstrating the status of assigned projects through weekly presentations or as requested by relevant authorities.</li>
+              <li>Participating in policy formulation and system planning initiatives at state, regional, and national levels to advance the company\'s development.</li>
+              <li>Engaging in client counseling, interactions, and maintaining positive public relations.</li>
+              <li>Assisting in administrative planning and development across various projects.</li>
+              <li>Maintaining accurate records and documentation pertaining to assigned responsibilities.</li>
+              <li>Adhering strictly to Company policies and procedures.</li>
+              <li>Seeking guidance and clarification from supervisors whenever necessary.</li>
+              <li>Ensuring the confidentiality of sensitive Company information is always upheld.</li>
+              <li>Participating in training sessions and examinations as required for skill enhancement and professional development.</li>
+            </ul>
+
+            <p>This list is illustrative and not exhaustive. The Intern may be assigned additional responsibilities as deemed necessary by the Company.</p>
+            <p>By signing this agreement, The Intern acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>
+
+            <p><strong>6) Leaves:</strong></p>
+            <p>The Intern will be entitled to receive 2 days of paid Monthly Leaves / Casual Leaves / Paid Sick Leave for personal illness or medical appointments and leave on official public holidays observed by the Company.</p>
+            <p>Additional leave types, such as maternity / paternity leave, bereavement leave, and special leave, are available as per company policies. All leave requests should be submitted through Hertzsoft ERP Portal with advance notice, and approval is subject to operational requirements.</p>
+
+            <p><strong>7) Resignation:</strong></p>
+            <p>In the event of resignation, the Intern is required to provide a notice period of 15 working days. Any accrued but unused vacation days will be compensated accordingly. The company reserves the right to waive the notice period under certain circumstances.</p>
+          </div>
+          <div class="page-number-footer">- 3 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 4: Internship Agreement Clauses 8-10 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p><strong>8) Termination:</strong></p>
+            <p>This Agreement may be terminated by either party upon 15 days\' written notice to the other party. The Company may also terminate this Agreement immediately upon written notice to the Intern in the event of any of the Material Breach: The Intern commits a material breach of this Agreement, including but not limited to:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              <li>Instances of indiscipline, misconduct, or misappropriation.</li>
+              <li>Malpractice or unauthorized disclosure of confidential information.</li>
+              <li>Contravention of the Social Media Policy or Conflict of Interest Policy.</li>
+              <li>Acts undermining integrity, including embezzlement, misappropriation, misuse, or damage to Company assets, property, or reputation.</li>
+              <li>Refusal to obey instructions from duly authorized personnel.</li>
+              <li>Insolvency or conviction for offenses involving moral turpitude.</li>
+              <li>Breach of any terms or conditions outlined in the Agreement, Company policies, or other relevant documents or directives.</li>
+              <li>Behavior deemed detrimental to the Company\'s interests or those of its clients.</li>
+              <li>Continued absence from duty for more than eight (8) consecutive working days without proper authorization.</li>
+              <li>Prolonged ill health resulting in absence from work for a period exceeding two (2) months without a reasonable expectation of return.</li>
+            </ul>
+
+            <p><strong>9) No Alternate Employment / Contract</strong></p>
+            <p>During the internship period with the company, engagement in any form of secondary employment or internship or contractual commitments is strictly prohibited without prior written consent from the company. This prohibition extends to both direct and indirect associations with individuals, businesses, or entities, regardless of their profit motives, and irrespective of whether such engagements occur during or outside of the internship hours. Moreover, explicit written approval from the company must be obtained before undertaking any additional employment, commitments, entrepreneurial ventures, public or private roles, honorary positions, or positions with compensation.</p>
+            <p>Additionally, engaging, either directly or indirectly, in any activities that conflict with or undermine the company\'s best interests, as determined solely at the company\'s discretion, is prohibited. Furthermore, abstention from disclosing, accessing, or transferring any proprietary or confidential information belonging to the previous employer and/or their clients to the company\'s systems or premises is required. Upholding any agreements or obligations with the previous employer and/or their clients, without any violations, is also mandated.</p>
+
+            <p><strong>10) Non-Compete:</strong></p>
+            <p>During the Internship Term with the Company, the Intern will have access to sensitive information, including but not limited to key customers, competitor details, and other confidential data ("Confidential Information"). The Intern should acknowledge that the unauthorized disclosure of such Confidential Information could cause irreparable harm to the Company.</p>
+          </div>
+          <div class="page-number-footer">- 4 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 5: Internship Agreement Clauses 11-14 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p>Therefore, the Intern agrees that during internship term and for a period of 12 months thereafter, will not directly or indirectly engage with or provide any services to any clients, vendors, or competitors of the Company. Additionally, the Intern will refrain from soliciting any team members or resources associated with the Company during this period.</p>
+            <p>The Intern acknowledges that a breach of this clause could lead to substantial harm to the Company. Therefore, The Intern consents to the Company\'s entitlement to pursue injunctive relief in a Court of competent jurisdiction in the event of a breach or threatened breach of this clause.</p>
+
+            <p><strong>11) Education:</strong></p>
+            <p>During the Internship Tenure, if The Intern intends to appear for some examinations or attend classes, prior written permission must be obtained from the management. The request should include detailed information about the course, including the time frame involved.</p>
+
+            <p><strong>12) Confidentiality:</strong></p>
+            <p>As a participant in the internship program with the Company, the Intern will gain access to confidential and proprietary information integral to the company\'s business operations. This may encompass, but is not limited to, business strategies, financial data, client information, trade secrets, and any other proprietary details related to the company.</p>
+            <p>During the internship, the Intern is required to uphold the strict confidentiality of all such information. The Intern agrees not to disclose, reproduce, or utilize this information for any purpose other than the responsibilities assigned during the internship with the Company. This obligation remains in effect beyond the conclusion of the internship.</p>
+            <p>Any breach of this confidentiality obligation may result in the termination of the internship and may also lead to legal proceedings. Moreover, the Intern agrees to promptly return or, if applicable, destroy any company property or documents containing confidential information upon the conclusion of the internship.</p>
+            <p>This confidentiality obligation does not apply to information that is publicly available or becomes public knowledge through no fault of the Intern.</p>
+
+            <p><strong>13) Moral Responsibility &amp; Honesty:</strong></p>
+            <p>The Intern is entrusted with the responsibility to handle the company\'s finances, materials, and documents with the highest level of honesty and professional ethics. If the Intern is found guilty of gross indiscipline, fraud, misappropriation, or actions contrary to the interests of the Company, their services may be terminated without prior notice.</p>
+
+            <p><strong>14) Dispute Resolution and Governing law:</strong></p>
+            <p>The Parties shall endeavor to amicably resolve any claim, dispute, or controversy ("Dispute") arising from or relating to this Agreement, including disputes regarding its existence, validity, interpretation, or breach, through mutual</p>
+          </div>
+          <div class="page-number-footer">- 5 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 6: Internship Agreement Clause 15 & Signatures -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p>conciliation efforts. This Agreement and the Intern\'s engagement with the Company shall be governed by and construed in accordance with the laws of India. Any Dispute shall be exclusively subject to the jurisdiction of the courts in Mumbai. However, notwithstanding the above, the Company reserves the right to seek interim relief, including injunctions, to prevent any breach of this Agreement, in addition to any other available remedies.</p>
+
+            <p><strong>15) Background Check &amp; Medical Fitness Certificate:</strong></p>
+            <p>The Intern\'s appointment is subject to the fulfillment of the following conditions:</p>
+            <div style="margin-left: 15px; margin-bottom: 12px;">
+              <p>i) <strong>Acquisition of a Medical Fitness Certificate:</strong> The medical certificate must be issued by a qualified medical practitioner holding at least an M.B.B.S. Degree and registered with the Medical Council of India. The certificate\'s issuance date should not exceed one year from the date of application. Please refer to the attached email for the certificate format.</p>
+              <p>ii) <strong>Completion of Background Checks:</strong> This includes verifying the Intern\'s application materials, education, and employment history.</p>
+              <p>iii) Additionally, the Intern\'s employment is contingent upon their ability to work for the Company without any restrictions, such as being free from non-compete obligations or other restrictive clauses from previous employment.</p>
+            </div>
+
+            <p style="margin-top: 18px;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
+
+            <div style="margin-bottom: 20px; font-size: 13.5px; line-height: 1.5;">
+              <strong>Place: MUMBAI</strong><br>
+              <strong>Date: _______________________</strong>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px;">
+              <div style="line-height: 1.45; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
+                Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
+                <strong>MR. SAQIB NISAR GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                In the presence of ............. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
+              </div>
+              <div style="text-align: center; min-width: 200px;">
+                ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 65px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp" />` : ''}
+                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+              <div style="line-height: 1.45; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
+                Within named the Intern &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                In the presence of ............. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
+              </div>
+              <div style="text-align: center; min-width: 200px; padding-bottom: 5px;">
+                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+              </div>
+            </div>
+          </div>
+          <div class="page-number-footer">- 6 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 7: Annexure I (List of Documents to be Submitted) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; margin-bottom: 18px;">
+              <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – I</div>
+              <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(List of Documents to be Submitted)</div>
+            </div>
+
+            <table class="annexure-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;" class="text-center">Sr</th>
+                  <th style="width: 200px;">Category</th>
+                  <th>Documents</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">1</td>
+                  <td style="vertical-align: middle; font-weight: 600;">ID Proof &amp;<br>Address Proof</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Aadhar Card [Compulsory]</div>
+                    <div class="checkbox-item">&#9633; PAN Card [Compulsory]</div>
+                    <div class="checkbox-item">&#9633; Voter ID</div>
+                    <div class="checkbox-item">&#9633; Driving License</div>
+                    <div class="checkbox-item">&#9633; Passport</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">2</td>
+                  <td style="vertical-align: middle; font-weight: 600;">Educational Details</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Graduation Mark sheet of final semester / year</div>
+                    <div class="checkbox-item">&#9633; Post Graduation - Mark sheet of final semester/year</div>
+                    <div class="checkbox-item">&#9633; Any other Degree/Certificate Mark sheet of final semester / year</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">3</td>
+                  <td style="vertical-align: middle; font-weight: 600;">Medical Fitness</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Medical Certificate obtained from a registered Medical Practitioner</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top: 20px;">
+              <p><strong>Note:</strong></p>
+              <ol style="margin: 0 0 14px 20px; padding: 0;">
+                <li style="margin-bottom: 5px;">All documents should be submitted not later than 10 days from the date of joining, failing which this will be considered as non-compliance.</li>
+                <li>All documents should be self-attested Photocopy. Medical Certificate should be submitted Original.</li>
+              </ol>
+
+              <p style="margin-top: 16px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
+
+              <div class="acceptance-sign-grid" style="margin-top: 18px;">
+                <div class="candidate-sign-col">
+                  <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
+                  <div class="candidate-sign-label">Signature</div>
+                </div>
+                <div class="meta-sign-col">
+                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="page-number-footer">- 7 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 8: Annexure II (Acknowledgement and Acceptance) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; margin-bottom: 24px;">
+              <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – II</div>
+              <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(Acknowledgement and Acceptance of Appointment)</div>
+            </div>
+
+            <p style="margin-bottom: 18px;">a. Any change in the joining date must be sent to HR at least 7 days prior to your original joining date.</p>
+
+            <p style="margin-bottom: 20px;">b. I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on or before <strong>${joiningDateStr}</strong>.</p>
+
+            <p style="margin-top: 20px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
+
+            <div class="acceptance-sign-grid" style="margin-top: 24px;">
+              <div class="candidate-sign-col">
+                <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
+                <div class="candidate-sign-label">Signature</div>
+              </div>
+              <div class="meta-sign-col">
+                <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="page-number-footer">- 8 -</div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+      </body>
+      </html>
+    `;
+  }
+
+  // 6. Internship Experience Letter Template (2 Pages Pixel-Identical with Authentic Letterhead)
+  if (cert.document_type === 'Internship Experience Letter') {
+    const relievingRefNo = cert.certificate_number.replace('EXPERIENCE', 'RELIEVING').replace('/EXP/', '/RELIEVING/');
+    const nameParts = cleanCandidateName.split(/\s+/).filter(Boolean);
+    const firstName = nameParts.length > 2 ? nameParts[1] : (nameParts[0] || cleanCandidateName);
+    const relievingDateStr = formatLongDate(cert.end_date || cert.issue_date);
+    const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 4);
+    const durationMonthsStr = `${internDurationMonths} months`;
+    const technologiesStr = cert.roles_responsibilities || 'HTML, CSS, JS, jQuery, PHP & MySQL';
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Internship Experience &amp; Relieving Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+
+        <!-- PAGE 1: Intern Relieving Letter -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${relievingRefNo}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: Relieve from the post of ${cert.course_or_domain} at Hertzsoft Technologies Pvt. Ltd.
+            </div>
+
+            <p><strong>Dear ${firstName},</strong></p>
+
+            <p class="p-indent">We have received your communication indicating the completion of your internship with our company, effective <strong>${relievingDateStr}</strong>. We would like to express our appreciation for your contributions and dedication during your tenure with us. Your commitment and hard work have been invaluable to the team.</p>
+
+            <p class="p-indent">As per the terms of your internship agreement, we are pleased to inform you that your internship with Hertzsoft Technologies Pvt. Ltd. is concluded on <strong>${relievingDateStr}</strong>. This action is in accordance with the terms and conditions outlined in your appointment letter and Internship Agreement.</p>
+
+            <p class="p-indent">You are required to adhere to the confidentiality clause as outlined in the Internship Agreement, Clause No. 10. This includes maintaining the confidentiality of the company\'s proprietary information, trade secrets, and any other confidential data that you may have accessed during your internship. You are also prohibited from engaging with any customer, client, or vendor of the company, directly or indirectly, for a period of 12 months following the conclusion of your internship.</p>
+
+            <p class="p-indent">Please note that your full and final settlement of compensation, if applicable, will be processed and completed within 45 working days from the issuance of your clearance certificate.</p>
+
+            <p class="p-indent">By accepting this relieving letter, you confirm that you have no outstanding claims or rights against Hertzsoft Technologies Pvt. Ltd., its officers, or employees, except for the settlement mentioned above. Furthermore, you agree not to make any derogatory or disparaging statements or engage in any activities that may harm the reputation of the company, its affiliates, officers, or employees.</p>
+
+            <p class="p-indent">We extend our best wishes to you for your future endeavors. May you continue to achieve success in your career.</p>
+
+            <div style="margin-top: 15px; margin-left: auto; width: 220px; text-align: center;">
+              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">SAQIB GHATTE</strong><br>
+              <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+
+        <!-- PAGE 2: Internship Experience Certificate (TO WHOMSOEVER IT MAY CONCERN) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div style="text-align: center; margin: 24px 0 26px 0;">
+              <span style="font-size: 17px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px; color: #000000;">TO WHOMSOEVER IT MAY CONCERN</span>
+            </div>
+
+            <p class="p-indent">This is to certify that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked as an Intern for the position of <strong>${cert.course_or_domain} Intern</strong> for <strong>${durationMonthsStr}</strong> starting from <strong>${joiningDateStr}</strong>, till <strong>${relievingDateStr}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
+
+            <p class="p-indent"><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked on technologies such as <strong>${technologiesStr}</strong> during ${pronounPossessive} working period.</p>
+
+            <p class="p-indent">In this period, ${pronounSubjectLower} has shown full Sincerity, Dedication and Hard Work towards ${pronounPossessive} concerned job, which has helped in improving the management &amp; status of the company.</p>
+
+            <p class="p-indent">This is to inform you that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> has been relieved of all ${pronounPossessive} duties. We wish ${pronounObject} good luck and a great future ahead.</p>
+
+            <div style="margin-top: 35px; margin-left: auto; width: 220px; text-align: center;">
+              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">SAQIB GHATTE</strong><br>
+              <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
             </div>
           </div>
           ${footerOfficeAddressHtml}

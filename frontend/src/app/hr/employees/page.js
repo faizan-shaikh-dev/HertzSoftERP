@@ -593,12 +593,13 @@ export default function FullTimeEmployeesPage() {
         onConfirm={handleDeleteConfirm}
       />
 
-      {/* Offer Letter Issuance Modal (Restricted to Staff Only) */}
+      {/* Staff Document Issuance Modal (Restricted to Core Team / Staff Only) */}
       <CertificateModal
         isOpen={isOfferLetterModalOpen}
         onClose={() => setIsOfferLetterModalOpen(false)}
         initialCandidate={offerLetterCandidate}
         initialDocType="Offer Letter"
+        allowedDocTypes={['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter']}
         onSuccess={(newDoc) => {
           if (newDoc) {
             setPreviewCert(newDoc);

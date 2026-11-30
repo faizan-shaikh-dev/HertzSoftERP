@@ -28,7 +28,9 @@ import { toast } from 'react-toastify';
 const DOC_TYPES = [
   'All Documents',
   'Offer Letter',
+  'Internship Offer Letter',
   'Experience Letter',
+  'Internship Experience Letter',
   'Appraisal Letter',
   'Employment Letter'
 ];
@@ -125,9 +127,7 @@ export default function DocumentIssuancePage() {
     return documents.filter((doc) => {
       // Type filter
       if (selectedType !== 'All Documents') {
-        const docType = (doc.document_type || '').toLowerCase();
-        const filterType = selectedType.toLowerCase();
-        if (!docType.includes(filterType.replace('letter', '').replace('certificate', '').trim())) {
+        if (doc.document_type !== selectedType) {
           return false;
         }
       }
@@ -158,6 +158,12 @@ export default function DocumentIssuancePage() {
 
   const getDocTypeBadge = (type) => {
     const t = (type || '').toLowerCase();
+    if (t.includes('internship offer')) {
+      return 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800';
+    }
+    if (t.includes('internship experience')) {
+      return 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800';
+    }
     if (t.includes('internship')) {
       return 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800';
     }
@@ -172,6 +178,9 @@ export default function DocumentIssuancePage() {
     }
     if (t.includes('appraisal')) {
       return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+    }
+    if (t.includes('employment')) {
+      return 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
     }
     return 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
   };

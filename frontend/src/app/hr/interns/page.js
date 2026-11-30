@@ -18,9 +18,16 @@ import {
   DollarSign,
   AlertCircle,
   UserCheck,
-  Award
+  Award,
+  FileText
 } from 'lucide-react';
-import { EmployeeModal, EmployeeViewModal, ConfirmDeleteModal } from '@/components/modals';
+import { 
+  EmployeeModal, 
+  EmployeeViewModal, 
+  ConfirmDeleteModal,
+  CertificateModal,
+  CertificatePreviewModal
+} from '@/components/modals';
 import { toast } from 'react-toastify';
 
 const DOMAINS = [
@@ -53,6 +60,17 @@ export default function TraineesAndInternsPage() {
   const [viewIntern, setViewIntern] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Intern Document Generation & Preview States
+  const [internDocCandidate, setInternDocCandidate] = useState(null);
+  const [isInternDocModalOpen, setIsInternDocModalOpen] = useState(false);
+  const [previewCert, setPreviewCert] = useState(null);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+
+  const handleOpenIssueDoc = (intern) => {
+    setInternDocCandidate(intern);
+    setIsInternDocModalOpen(true);
+  };
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -220,6 +238,18 @@ export default function TraineesAndInternsPage() {
               title="Refresh Registry"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0077B6]' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => {
+                setInternDocCandidate(null);
+                setIsInternDocModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-purple-500/30 bg-purple-50/80 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs sm:text-sm font-semibold hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-all cursor-pointer shadow-2xs"
+              title="Issue Intern Document (Offer / Experience)"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Issue Document</span>
             </button>
 
             <button
@@ -488,6 +518,13 @@ export default function TraineesAndInternsPage() {
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
+                              onClick={() => handleOpenIssueDoc(intern)}
+                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer"
+                              title="Issue Official Intern Document (Offer / Experience)"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </button>
+                            <button
                               onClick={() => handleOpenView(intern)}
                               className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer"
                               title="View Profile"
@@ -574,6 +611,28 @@ export default function TraineesAndInternsPage() {
         loading={isDeleting}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
+      />
+
+      {/* Intern Document Issuance Modal (Restricted to Intern Documents Only) */}
+      <CertificateModal
+        isOpen={isInternDocModalOpen}
+        onClose={() => setIsInternDocModalOpen(false)}
+        initialCandidate={internDocCandidate}
+        initialDocType="Internship Offer Letter"
+        allowedDocTypes={['Internship Offer Letter', 'Internship Experience Letter']}
+        onSuccess={(newDoc) => {
+          if (newDoc) {
+            setPreviewCert(newDoc);
+            setIsPreviewModalOpen(true);
+          }
+        }}
+      />
+
+      {/* Intern Document 8-Page / 2-Page Authentic Preview Modal */}
+      <CertificatePreviewModal
+        isOpen={isPreviewModalOpen}
+        onClose={() => setIsPreviewModalOpen(false)}
+        certificate={previewCert}
       />
     </AppLayout>
   );
