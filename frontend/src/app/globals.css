@@ -261,22 +261,46 @@ tbody.table-striped-rows > tr:hover {
     padding: 0 !important;
   }
 
-  /* Hide app navigation, chrome, modal overlays when printing document preview */
-  nav, aside, header, footer, .sidebar, .navbar, .print\:hidden, [aria-hidden="true"] {
+  /* When printing from a modal or when any printable document modal is active, completely hide the background app layout */
+  body.printing-modal .app-layout-root,
+  body:has(.printable-modal-backdrop) .app-layout-root,
+  body.printing-modal #__next,
+  body:has(.printable-modal-backdrop) #__next,
+  body.printing-modal > *:not(.printable-modal-backdrop),
+  body:has(.printable-modal-backdrop) > *:not(.printable-modal-backdrop) {
     display: none !important;
   }
 
+  /* Hide app navigation, chrome, modal overlays, footers, and elements with print:hidden */
+  nav, aside, header, footer, .sidebar, .navbar, .print\:hidden, [aria-hidden="true"], [data-print-hidden="true"] {
+    display: none !important;
+  }
+
+  /* Reset sidebar margin on main content wrapper in print */
+  div[class*="lg:pl-"] {
+    padding-left: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
   /* Reset modal containers so they don't clip or darken the paper */
-  .fixed.inset-0 {
+  .printable-modal-backdrop,
+  .fixed.inset-0:has(.printable-document) {
     position: static !important;
     background: transparent !important;
     padding: 0 !important;
+    margin: 0 !important;
     max-height: none !important;
     height: auto !important;
     overflow: visible !important;
   }
 
-  .fixed.inset-0 > div[class*="max-w-"] {
+  .printable-modal-box,
+  .fixed.inset-0:has(.printable-document) > div[class*="max-w-"] {
+    position: static !important;
     max-height: none !important;
     height: auto !important;
     overflow: visible !important;

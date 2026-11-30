@@ -178,9 +178,9 @@ function QuotationViewContent() {
     <AppLayout title="Estimate & Commercial Proposal">
       <div className="container-fluid px-0 sm:px-2">
         {/* MAIN CARD */}
-        <div className="card shadow-sm mb-4 mainCard bg-white border border-[#DFEAF2] rounded-xl overflow-hidden">
+        <div className="card shadow-sm mb-4 mainCard bg-white border border-[#DFEAF2] rounded-xl overflow-hidden print:border-none print:shadow-none print:m-0 print:p-0 print:rounded-none">
           {/* Card Header with Back Button and Actions */}
-          <div className="card-header bg-white border-b border-[#DFEAF2] py-4 px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="card-header bg-white border-b border-[#DFEAF2] py-4 px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -257,7 +257,13 @@ function QuotationViewContent() {
                 {/* Print / PDF Button */}
                 <button
                   type="button"
-                  onClick={() => setIsPreviewModalOpen(true)}
+                  onClick={() => {
+                    if (viewTab === 'document' || viewTab === 'invoice') {
+                      window.print();
+                    } else {
+                      setIsPreviewModalOpen(true);
+                    }
+                  }}
                   className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs transition cursor-pointer"
                   title="Generate or Print Official PDF"
                 >
@@ -342,7 +348,7 @@ function QuotationViewContent() {
 
           {/* Tab Switcher: Official Estimate | Official Invoice | Data Grid | Revision History */}
           {quotation && (
-            <div className="flex items-center gap-1 px-4 sm:px-6 border-b border-slate-200 bg-slate-50/60 overflow-x-auto text-xs shrink-0">
+            <div className="flex items-center gap-1 px-4 sm:px-6 border-b border-slate-200 bg-slate-50/60 overflow-x-auto text-xs shrink-0 print:hidden">
               <button
                 type="button"
                 onClick={() => setViewTab('document')}
@@ -398,7 +404,7 @@ function QuotationViewContent() {
           )}
 
           {/* Card Body */}
-          <div className="card-body p-4 sm:p-6 bg-slate-50/40">
+          <div className="card-body p-4 sm:p-6 bg-slate-50/40 print:p-0 print:m-0 print:bg-white">
             {loading ? (
               <div className="py-20 text-center">
                 <RefreshCw className="w-8 h-8 animate-spin text-[#0077B6] mx-auto mb-3" />
@@ -420,16 +426,16 @@ function QuotationViewContent() {
               <>
                 {/* 1. OFFICIAL ESTIMATE VIEW */}
                 {viewTab === 'document' && (
-                  <div className="py-2 overflow-x-auto">
-                    <EstimateDocument quotation={quotation} />
+                  <div className="py-2 overflow-x-auto print:p-0 print:m-0 print:overflow-visible">
+                    <EstimateDocument quotation={quotation} printable={true} />
                   </div>
                 )}
 
                 {/* 2. OFFICIAL TAX INVOICE VIEW */}
                 {viewTab === 'invoice' && (
-                  <div className="py-2 space-y-4 overflow-x-auto">
+                  <div className="py-2 space-y-4 overflow-x-auto print:p-0 print:m-0 print:overflow-visible">
                     {!quotation.invoice_number && (
-                      <div className="max-w-4xl mx-auto p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-800">
+                      <div className="max-w-4xl mx-auto p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-800 print:hidden">
                         <div>
                           <strong>Note:</strong> This estimate has not been assigned a finalized Invoice Number yet.
                           You are viewing the draft tax invoice preview.
@@ -444,7 +450,7 @@ function QuotationViewContent() {
                         </button>
                       </div>
                     )}
-                    <InvoiceDocument quotation={quotation} />
+                    <InvoiceDocument quotation={quotation} printable={true} />
                   </div>
                 )}
 

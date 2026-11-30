@@ -10,19 +10,36 @@ export default function QuotationPreviewModal({ isOpen, onClose, quotation }) {
 
   useEffect(() => {
     setMounted(true);
+    const handleAfterPrint = () => {
+      document.body.classList.remove('printing-modal');
+    };
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('afterprint', handleAfterPrint);
+      document.body.classList.remove('printing-modal');
+    };
   }, []);
 
   if (!isOpen || !mounted || !quotation) return null;
 
-  const handlePrint = () => {w
+  const handlePrint = () => {
+    document.body.classList.add('printing-modal');
     window.print();
+    setTimeout(() => {
+      document.body.classList.remove('printing-modal');
+    }, 1500);
+  };
+
+  const handleModalClose = () => {
+    document.body.classList.remove('printing-modal');
+    onClose();
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-xs">
-      <div className="fixed inset-0 -z-10" onClick={onClose} aria-hidden="true" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-xs printable-modal-backdrop">
+      <div className="fixed inset-0 -z-10 print:hidden" onClick={handleModalClose} aria-hidden="true" />
 
-      <div className="relative w-full max-w-4xl bg-slate-100 dark:bg-[#0F172A] rounded-xl shadow-2xl border border-slate-200 dark:border-[#334155] overflow-hidden my-auto max-h-[95vh] flex flex-col">
+      <div className="relative w-full max-w-4xl bg-slate-100 dark:bg-[#0F172A] rounded-xl shadow-2xl border border-slate-200 dark:border-[#334155] overflow-hidden my-auto max-h-[95vh] flex flex-col printable-modal-box print:bg-white print:border-none print:shadow-none print:p-0 print:m-0">
         {/* Top Control Bar */}
         <div className="px-6 py-3.5 bg-[#0077B6] dark:bg-[#0F172A] dark:border-b dark:border-[#334155] text-white flex items-center justify-between shrink-0 shadow-sm print:hidden">
           <div className="flex items-center gap-3">
@@ -58,7 +75,7 @@ export default function QuotationPreviewModal({ isOpen, onClose, quotation }) {
             </button>
 
             <button
-              onClick={onClose}
+              onClick={handleModalClose}
               type="button"
               className="text-white hover:bg-white/20 p-1.5 rounded-full transition cursor-pointer"
               aria-label="Close"
@@ -69,8 +86,8 @@ export default function QuotationPreviewModal({ isOpen, onClose, quotation }) {
         </div>
 
         {/* Modal Body: 1:1 EstimateDocument */}
-        <div className="p-4 sm:p-6 overflow-y-auto overflow-x-auto flex-1 bg-slate-100 dark:bg-[#0B132B] print:p-0 print:bg-white">
-          <EstimateDocument quotation={quotation} />
+        <div className="p-4 sm:p-6 overflow-y-auto overflow-x-auto flex-1 bg-slate-100 dark:bg-[#0B132B] print:p-0 print:m-0 print:bg-white print:overflow-visible">
+          <EstimateDocument quotation={quotation} printable={true} />
         </div>
       </div>
     </div>

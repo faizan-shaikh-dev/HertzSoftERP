@@ -11,7 +11,7 @@ export default function AppLayout({ children, title, allowedRoles, requiredRoles
 
   return (
     <ProtectedRoute allowedRoles={roles}>
-      <div className="min-h-screen bg-[#F4F8FC] dark:bg-[#0B132B] flex font-sans antialiased text-[#19324D] dark:text-[#F8FAFC] transition-colors duration-150">
+      <div className="min-h-screen bg-[#F4F8FC] dark:bg-[#0B132B] flex font-sans antialiased text-[#19324D] dark:text-[#F8FAFC] transition-colors duration-150 app-layout-root">
         {/* Left Vertical Sidenav (template-hz collapsible style) */}
         <Sidebar 
           isOpen={mobileOpen} 
