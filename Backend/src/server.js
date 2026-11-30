@@ -28,7 +28,12 @@ const PORT = process.env.PORT;
 app.set('etag', false);
 
 // Security Headers & Strict CORS
-app.use(helmet());
+app.use(
+  helmet({
+    frameguard: false,
+    contentSecurityPolicy: false
+  })
+);
 
 const allowedOrigins = [
   'http://localhost:3000',

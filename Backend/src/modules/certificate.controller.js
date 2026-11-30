@@ -93,10 +93,27 @@ export const verifyCertificate = async (req, res, next) => {
 export const previewCertificateHtml = async (req, res, next) => {
   try {
     const html = await certService.getCertificateHtml(req.params.id);
+    res.removeHeader('X-Frame-Options');
+    res.setHeader('Content-Security-Policy', "frame-ancestors *");
     res.setHeader('Content-Type', 'text/html');
     return res.send(html);
   } catch (error) {
     next(error);
   }
 };
+
+// 6. Delete Certificate / Document
+export const deleteCertificate = async (req, res, next) => {
+  try {
+    const result = await certService.deleteCertificate(req.params.id);
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result.data
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 

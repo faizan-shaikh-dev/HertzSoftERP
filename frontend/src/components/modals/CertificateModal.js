@@ -13,17 +13,23 @@ import {
   CheckCircle2,
   AlertCircle,
   UserCheck,
-  Sparkles 
+  MapPin,
+  Briefcase,
+  Calendar,
+  Clock,
+  ShieldCheck,
+  ShieldAlert
 } from 'lucide-react';
 
 const DOCUMENT_TYPES = [
   'Offer Letter',
-  'Appointment Letter',
-  'Internship Certificate',
-  'Experience Letter'
+  'Experience Letter',
+  'Appraisal Letter'
 ];
 
 const DOMAIN_OPTIONS = [
+  'Senior Software Developer',
+  'Project Manager',
   'FullStack Software Engineer',
   'Backend Developer (Node.js/Python)',
   'Frontend Developer (React/Next.js)',
@@ -31,7 +37,7 @@ const DOMAIN_OPTIONS = [
   'Mobile App Developer (Flutter/React Native)',
   'UI/UX Product Designer',
   'QA & Automation Test Engineer',
-  'Data Analyst / AI Specialist'
+  'Digital Marketing Lead'
 ];
 
 const PERFORMANCE_RATINGS = [
@@ -41,13 +47,22 @@ const PERFORMANCE_RATINGS = [
   'Good (B)'
 ];
 
-export default function CertificateModal({ isOpen, onClose, onSuccess, initialCandidate = null }) {
+const DEFAULT_ROLES = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
+
+export default function CertificateModal({ 
+  isOpen, 
+  onClose, 
+  onSuccess, 
+  initialCandidate = null,
+  initialDocType = null 
+}) {
   const [mounted, setMounted] = useState(false);
 
-  const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0]);
+  const [documentType, setDocumentType] = useState(initialDocType || DOCUMENT_TYPES[0]);
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
   const [candidatePhone, setCandidatePhone] = useState('');
+  const [address, setAddress] = useState('');
   const [courseOrDomain, setCourseOrDomain] = useState(DOMAIN_OPTIONS[0]);
   const [customDomain, setCustomDomain] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -55,6 +70,13 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
   const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10));
   const [performanceRating, setPerformanceRating] = useState('Excellent (A)');
   const [stipend, setStipend] = useState('');
+  
+  // Offer Letter Specific Fields
+  const [annualCtc, setAnnualCtc] = useState('720000');
+  const [probationMonths, setProbationMonths] = useState(6);
+  const [experienceYears, setExperienceYears] = useState(3);
+  const [reportingLocation, setReportingLocation] = useState('Sandhurst Road (Mumbai City), India');
+  const [rolesResponsibilities, setRolesResponsibilities] = useState(DEFAULT_ROLES);
 
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
@@ -68,37 +90,92 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
 
   useEffect(() => {
     if (isOpen) {
-      setDocumentType(DOCUMENT_TYPES[0]);
+      const activeDocType = initialDocType || (initialCandidate?.type === 'Intern' ? 'Internship Certificate' : DOCUMENT_TYPES[0]);
+      setDocumentType(activeDocType);
+      
       setCandidateName(initialCandidate?.name || '');
-      setCandidateEmail(initialCandidate?.email || '');
+      setCandidateEmail(initialCandidate?.email || initialCandidate?.personal_email || '');
       setCandidatePhone(initialCandidate?.phone || '');
+      
+      // Address
+      const empAddr = initialCandidate?.address 
+        ? (initialCandidate?.city ? `${initialCandidate.address}, ${initialCandidate.city}` : initialCandidate.address)
+        : '60, Tandel Street North, Badrunnisa Bldg, 1st Floor, Flat No. 13, Siddhi Mohalla, Dongri, Mumbai: 400 009';
+      setAddress(empAddr);
+
+      // Domain / Designation
       setCourseOrDomain(DOMAIN_OPTIONS[0]);
       setCustomDomain(initialCandidate?.designation || '');
-      setStartDate(initialCandidate?.joining_date ? initialCandidate.joining_date.slice(0, 10) : '');
-      setEndDate(new Date().toISOString().slice(0, 10));
+      
+      setStartDate(initialCandidate?.joining_date ? initialCandidate.joining_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
+      setEndDate(initialCandidate?.internship_end_date ? initialCandidate.internship_end_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
       setIssueDate(new Date().toISOString().slice(0, 10));
       setPerformanceRating('Excellent (A)');
-      setStipend(initialCandidate?.stipend_monthly || initialCandidate?.salary_monthly || '');
+      
+      const monSalary = initialCandidate?.salary_monthly || initialCandidate?.stipend_monthly || '';
+      setStipend(monSalary);
+      if (monSalary) {
+        setAnnualCtc(String(Math.round(Number(monSalary) * 12)));
+      } else {
+        setAnnualCtc('720000');
+      }
+
+      setProbationMonths(initialCandidate?.probation_period_months || 6);
+      setExperienceYears(3);
+      setReportingLocation('Sandhurst Road (Mumbai City), India');
+      setRolesResponsibilities(DEFAULT_ROLES);
+
       setError('');
       setSelectedEmployeeId(initialCandidate?.id ? String(initialCandidate.id) : '');
 
-      // Load employees and interns list for quick auto-fill
+      // Load employees list
       employeeService.getEmployees().then(res => {
         setEmployees(res.data || []);
       }).catch(err => {
         console.error('Failed to load employee list in document modal:', err);
       });
     }
-  }, [isOpen, initialCandidate]);
+  }, [isOpen, initialCandidate, initialDocType]);
+
+  // Handle document type changes with strict eligibility check
+  const handleDocTypeChange = (newType) => {
+    setDocumentType(newType);
+    setError('');
+
+    // If switching to Offer Letter, verify selected candidate is not an intern
+    if (newType === 'Offer Letter' && selectedEmployeeId) {
+      const selectedEmp = employees.find(e => String(e.id) === String(selectedEmployeeId));
+      if (selectedEmp && selectedEmp.type === 'Intern') {
+        setSelectedEmployeeId('');
+        setCandidateName('');
+        setCandidateEmail('');
+        setCandidatePhone('');
+        toast.warning('Trainees / Interns are not eligible for Offer Letters. Please select a Core Team / Staff member.');
+      }
+    }
+  };
 
   const handleSelectEmployee = (empId) => {
     setSelectedEmployeeId(empId);
     if (!empId) return;
     const emp = employees.find(e => String(e.id) === String(empId));
     if (emp) {
+      // Guard against intern for Offer Letter
+      if (documentType === 'Offer Letter' && emp.type === 'Intern') {
+        toast.error('Offer Letters can strictly be issued to Full-time Staff & Core Team members only.');
+        setSelectedEmployeeId('');
+        return;
+      }
+
       setCandidateName(emp.name || '');
       setCandidateEmail(emp.email || emp.personal_email || '');
       setCandidatePhone(emp.phone || '');
+      
+      const empAddr = emp.address 
+        ? (emp.city ? `${emp.address}, ${emp.city}` : emp.address)
+        : address;
+      setAddress(empAddr);
+
       if (emp.joining_date) {
         setStartDate(emp.joining_date.slice(0, 10));
       }
@@ -108,16 +185,21 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
       if (emp.designation) {
         setCustomDomain(emp.designation);
       }
-      if (emp.stipend_monthly) {
-        setStipend(emp.stipend_monthly);
-      } else if (emp.salary_monthly) {
+      if (emp.salary_monthly) {
         setStipend(emp.salary_monthly);
+        setAnnualCtc(String(Math.round(Number(emp.salary_monthly) * 12)));
+      } else if (emp.stipend_monthly) {
+        setStipend(emp.stipend_monthly);
+        setAnnualCtc(String(Math.round(Number(emp.stipend_monthly) * 12)));
       }
+      if (emp.probation_period_months) {
+        setProbationMonths(emp.probation_period_months);
+      }
+
       if (emp.type === 'Intern') {
         setDocumentType('Internship Certificate');
-      } else {
-        setDocumentType('Offer Letter');
       }
+
       toast.info(`Auto-filled details for ${emp.name} (${emp.employee_code})`);
     }
   };
@@ -139,30 +221,46 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
       return;
     }
 
+    // Strict validation: Offer letter only for staff
+    if (documentType === 'Offer Letter' && selectedEmployeeId) {
+      const selectedEmp = employees.find(e => String(e.id) === String(selectedEmployeeId));
+      if (selectedEmp && selectedEmp.type === 'Intern') {
+        setError('Strict Eligibility Rule: Offer Letters can only be issued to Full-time Staff & Core Team members, not Interns or Trainees.');
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const payload = {
+        employee_id: selectedEmployeeId || null,
         document_type: documentType,
         candidate_name: candidateName.trim(),
         candidate_email: candidateEmail.trim() || null,
         candidate_phone: candidatePhone.trim() || null,
+        address: address.trim() || null,
         course_or_domain: domainFinal,
         start_date: startDate || null,
         end_date: endDate || null,
         issue_date: issueDate,
         performance_rating: performanceRating,
-        stipend: stipend ? Number(stipend) : null
+        stipend: stipend ? Number(stipend) : null,
+        annual_ctc: annualCtc ? Number(annualCtc) : null,
+        probation_months: probationMonths ? Number(probationMonths) : 6,
+        experience_years: experienceYears ? Number(experienceYears) : 3,
+        reporting_location: reportingLocation.trim() || 'Sandhurst Road (Mumbai City), India',
+        roles_responsibilities: rolesResponsibilities.trim() || DEFAULT_ROLES
       };
 
       const res = await certificateService.issueCertificate(payload);
-      toast.success(`${documentType} issued! ${res.data?.certificate_number || ''}`);
+      toast.success(`${documentType} issued successfully! (${res.data?.certificate_number || ''})`);
 
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(res.data);
       onClose();
     } catch (err) {
-      console.error('Error issuing certificate:', err);
-      const msg = err.message || 'Failed to issue certificate document.';
+      console.error('Error issuing document:', err);
+      const msg = err.response?.data?.error?.message || err.message || 'Failed to issue document.';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -170,19 +268,27 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
     }
   };
 
+  // Filter employee list based on Document Type
+  const eligibleEmployees = employees.filter(emp => {
+    if (documentType === 'Offer Letter') {
+      return emp.type !== 'Intern'; // Strictly staff & core team only
+    }
+    return true;
+  });
+
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/65 backdrop-blur-xs"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-xl bg-white dark:bg-[#1E293B] rounded-lg shadow-2xl border border-[#DFEAF2] dark:border-[#334155] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white dark:bg-[#1E293B] rounded-xl shadow-2xl border border-[#DFEAF2] dark:border-[#334155] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header - OJT Style */}
+        {/* Modal Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#4689C8] to-[#5FC8D6] flex items-center justify-center text-white shadow-sm">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#0072BC] to-[#00AEEF] flex items-center justify-center text-white shadow-sm">
               <Award className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -190,7 +296,7 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
                 Issue Official Document
               </h3>
               <p className="text-xs text-[#71869B] dark:text-[#94A3B8] mt-0.5">
-                Generate authenticated certificates with unique verification serial IDs
+                Generate authenticated Offer Letters, Agreements, and Certificates
               </p>
             </div>
           </div>
@@ -214,15 +320,15 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
             </div>
           )}
 
-          {/* Document Type */}
+          {/* Document Type Selector */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+            <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
               Document Category <span className="text-[#F5365C] font-bold ml-0.5">*</span>
             </label>
             <select
               value={documentType}
-              onChange={(e) => setDocumentType(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#4689C8] outline-none transition cursor-pointer font-semibold"
+              onChange={(e) => handleDocTypeChange(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition cursor-pointer font-bold"
             >
               {DOCUMENT_TYPES.map((dt) => (
                 <option key={dt} value={dt}>{dt}</option>
@@ -230,40 +336,65 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
             </select>
           </div>
 
+          {/* Eligibility & Notice Banners */}
+          {documentType === 'Offer Letter' ? (
+            <div className="p-3 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg flex items-start gap-2.5 text-xs text-blue-900 dark:text-blue-200">
+              <ShieldCheck className="w-4 h-4 text-[#0072BC] shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Staff &amp; Core Team Only:</span> This 9-page Offer Letter &amp; Employment Agreement is strictly reserved for permanent full-time staff members. Interns and trainees are not eligible.
+              </div>
+            </div>
+          ) : documentType === 'Appraisal Letter' ? (
+            <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Annual Appraisal &amp; CTC Revision:</span> Official increment &amp; compensation revision document for core staff members.
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg flex items-start gap-2.5 text-xs text-emerald-900 dark:text-emerald-200">
+              <Briefcase className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Experience &amp; Relieving Letter:</span> Formally confirms tenure, designation, conduct, and professional contributions at Hertzsoft Technologies.
+              </div>
+            </div>
+          )}
+
           {/* Quick Auto-fill from Employee Directory */}
-          {employees.length > 0 && (
+          {eligibleEmployees.length > 0 && (
             <div className="p-3 bg-[#F4F8FC] dark:bg-[#0F172A] border border-[#DFEAF2] dark:border-[#334155] rounded-lg">
-              <label className="flex items-center gap-1.5 text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] mb-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Auto-fill from Employee / Trainee (Optional)</span>
+              <label className="block text-xs font-bold text-[#0072BC] dark:text-[#5FC8D6] mb-1.5">
+                Auto-fill from Employee Directory ({documentType === 'Offer Letter' ? 'Staff Only' : 'All'})
               </label>
               <select
                 value={selectedEmployeeId}
                 onChange={(e) => handleSelectEmployee(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0077B6] outline-none cursor-pointer"
+                className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none cursor-pointer"
               >
                 <option value="">-- Choose employee to pre-fill details --</option>
                 <optgroup label="Staff & Core Team">
-                  {employees.filter(e => e.type !== 'Intern').map(emp => (
+                  {eligibleEmployees.filter(e => e.type !== 'Intern').map(emp => (
                     <option key={emp.id} value={emp.id}>
                       {emp.name} ({emp.employee_code}) - {emp.designation || emp.department}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Trainees & Interns">
-                  {employees.filter(e => e.type === 'Intern').map(intern => (
-                    <option key={intern.id} value={intern.id}>
-                      {intern.name} ({intern.employee_code}) - {intern.degree || intern.department}
-                    </option>
-                  ))}
-                </optgroup>
+                {documentType !== 'Offer Letter' && (
+                  <optgroup label="Trainees & Interns">
+                    {eligibleEmployees.filter(e => e.type === 'Intern').map(intern => (
+                      <option key={intern.id} value={intern.id}>
+                        {intern.name} ({intern.employee_code}) - {intern.degree || intern.department}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </div>
           )}
 
           {/* Candidate Name */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+            <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
               Candidate / Employee Full Name <span className="text-[#F5365C] font-bold ml-0.5">*</span>
             </label>
             <input
@@ -271,28 +402,28 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
               required
               value={candidateName}
               onChange={(e) => setCandidateName(e.target.value)}
-              placeholder="e.g. Aman Sharma"
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+              placeholder="e.g. FAIZAN FAROOK KAZI"
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-semibold"
             />
           </div>
 
           {/* Candidate Contact */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+              <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
                 Email Address
               </label>
               <input
                 type="email"
                 value={candidateEmail}
                 onChange={(e) => setCandidateEmail(e.target.value)}
-                placeholder="aman@example.com"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                placeholder="candidate@example.com"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+              <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
                 Phone Number
               </label>
               <input
@@ -300,102 +431,146 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
                 value={candidatePhone}
                 onChange={(e) => setCandidatePhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition font-mono"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-mono"
               />
             </div>
           </div>
 
+          {/* Residential Address (Crucial for Offer Letter Page 1 & 2) */}
+          {documentType === 'Offer Letter' && (
+            <div>
+              <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                Residential Address (Printed on Page 1 &amp; Agreement Preamble)
+              </label>
+              <textarea
+                rows={2}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="e.g. 60, Tandel Street North, Badrunnisa Bldg, 1st Floor, Flat No. 13, Siddhi Mohalla, Dongri, Mumbai: 400 009"
+                className="w-full px-3.5 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition"
+              />
+            </div>
+          )}
+
           {/* Domain / Role */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Role / Specialization Domain <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+            <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+              Designation / Role Title <span className="text-[#F5365C] font-bold ml-0.5">*</span>
             </label>
             <div className="space-y-2">
               <select
                 value={courseOrDomain}
                 onChange={(e) => setCourseOrDomain(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition cursor-pointer"
+                className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
               >
                 {DOMAIN_OPTIONS.map((dm) => (
                   <option key={dm} value={dm}>{dm}</option>
                 ))}
-                <option value="Custom">Custom / Other Specialty...</option>
+                <option value="Custom">Custom / Specific Job Title...</option>
               </select>
 
-              {courseOrDomain === 'Custom' && (
+              {(courseOrDomain === 'Custom' || customDomain) && (
                 <input
                   type="text"
                   required
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
-                  placeholder="Type custom role or job title..."
-                  className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition"
+                  placeholder="Enter exact role (e.g. Project Manager, Senior Software Developer)..."
+                  className="w-full px-3.5 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-semibold"
                 />
               )}
             </div>
           </div>
 
-          {/* Dates */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                Start Date
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition"
-              />
-            </div>
+          {/* Offer Letter Specific Compensation & Tenure Grid */}
+          {documentType === 'Offer Letter' ? (
+            <div className="p-3.5 bg-slate-50 dark:bg-[#0F172A]/70 border border-slate-200 dark:border-slate-700/80 rounded-lg space-y-3">
+              <div className="text-xs font-bold text-[#0072BC] dark:text-[#5FC8D6] flex items-center gap-1.5">
+                <IndianRupee className="w-3.5 h-3.5" />
+                <span>Compensation &amp; Service Terms (Annexure I Breakdown)</span>
+              </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                End Date
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition"
-              />
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                    Annual Total CTC (₹)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={annualCtc}
+                    onChange={(e) => {
+                      setAnnualCtc(e.target.value);
+                      if (e.target.value) {
+                        setStipend(String(Math.round(Number(e.target.value) / 12)));
+                      }
+                    }}
+                    placeholder="e.g. 720000"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs font-bold font-mono rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                  />
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    Gross: ₹{Math.round(Number(annualCtc || 0) / 12).toLocaleString('en-IN')}/mo
+                  </span>
+                </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                Issue Date <span className="text-[#F5365C] font-bold ml-0.5">*</span>
-              </label>
-              <input
-                type="date"
-                required
-                value={issueDate}
-                onChange={(e) => setIssueDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition"
-              />
-            </div>
-          </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                    Probation Period (Months)
+                  </label>
+                  <input
+                    type="number"
+                    value={probationMonths}
+                    onChange={(e) => setProbationMonths(e.target.value)}
+                    placeholder="6"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                  />
+                </div>
 
-          {/* Rating or Stipend */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                Performance Evaluation
-              </label>
-              <select
-                value={performanceRating}
-                onChange={(e) => setPerformanceRating(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition cursor-pointer"
-              >
-                {PERFORMANCE_RATINGS.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </select>
-            </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                    Relevant Exp Considered (Yrs)
+                  </label>
+                  <input
+                    type="number"
+                    value={experienceYears}
+                    onChange={(e) => setExperienceYears(e.target.value)}
+                    placeholder="3"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                  />
+                </div>
+              </div>
 
-            {(documentType === 'Offer Letter' || documentType === 'Appointment Letter' || documentType === 'Internship Certificate') && (
               <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                  Monthly Stipend / CTC (Optional)
+                <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                  Reporting Office Location
+                </label>
+                <input
+                  type="text"
+                  value={reportingLocation}
+                  onChange={(e) => setReportingLocation(e.target.value)}
+                  placeholder="Sandhurst Road (Mumbai City), India"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1">
+                  Roles &amp; Responsibilities Clause
+                </label>
+                <textarea
+                  rows={2}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+            </div>
+          ) : (
+            /* Standard Stipend / Evaluation for Certificate / Appt */
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                  Monthly Stipend / Compensation
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71869B]">
@@ -406,14 +581,71 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
                     value={stipend}
                     onChange={(e) => setStipend(e.target.value)}
                     placeholder="e.g. 15000"
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none transition"
+                    className="w-full pl-9 pr-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition"
                   />
                 </div>
               </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                  Performance Evaluation
+                </label>
+                <select
+                  value={performanceRating}
+                  onChange={(e) => setPerformanceRating(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-sm rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition cursor-pointer"
+                >
+                  {PERFORMANCE_RATINGS.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Dates Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                {documentType === 'Offer Letter' ? 'Expected Joining Date' : 'Tenure Start Date'}
+              </label>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full px-3 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-medium"
+              />
+            </div>
+
+            {documentType !== 'Offer Letter' && (
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                  Completion / End Date
+                </label>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-medium"
+                />
+              </div>
             )}
+
+            <div>
+              <label className="block text-xs font-semibold text-[#71869B] dark:text-[#94A3B8] mb-1.5">
+                Issue / Execution Date <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={issueDate}
+                onChange={(e) => setIssueDate(e.target.value)}
+                className="w-full px-3 py-2 bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded-md border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none transition font-medium"
+              />
+            </div>
           </div>
 
-          {/* Dual-Button Modal Footer (OJT Standard) */}
+          {/* Dual-Button Modal Footer */}
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#DFEAF2] dark:border-[#334155]">
             <button
               type="button"
@@ -425,7 +657,7 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 rounded bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] hover:from-[#2a5d8c] hover:to-[#3475B2] text-white font-bold text-xs tracking-wide shadow-md shadow-[#4689C8]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] hover:from-[#005fa3] hover:to-[#0072BC] text-white font-bold text-xs tracking-wide shadow-md shadow-[#0072BC]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -435,7 +667,13 @@ export default function CertificateModal({ isOpen, onClose, onSuccess, initialCa
               ) : (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Generate &amp; Issue Document</span>
+                  <span>
+                    {documentType === 'Offer Letter'
+                      ? 'Generate 9-Page Offer Letter'
+                      : documentType === 'Appraisal Letter'
+                      ? 'Generate Appraisal Letter'
+                      : 'Generate Experience Letter'}
+                  </span>
                 </>
               )}
             </button>

@@ -1,48 +1,142 @@
 import pool from '../config/db.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Helper to generate unique serial code (e.g., HZ-2026-FS-8492)
-const generateCertNumber = (docType, domain) => {
-  const prefix = docType === 'Offer Letter' ? 'HZ-OFFER' : (docType === 'Appointment Letter' ? 'HZ-APPT' : (docType === 'Internship Certificate' ? 'HZ-INT' : (docType === 'Experience Letter' ? 'HZ-EXP' : 'HZ-DOC')));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Helper to get Financial Year code (e.g., '2526' or '2627')
+const getFinancialYearCode = (date = new Date()) => {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = d.getMonth() + 1; // 1 to 12
+  const fyStart = month >= 4 ? year : year - 1;
+  const fyEnd = (fyStart + 1) % 100;
+  return `${String(fyStart).slice(2)}${String(fyEnd).padStart(2, '0')}`;
+};
+
+// Helper to generate unique serial code
+const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
+  if (docType === 'Offer Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Offer Letter' AND certificate_number LIKE ?`,
+      [`HRE${fyCode}/OFFER/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRE${fyCode}/OFFER/${nextSeq}`;
+  }
+
+  if (docType === 'Appraisal Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Appraisal Letter' AND certificate_number LIKE ?`,
+      [`HRE${fyCode}/APPRAISAL/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRE${fyCode}/APPRAISAL/${nextSeq}`;
+  }
+
+  if (docType === 'Experience Letter') {
+    const fyCode = getFinancialYearCode(issueDate);
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Experience Letter' AND certificate_number LIKE ?`,
+      [`HRE${fyCode}/EXP/%`]
+    );
+    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
+    return `HRE${fyCode}/EXP/${nextSeq}`;
+  }
+
+  const prefix = docType === 'Appointment Letter' 
+    ? 'HZ-APPT' 
+    : (docType === 'Internship Certificate' ? 'HZ-INT' : (docType === 'Experience Letter' ? 'HZ-EXP' : 'HZ-DOC'));
   const domainCode = (domain && typeof domain === 'string' && domain.length >= 2) ? domain.substring(0, 2).toUpperCase() : 'HS';
   const randomNum = Math.floor(1000 + Math.random() * 9000);
   const year = new Date().getFullYear();
   return `${prefix}-${year}-${domainCode}-${randomNum}`;
 };
 
-// 1. Create / Issue a Certificate or Offer Letter
+// 1. Create / Issue a Certificate or Official Document
 export const createCertificate = async (data, userId) => {
   const {
+    employee_id = null,
     candidate_name,
     candidate_email = null,
     candidate_phone = null,
+    address = null,
     document_type,
     course_or_domain,
     start_date = null,
     end_date = null,
     issue_date = new Date().toISOString().slice(0, 10),
     stipend = null,
+    annual_ctc = null,
+    probation_months = 6,
+    experience_years = 3,
+    reporting_location = 'Sandhurst Road (Mumbai City), India',
+    roles_responsibilities = null,
     performance_rating = 'Excellent'
   } = data;
 
-  const certificate_number = generateCertNumber(document_type, course_or_domain);
+  // Strict Eligibility Check: Offer letters are ONLY for full-time staff & core team members
+  if (document_type === 'Offer Letter' && employee_id) {
+    const [empRows] = await pool.query('SELECT id, type, name, address, city, salary_monthly FROM employees WHERE id = ?', [employee_id]);
+    if (empRows.length > 0) {
+      const emp = empRows[0];
+      if (emp.type !== 'Full-time') {
+        const error = new Error('Offer letters can strictly be issued to Full-time Staff & Core Team members. Trainees and Interns are not eligible.');
+        error.statusCode = 400;
+        error.code = 'ELIGIBILITY_ERROR';
+        throw error;
+      }
+    }
+  }
+
+  // Calculate annual CTC if missing but stipend/monthly salary exists
+  let computedCtc = annual_ctc ? Number(annual_ctc) : null;
+  if (!computedCtc && stipend) {
+    computedCtc = Number(stipend) * 12;
+  }
+  if (!computedCtc && document_type === 'Offer Letter') {
+    computedCtc = 720000.00; // Standard baseline CTC fallback
+  }
+
+  const certificate_number = await generateCertNumber(document_type, course_or_domain, issue_date);
+
+  const defaultRoles = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
+
+  // Ensure valid issued_by user
+  let effectiveUserId = userId;
+  if (!effectiveUserId) {
+    const [uRows] = await pool.query('SELECT id FROM users LIMIT 1');
+    effectiveUserId = uRows[0]?.id || null;
+  }
 
   await pool.query(
     `INSERT INTO certificates 
-      (certificate_number, candidate_name, candidate_email, candidate_phone, document_type, course_or_domain, start_date, end_date, issue_date, stipend, performance_rating, issued_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (employee_id, certificate_number, candidate_name, candidate_email, candidate_phone, address, document_type, course_or_domain, start_date, end_date, issue_date, stipend, annual_ctc, probation_months, experience_years, reporting_location, roles_responsibilities, performance_rating, issued_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
+      employee_id || null,
       certificate_number,
       candidate_name,
       candidate_email || null,
       candidate_phone || null,
+      address || null,
       document_type,
       course_or_domain,
       start_date || null,
       end_date || null,
       issue_date,
       stipend || null,
+      computedCtc,
+      probation_months || 6,
+      experience_years || 3,
+      reporting_location || 'Sandhurst Road (Mumbai City), India',
+      roles_responsibilities || defaultRoles,
       performance_rating || 'Excellent',
-      userId
+      effectiveUserId
     ]
   );
 
@@ -51,16 +145,17 @@ export const createCertificate = async (data, userId) => {
 };
 
 // 2. Get All Issued Certificates
-export const getCertificates = async ({ document_type, search }) => {
+export const getCertificates = async ({ document_type, search } = {}) => {
   let query = `
-    SELECT c.*, u.full_name as issued_by_name 
+    SELECT c.*, u.full_name as issued_by_name, e.employee_code, e.department, e.type as employee_type
     FROM certificates c
     LEFT JOIN users u ON c.issued_by = u.id
+    LEFT JOIN employees e ON c.employee_id = e.id
     WHERE 1=1
   `;
   const params = [];
 
-  if (document_type) {
+  if (document_type && document_type !== 'All Documents') {
     query += ' AND c.document_type = ?';
     params.push(document_type);
   }
@@ -80,9 +175,10 @@ export const getCertificates = async ({ document_type, search }) => {
 // 3. Get Certificate Details by ID
 export const getCertificateById = async (id) => {
   const [rows] = await pool.query(
-    `SELECT c.*, u.full_name as issued_by_name 
+    `SELECT c.*, u.full_name as issued_by_name, e.employee_code, e.department, e.type as employee_type, e.address as emp_address, e.city as emp_city
      FROM certificates c
      LEFT JOIN users u ON c.issued_by = u.id
+     LEFT JOIN employees e ON c.employee_id = e.id
      WHERE c.id = ?`,
     [id]
   );
@@ -97,7 +193,7 @@ export const getCertificateById = async (id) => {
   return rows[0];
 };
 
-// 4. Public Verification Endpoint (Verify via Serial Number)
+// 4. Public Verification Endpoint
 export const verifyCertificate = async (certificateNumber) => {
   const [rows] = await pool.query(
     'SELECT certificate_number, candidate_name, document_type, course_or_domain, issue_date, status FROM certificates WHERE certificate_number = ?',
@@ -111,57 +207,934 @@ export const verifyCertificate = async (certificateNumber) => {
   return { verified: true, data: rows[0] };
 };
 
-// 5. HTML Preview Template Generator (Ready to Print / Save to PDF)
+// 5. Delete an Issued Certificate or Document
+export const deleteCertificate = async (id) => {
+  const [existing] = await pool.query(
+    'SELECT id, certificate_number, candidate_name, document_type FROM certificates WHERE id = ?',
+    [id]
+  );
+
+  if (existing.length === 0) {
+    const error = new Error('Certificate or document not found');
+    error.statusCode = 404;
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+
+  await pool.query('DELETE FROM certificates WHERE id = ?', [id]);
+  return {
+    success: true,
+    message: `${existing[0].document_type} (${existing[0].certificate_number}) deleted successfully`,
+    data: existing[0]
+  };
+};
+
+// Helper: Salary Breakdown for Annexure I
+const calculateSalaryBreakdown = (annualCtc) => {
+  const yearlyGross = Math.round(annualCtc);
+  const monthlyGross = Math.round(yearlyGross / 12);
+
+  // Hertzsoft HR ratios matching authentic template
+  const monthlyBasic = Math.round(monthlyGross * (35000 / 60000));
+  const yearlyBasic = monthlyBasic * 12;
+
+  const monthlyDa = Math.round(monthlyGross * (5280 / 60000));
+  const yearlyDa = monthlyDa * 12;
+
+  const monthlyHra = Math.round(monthlyGross * (15824 / 60000));
+  const yearlyHra = monthlyHra * 12;
+
+  const monthlyMed = Math.max(0, monthlyGross - (monthlyBasic + monthlyDa + monthlyHra));
+  const yearlyMed = Math.max(0, yearlyGross - (yearlyBasic + yearlyDa + yearlyHra));
+
+  const monthlyPt = 200;
+  const yearlyPt = 2500;
+
+  const monthlyNet = monthlyGross - monthlyPt;
+  const yearlyNet = yearlyGross - yearlyPt;
+
+  return {
+    monthlyGross, yearlyGross,
+    monthlyBasic, yearlyBasic,
+    monthlyDa, yearlyDa,
+    monthlyHra, yearlyHra,
+    monthlyMed, yearlyMed,
+    monthlyPt, yearlyPt,
+    monthlyNet, yearlyNet
+  };
+};
+
+// In-memory cache for high-resolution assets
+let cachedStamp = null;
+const getStampBase64 = () => {
+  if (cachedStamp) return cachedStamp;
+  try {
+    const candidates = [
+      path.resolve(__dirname, '../assets/hertzsoft-stamp-signature.png'),
+      path.resolve(process.cwd(), 'Backend/src/assets/hertzsoft-stamp-signature.png'),
+      path.resolve(process.cwd(), 'src/assets/hertzsoft-stamp-signature.png'),
+      path.resolve(process.cwd(), '../Backend/src/assets/hertzsoft-stamp-signature.png'),
+      path.resolve(process.cwd(), 'frontend/public/images/hertzsoft-stamp-signature.png'),
+      path.resolve(process.cwd(), '../frontend/public/images/hertzsoft-stamp-signature.png')
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(p)) {
+        cachedStamp = `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
+        return cachedStamp;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not read stamp image file:', err.message);
+  }
+  return '';
+};
+
+let cachedLetterheadBg = null;
+const getLetterheadBgBase64 = () => {
+  if (cachedLetterheadBg) return cachedLetterheadBg;
+  try {
+    const candidates = [
+      path.resolve(__dirname, '../assets/hertzsoft-letterhead-bg.jpg'),
+      path.resolve(process.cwd(), 'Backend/src/assets/hertzsoft-letterhead-bg.jpg'),
+      path.resolve(process.cwd(), 'src/assets/hertzsoft-letterhead-bg.jpg'),
+      path.resolve(process.cwd(), '../Backend/src/assets/hertzsoft-letterhead-bg.jpg'),
+      path.resolve(process.cwd(), 'frontend/public/images/hertzsoft-letterhead-bg.jpg'),
+      path.resolve(process.cwd(), '../frontend/public/images/hertzsoft-letterhead-bg.jpg')
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(p)) {
+        cachedLetterheadBg = `data:image/jpeg;base64,${fs.readFileSync(p).toString('base64')}`;
+        return cachedLetterheadBg;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not read letterhead bg file:', err.message);
+  }
+  return '';
+};
+
+// Helper to format date cleanly
+const formatLongDate = (dateVal) => {
+  if (!dateVal) return '';
+  const d = new Date(dateVal);
+  if (isNaN(d.getTime())) return String(dateVal);
+  return d.toLocaleDateString('en-US', {
+    month: 'long',
+    day: '2-digit',
+    year: 'numeric'
+  });
+};
+
+// Helper to format currency
+const formatInr = (num) => {
+  return Number(num).toLocaleString('en-IN');
+};
+
+// 5. HTML Preview Template Generator
 export const getCertificateHtml = async (id) => {
   const cert = await getCertificateById(id);
+  const letterheadBg = getLetterheadBgBase64();
+  const stampSrc = getStampBase64();
+  const issueDateStr = formatLongDate(cert.issue_date);
+  const joiningDateStr = formatLongDate(cert.start_date || cert.issue_date);
+  const ctcAmount = cert.annual_ctc ? Number(cert.annual_ctc) : 720000;
+  const formattedCtc = formatInr(ctcAmount);
+  const salary = calculateSalaryBreakdown(ctcAmount);
 
-  let templateHtml = '';
+  // Format address into 3-4 clean lines
+  let fullAddress = cert.address || cert.emp_address || '60, Tandel Street North, Badrunnisa, Bldg,\n1st Floor, Flat No. 13, Siddhi Mohalla,\nDongri, Mumbai: 400 009';
+  let addressHtml = '';
+  if (fullAddress.includes('\n')) {
+    addressHtml = fullAddress.split('\n').map(l => l.trim()).filter(Boolean).join('<br>');
+  } else {
+    const parts = fullAddress.split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length <= 3) {
+      addressHtml = parts.join(',<br>');
+    } else {
+      const line1 = parts.slice(0, 2).join(', ');
+      const line2 = parts.slice(2, 4).join(', ');
+      const line3 = parts.slice(4).join(', ');
+      addressHtml = [line1, line2, line3].filter(Boolean).join(',<br>');
+    }
+  }
+  const singleLineAddress = fullAddress.replace(/\n+/g, ', ');
+  const defaultRoles = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
 
-  if (cert.document_type === 'Internship Certificate' || cert.document_type === 'Experience Letter' || cert.document_type === 'Course Certificate') {
-    templateHtml = `
+  // Shared CSS for all official Hertzsoft letterhead documents
+  const sharedDocumentStyles = `
+    @import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap');
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 30px 0;
+      background-color: #cbd5e1;
+      font-family: 'Lato', 'Calibri', 'Segoe UI', Arial, sans-serif;
+      color: #000000;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 0 auto 35px auto;
+      background-color: #ffffff;
+      position: relative;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      page-break-after: always;
+      page-break-inside: avoid;
+      overflow: hidden;
+    }
+
+    .letterhead-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 210mm;
+      height: 297mm;
+      object-fit: fill;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .page-content {
+      position: relative;
+      z-index: 1;
+      padding: 50mm 18mm 25mm 18mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      height: 100%;
+      box-sizing: border-box;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #000000;
+      text-align: justify;
+    }
+
+    .p-indent {
+      text-indent: 32px;
+      margin: 0 0 12px 0;
+    }
+
+    p {
+      margin: 0 0 12px 0;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+      color: #000000;
+    }
+
+    .candidate-address-box {
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      color: #000000;
+    }
+
+    .subject-heading {
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      margin: 16px 0;
+      color: #000000;
+    }
+
+    .clause-heading {
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.5px;
+      margin: 0 0 18px 0;
+      color: #000000;
+    }
+
+    .bullet-list {
+      margin: 4px 0 14px 22px;
+      padding: 0;
+    }
+
+    .bullet-list li {
+      margin-bottom: 6px;
+      line-height: 1.45;
+    }
+
+    .sign-area {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 20px;
+    }
+
+    .ceo-stamp-img {
+      height: 65px;
+      display: block;
+      margin: 2px 0;
+    }
+
+    /* Annexure Tables */
+    .annexure-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 14px 0;
+    }
+
+    .annexure-table th, .annexure-table td {
+      border: 1px solid #000000;
+      padding: 7px 10px;
+    }
+
+    .annexure-table th {
+      background-color: #2b7bb9;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .annexure-table th.text-center, .annexure-table td.text-center {
+      text-align: center;
+    }
+
+    .annexure-table th.text-right, .annexure-table td.text-right {
+      text-align: right;
+    }
+
+    .annexure-table .bg-gray-sub {
+      background-color: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .checkbox-item {
+      margin-bottom: 5px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    @media print {
+      body {
+        background: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .page {
+        margin: 0 !important;
+        box-shadow: none !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        max-height: 297mm !important;
+        page-break-after: always !important;
+        page-break-inside: avoid !important;
+      }
+      .letterhead-bg {
+        width: 210mm !important;
+        height: 297mm !important;
+      }
+    }
+  `;
+
+  // 1. Offer Letter Template (9 Pages - 1:1 Pixel Identical with Authentic Letterhead)
+  if (cert.document_type === 'Offer Letter') {
+    return `
       <!DOCTYPE html>
-      <html>
+      <html lang="en">
       <head>
-        <title>${cert.document_type} - ${cert.candidate_name}</title>
+        <meta charset="UTF-8">
+        <title>Offer Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
         <style>
-          body { font-family: 'Georgia', serif; background: #f3f4f6; margin: 0; padding: 40px; display: flex; justify-content: center; }
-          .certificate { width: 850px; background: white; padding: 50px; border: 8px double #1e3a8a; box-shadow: 0 10px 25px rgba(0,0,0,0.1); position: relative; text-align: center; }
-          .logo { font-size: 32px; font-weight: bold; color: #1e3a8a; letter-spacing: 2px; }
-          .sublogo { font-size: 14px; color: #6b7280; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; }
-          .title { font-size: 28px; color: #111827; margin: 20px 0; text-transform: uppercase; font-weight: bold; }
-          .subtitle { font-size: 16px; color: #4b5563; }
-          .candidate-name { font-size: 34px; color: #1e3a8a; font-weight: bold; margin: 25px 0; border-bottom: 2px solid #e5e7eb; display: inline-block; padding: 0 40px 10px; }
-          .body-text { font-size: 18px; color: #374151; line-height: 1.6; max-width: 700px; margin: 0 auto; }
-          .highlight { font-weight: bold; color: #111827; }
-          .footer { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px; }
-          .sign { border-top: 1px solid #9ca3af; width: 180px; padding-top: 5px; font-size: 14px; color: #4b5563; }
-          .cert-id { position: absolute; bottom: 15px; left: 50px; font-size: 12px; color: #9ca3af; }
-          @media print { body { padding: 0; background: none; } .certificate { box-shadow: none; border: 4px double #1e3a8a; } }
+          ${sharedDocumentStyles}
         </style>
       </head>
       <body>
-        <div class="certificate">
-          <div class="logo">HERTZSOFT TECHNOLOGIES</div>
-          <div class="sublogo">Enterprise Software Development & Digital Solutions</div>
-          <div class="title">${cert.document_type}</div>
-          <div class="subtitle">This is proudly presented to</div>
-          <div class="candidate-name">${cert.candidate_name}</div>
-          <div class="body-text">
-            For successfully completing the corporate internship and software engineering requirements in 
-            <span class="highlight">${cert.course_or_domain}</span> with a performance rating of 
-            <span class="highlight">${cert.performance_rating}</span>.
+
+        <!-- PAGE 1: Offer cum Appointment Letter -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: Offer cum Appointment as ${cert.course_or_domain}
+            </div>
+
+            <p><strong>Mr. ${cert.candidate_name},</strong></p>
+
+            <p class="p-indent">Congratulations! Following your application and the subsequent selection process, we are thrilled to extend an offer for the position of <strong>${cert.course_or_domain}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
+
+            <p class="p-indent">Your designation will be <strong>${cert.course_or_domain}</strong>. The location for your reporting will be ${cert.reporting_location || 'Sandhurst Road (Mumbai City), India'}, and your expected joining date is <strong>${joiningDateStr}</strong>.</p>
+
+            <p class="p-indent">Your annual total compensation will be <strong>INR ${formattedCtc}</strong>. This amount may vary depending on individual and company performance. Please see Annexure I for in detail salary structure. Hertzsoft has considered a total of <strong>${cert.experience_years || 3} years of experience</strong> as relevant in this offer, which will be kept up to date in our records.</p>
+
+            <p class="p-indent">Your appointment will be governed by the terms and conditions of employment presented in the <strong>Employment Agreement</strong>, as well as any rules, regulations, and practices currently in place at the time of employment.</p>
+
+            <p><strong>Please note:</strong></p>
+            <ul class="bullet-list">
+              <li>This offer is contingent upon satisfactory professional reference checks and is valid for 15 Days from the date of the offer. Any extension shall be at the discretion of Hertzsoft and shall be communicated to you in writing.</li>
+              <li>Before commencing employment with Hertzsoft, you must provide evidence of your right to work in India and any other documentation requested by Hertzsoft.</li>
+            </ul>
+
+            <div style="margin-top: 10px;">
+              Sincerely,<br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+
+            <div style="margin-top: 16px;">
+              <p style="margin-bottom: 8px;">I have read, understood, and accept the above-mentioned terms.</p>
+              <div class="sign-area" style="margin-top: 8px;">
+                <div>
+                  <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+                  Signature
+                </div>
+                <div style="text-align: right;">
+                  Place: Mumbai<br>
+                  Date: _________________
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="footer">
-            <div class="sign">Issue Date: <strong>${new Date(cert.issue_date).toLocaleDateString()}</strong></div>
-            <div class="sign">Authorized Signatory<br><strong>Hertzsoft Technologies</strong></div>
+        </div>
+
+        <!-- PAGE 2: Employment Agreement Preamble & Clauses 1-4a -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="clause-heading">EMPLOYMENT AGREEMENT</div>
+
+            <p class="p-indent">This Employment Agreement ("Agreement") is hereby made, executed and entered into as of ${issueDateStr}, by and between <strong>M/S. HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong>, a company incorporated under the Companies Act, 2013, with its current working office located at Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009 (hereinafter referred to as "The Company"), and <strong>MR. ${cert.candidate_name.toUpperCase()}</strong>, residing at ${singleLineAddress} (hereinafter referred to as "The Employee").</p>
+
+            <p class="p-indent">WHEREAS the Company desires to offer employment to the Employee, and the employee desires to accept such employment upon the terms and conditions set forth herein.</p>
+
+            <p class="p-indent">NOW, THEREFORE, in consideration of the mutual covenants contained herein, the parties agree as follows:</p>
+
+            <p><strong>1) Appointment:</strong> You will be on probation for a period of ${cert.probation_months || 6} months. During the period of probation your progress will be reviewed periodically. On successful completion of the probation period, your services will be confirmed which will be intimated to you in writing.</p>
+
+            <p><strong>2) Compensation:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) The Employee's annual total compensation will amount to INR ${formattedCtc}. This figure may vary based on both individual and company performance. Please refer to Annexure I for further details.</p>
+              <p>b) The Company shall deduct from The Employee's compensation payments the required amount for all present and future tax levies and social security legislations applicable in India and/or the place of posting. If The Employee receives any excess payments, they shall hold them in trust for the Company.</p>
+              <p>c) The Employee's salary will undergo periodic review as per Company policy. Changes in compensation are at the discretion of the Company and will be contingent upon The Employee's effective performance and results during their employment, along with other relevant criteria.</p>
+              <p>d) The Company is presently exempt from certain Acts, including the Provident Funds under Section 1.3 of The Employees’ Provident Funds and Miscellaneous Provisions Act, 1952, due to insufficient staffing levels. Any updates on applicability will be communicated to you in writing, if applicable.</p>
+            </div>
+
+            <p><strong>3) Work Location:</strong> The Employee's primary work location will be Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009. However, the Company reserves the right to occasionally request The Employee to work remotely, as needed, in accordance with business needs or government directives.</p>
+
+            <p><strong>4) Office Timings:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) Throughout the Employment Term, The Employee is required to follow the standard working hours, usually eight (8) hours per day, excluding breaks, as per the regulations set forth by applicable laws.</p>
+            </div>
           </div>
-          <div class="cert-id">Verification ID: ${cert.certificate_number}</div>
+        </div>
+
+        <!-- PAGE 3: Employment Agreement Clauses 4b-9 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="margin-left: 15px;">
+              <p>The Company reserves the right to request The Employee to work extra hours or days, including weekends, as necessitated by project demands, business exigencies, or to fulfill responsibilities adequately, all within legal constraints. Any modifications to the employee's work schedule will be communicated to The Employee in advance.</p>
+              <p>b) The Employee's work hours will be monitored by the Company through established systems and procedures, which are expected to be consistently adhered to by The Employee.</p>
+            </div>
+
+            <p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your role and responsibilities will involve ${cert.roles_responsibilities || defaultRoles} The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>
+
+            <p><strong>6) Leaves:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) The Employee will be eligible for the following annual leave entitlements, pending prior approval from management.</p>
+              <div style="margin-left: 20px; margin-bottom: 10px;">
+                i) Earned Leave – 18 days<br>
+                ii) Sick Leave – 12 days<br>
+                iii) Casual Leave – 6 days
+              </div>
+              <p>b) Additional leave types, such as Festival Leaves, Maternity / Paternity Leave, Bereavement Leave, and Special Leave, are available as per company policies. All leave requests should be submitted through Hertzsoft ERP Portal with advance notice, and approval is subject to operational requirements.</p>
+            </div>
+
+            <p><strong>7) Resignation:</strong> In the event of resignation, the Employee is required to provide a notice period of 15 working days. Any accrued but unused vacation days will be compensated accordingly. The company reserves the right to waive the notice period under certain circumstances.</p>
+
+            <p><strong>8) Retirement:</strong> Upon reaching the age of fifty-eight (58) years, The Employee will automatically retire from employment with the Company on the last day of the month in which this age milestone is attained. However, it is clarified that the Company reserves the right to modify the retirement age at its sole discretion. The Employee may choose to opt for voluntary retirement at any age prior to turning 58 years during their tenure with the establishment if they find themselves unable to satisfactorily continue in service. In such cases, the actual date of retirement shall be the last working day of the calendar month in which The Employee's 58th birthday falls.</p>
+
+            <p><strong>9) Termination:</strong> This Agreement may be terminated by either party upon 15 days written notice to the other party. The Company may also terminate this Agreement immediately upon written notice to the Employee in the event of any of the Material Breach: The Employee commits a material breach of this Agreement, including but not limited to:</p>
+          </div>
+        </div>
+
+        <!-- PAGE 4: Employment Agreement Clauses 9 bullets - 11 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <ul class="bullet-list" style="margin-top: 0;">
+              <li>Instances of indiscipline, misconduct, or misappropriation.</li>
+              <li>Malpractice or unauthorized disclosure of confidential information.</li>
+              <li>Contravention of the Social Media Policy or Conflict of Interest Policy.</li>
+              <li>Refusal to obey instructions from duly authorized personnel.</li>
+              <li>Insolvency or conviction for offenses involving moral turpitude.</li>
+              <li>Breach of any terms or conditions outlined in the Agreement, Company policies, or other relevant documents or directives.</li>
+              <li>Behavior deemed detrimental to the Company's interests or those of its clients.</li>
+              <li>Continued absence from duty for more than eight (8) consecutive working days without proper authorization.</li>
+              <li>Prolonged ill health resulting in absence from work for a period exceeding two (2) months without a reasonable expectation of return.</li>
+            </ul>
+
+            <p><strong>10) No Alternate Employment / Contract</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) Throughout the employment tenure with the company, The Employee is strictly prohibited from engaging in any form of secondary employment or contractual commitments without prior written consent from the company. This prohibition applies to both direct and indirect associations with individuals, businesses, or entities, irrespective of their profit motives, and regardless of whether such engagements occur during or outside of the office hours. Furthermore, explicit written approval from the company must be obtained before undertaking any additional employment, commitments, entrepreneurial ventures, public or private roles, honorary positions, or positions with compensation.</p>
+              <p>b) Moreover, The Employee is prohibited from directly or indirectly engaging in any activities that conflict with or undermine the company's best interests, as determined solely at the company's discretion. Additionally, The Employee is required to refrain from disclosing, accessing, or transferring any proprietary or confidential information belonging to their previous employer and/or their clients to the company's systems or premises. The Employee must also uphold any agreements or obligations with their previous employer and/or their clients without any violations.</p>
+            </div>
+
+            <p><strong>11) Non-Compete:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) During the Employment Term with the Company, The Employee may have access to sensitive information, including but not limited to key customers, competitor details, and other confidential data ("Confidential Information"). The Employee should acknowledge that the unauthorized disclosure of such Confidential Information could cause irreparable harm to the Company.</p>
+              <p>b) Therefore, The Employee agrees that during the employment term and for a period of 12 months thereafter, they will not directly or indirectly engage with or provide any services to any clients, vendors, or competitors of the Company. Additionally, The Employee will refrain from soliciting any team members or resources associated with the Company during this period.</p>
+              <p>c) The Employee acknowledges that a breach of this clause could lead to substantial harm to the Company. Therefore, The Employee consents to the Company's entitlement to pursue injunctive relief in a Court of competent jurisdiction in the event of a breach or threatened breach of this clause.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 5: Employment Agreement Clauses 12 - 15 -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p><strong>12) Education:</strong> During the Employment Term, if The Employee intends to appear for examinations or attend classes, prior written permission must be obtained from the management. The request should include detailed information about the course, including the time frame involved.</p>
+
+            <p><strong>13) Confidentiality:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) The Employee will have access to confidential and proprietary information essential to the company's business operations, encompassing business strategies, financial data, client information, trade secrets, and other proprietary details related to the company.</p>
+              <p>b) It is imperative for The Employee to strictly maintain the confidentiality of all such information. The Employee agrees not to disclose, reproduce, or utilize this information for any purpose other than the responsibilities assigned during their employment with the Company. This obligation remains in effect beyond the conclusion of the employment term.</p>
+              <p>c) Any violation of this confidentiality obligation may result in the termination of employment and may also lead to legal proceedings. Furthermore, The Employee agrees to promptly return or, if applicable, destroy any company property or documents containing confidential information upon the conclusion of employment.</p>
+              <p>d) This confidentiality obligation does not apply to information that is publicly available or becomes public knowledge through no fault of The Employee.</p>
+            </div>
+
+            <p><strong>14) Moral Responsibility &amp; Honesty:</strong> The Employee is entrusted with the responsibility to handle the company's finances, materials, and documents with the highest level of honesty and professional ethics. If the Employee is found guilty of gross indiscipline, fraud, misappropriation, or actions contrary to the interests of the Company, their services may be terminated without prior notice.</p>
+
+            <p><strong>15) Secrecy:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) The Employee is prohibited from disclosing, whether verbally, in writing, or via facsimile, any information or details obtained during their employment regarding our operational procedures, technical expertise, security protocols, administrative processes, or organizational affairs, whether pertaining to our operations or those of our clients. This confidentiality obligation applies both during the Employee's tenure with the Company and thereafter.</p>
+              <p>b) Additionally, The Employee is required to maintain strict confidentiality regarding the terms and conditions outlined in their service contract, as specified herein or as communicated subsequently. Under no circumstances should The Employee disclose this information to any employee or individual associated with the Company.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 6: Employment Agreement Clauses 16 - 17 & Signatures -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <p><strong>16) Dispute Resolution and Governing law:</strong></p>
+            <div style="margin-left: 15px;">
+              <p>a) The Parties shall make every effort to resolve any claim, dispute, or controversy ("Dispute") arising from or related to this Agreement, including disputes regarding its existence, validity, interpretation, or breach, through mutual conciliation efforts. This Agreement and the Employee's engagement with the Company shall be governed by and construed in accordance with the laws of India.</p>
+              <p>b) Any Dispute shall be exclusively subject to the jurisdiction of the courts in Mumbai. However, notwithstanding the above, the Company reserves the right to seek interim relief, including injunctions, to prevent any breach of this Agreement, in addition to any other available remedies.</p>
+            </div>
+
+            <p><strong>17) Background Check:</strong> The Employee's appointment is contingent upon meeting the following conditions:</p>
+            <div style="margin-left: 20px;">
+              <p>i) <strong>Completion of Background Checks:</strong> This includes verifying the Employee's application materials, education, and employment history.</p>
+              <p>ii) Additionally, the Employee's employment is subject to their ability to work for the Company without any restrictions, such as being free from non-compete obligations or other restrictive clauses from previous employment.</p>
+            </div>
+
+            <p style="margin-top: 25px;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
+
+            <p><strong>Place: MUMBAI</strong><br>
+            <strong>Date: _______________________</strong></p>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 25px;">
+              <div style="line-height: 1.5; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the )<br>
+                Within named the Company )<br>
+                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> )<br>
+                <strong>MRS. TAHSEEN S. GHATTE</strong> )<br>
+                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) )
+              </div>
+              <div style="text-align: center; margin-top: 5px;">
+                ${stampSrc ? `<img src="${stampSrc}" style="height: 70px; display: block; margin: 0 auto 5px auto;" alt="Official Seal" />` : ''}
+                <strong>SIGNATURE</strong>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 45px;">
+              <div style="line-height: 1.5; font-size: 13px;">
+                SIGNED, SEALED AND DELIVERED by the )<br>
+                Within named the Employee )<br>
+                <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> )<br>
+                )
+              </div>
+              <div style="text-align: center;">
+                <strong>SIGNATURE</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 7: Annexure I (Salary Structure) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; margin-bottom: 22px;">
+              <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – I</div>
+              <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(Salary Structure)</div>
+            </div>
+
+            <table class="annexure-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;" class="text-center">Sr</th>
+                  <th>Particulars</th>
+                  <th style="width: 140px;" class="text-center">Monthly</th>
+                  <th style="width: 140px;" class="text-center">Yearly</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-gray-sub">
+                  <td class="text-center">A</td>
+                  <td colspan="3">GROSS SALARY</td>
+                </tr>
+                <tr>
+                  <td class="text-center">1</td>
+                  <td>Basic</td>
+                  <td class="text-center">${formatInr(salary.monthlyBasic)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyBasic)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">2</td>
+                  <td>Dearness Allowance (DA)</td>
+                  <td class="text-center">${formatInr(salary.monthlyDa)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyDa)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">3</td>
+                  <td>House Rent Allowance (HRA)</td>
+                  <td class="text-center">${formatInr(salary.monthlyHra)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyHra)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">4</td>
+                  <td>Medical Allowance</td>
+                  <td class="text-center">${formatInr(salary.monthlyMed)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyMed)}</td>
+                </tr>
+                <tr style="font-weight: 800; background-color: #f1f5f9;">
+                  <td class="text-center">5</td>
+                  <td>Total (Gross Salary)</td>
+                  <td class="text-center">₹ ${formatInr(salary.monthlyGross)}</td>
+                  <td class="text-center">₹ ${formatInr(salary.yearlyGross)}</td>
+                </tr>
+                <tr style="height: 14px;">
+                  <td colspan="4" style="background-color: #ffffff; border-left: none; border-right: none;"></td>
+                </tr>
+                <tr class="bg-gray-sub">
+                  <td class="text-center">B</td>
+                  <td colspan="3">DEDUCTIONS</td>
+                </tr>
+                <tr>
+                  <td class="text-center">6</td>
+                  <td>Professional Tax</td>
+                  <td class="text-center">${formatInr(salary.monthlyPt)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyPt)}</td>
+                </tr>
+                <tr style="height: 14px;">
+                  <td colspan="4" style="background-color: #ffffff; border-left: none; border-right: none;"></td>
+                </tr>
+                <tr style="font-weight: 900; background-color: #e2e8f0; font-size: 13.5px;">
+                  <td colspan="2">Total Renumeration Net Salary (A - B)</td>
+                  <td class="text-center">₹ ${formatInr(salary.monthlyNet)}</td>
+                  <td class="text-center">₹ ${formatInr(salary.yearlyNet)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PAGE 8: Annexure II (List of Documents) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; margin-bottom: 22px;">
+              <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – II</div>
+              <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(List of Documents to be Submitted)</div>
+            </div>
+
+            <table class="annexure-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;" class="text-center">Sr</th>
+                  <th style="width: 200px;">Category</th>
+                  <th>Documents</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">1</td>
+                  <td style="vertical-align: middle; font-weight: 600;">ID Proof &amp;<br>Address Proof</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Aadhar Card [Compulsory]</div>
+                    <div class="checkbox-item">&#9633; PAN Card [Compulsory]</div>
+                    <div class="checkbox-item">&#9633; Voter ID</div>
+                    <div class="checkbox-item">&#9633; Driving License</div>
+                    <div class="checkbox-item">&#9633; Passport</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">2</td>
+                  <td style="vertical-align: middle; font-weight: 600;">Educational Details</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Graduation Mark sheet of final semester / year</div>
+                    <div class="checkbox-item">&#9633; Post Graduation - Mark sheet of final semester/year</div>
+                    <div class="checkbox-item">&#9633; Any other Degree/Certificate Mark sheet of final semester / year</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="text-center" style="vertical-align: middle;">3</td>
+                  <td style="vertical-align: middle; font-weight: 600;">Medical Fitness</td>
+                  <td>
+                    <div class="checkbox-item">&#9633; Medical Certificate obtained from a registered Medical Practitioner</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div style="margin-top: 25px;">
+              <p><strong>Note:</strong></p>
+              <ol style="margin: 0 0 16px 20px; padding: 0;">
+                <li style="margin-bottom: 6px;">All documents should be submitted not later than 10 days from the date of joining, failing which will be considered as non-compliance.</li>
+                <li>All documents should be self-attested Photocopy. Medical Certificate should be submitted Original.</li>
+              </ol>
+
+              <p style="margin-top: 20px;">I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
+
+              <div class="sign-area" style="margin-top: 30px;">
+                <div>
+                  <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+                  Signature
+                </div>
+                <div style="text-align: right;">
+                  Place: Mumbai<br>
+                  Date: _________________
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE 9: Annexure III (Acknowledgement and Acceptance) -->
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; margin-bottom: 28px;">
+              <div style="font-size: 18px; font-weight: 900; text-decoration: underline; color: #000000;">ANNEXURE – III</div>
+              <div style="font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 4px;">(Acknowledgement and Acceptance of Appointment)</div>
+            </div>
+
+            <p style="margin-bottom: 22px;">a. Any change in the joining date must be sent to HR at least 7 days prior to your original joining date.</p>
+
+            <p style="margin-bottom: 24px;">b. I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on <strong>${joiningDateStr}</strong>.</p>
+
+            <p style="margin-top: 25px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
+
+            <div class="sign-area" style="margin-top: 50px;">
+              <div>
+                <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+                Signature
+              </div>
+              <div style="text-align: right;">
+                Place: Mumbai<br>
+                Date: _________________
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </body>
+      </html>
+    `;
+  }
+
+  // 2. Appraisal Letter Template (Official Letterhead)
+  if (cert.document_type === 'Appraisal Letter') {
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Appraisal Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: Annual Performance Appraisal &amp; Compensation Revision
+            </div>
+
+            <p><strong>Dear Mr. ${cert.candidate_name},</strong></p>
+
+            <p class="p-indent">In recognition of your performance, dedication, and valuable contributions to Hertzsoft Technologies Private Limited during the recent evaluation cycle, the Management is pleased to announce your Annual Appraisal.</p>
+
+            <p class="p-indent">Based on your evaluation review, your performance rating has been assessed as <strong>${cert.performance_rating || 'Outstanding (A+)'}</strong>. Accordingly, your annual Cost to Company (CTC) has been revised to <strong>INR ${formattedCtc}</strong> per annum, effective from <strong>${joiningDateStr}</strong>.</p>
+
+            <p class="p-indent">Please find the detailed breakdown of your revised compensation structure in the table below:</p>
+
+            <table class="annexure-table" style="margin: 12px 0;">
+              <thead>
+                <tr>
+                  <th style="width: 50px;" class="text-center">Sr</th>
+                  <th>Particulars</th>
+                  <th style="width: 140px;" class="text-center">Monthly (₹)</th>
+                  <th style="width: 140px;" class="text-center">Yearly (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-center">1</td>
+                  <td>Basic Salary</td>
+                  <td class="text-center">${formatInr(salary.monthlyBasic)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyBasic)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">2</td>
+                  <td>Dearness Allowance (DA)</td>
+                  <td class="text-center">${formatInr(salary.monthlyDa)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyDa)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">3</td>
+                  <td>House Rent Allowance (HRA)</td>
+                  <td class="text-center">${formatInr(salary.monthlyHra)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyHra)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">4</td>
+                  <td>Medical & Special Allowance</td>
+                  <td class="text-center">${formatInr(salary.monthlyMed)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyMed)}</td>
+                </tr>
+                <tr style="font-weight: 800; background-color: #f1f5f9;">
+                  <td class="text-center">5</td>
+                  <td>Gross Total Compensation</td>
+                  <td class="text-center">₹ ${formatInr(salary.monthlyGross)}</td>
+                  <td class="text-center">₹ ${formatInr(salary.yearlyGross)}</td>
+                </tr>
+                <tr>
+                  <td class="text-center">6</td>
+                  <td>Statutory Deductions (PT)</td>
+                  <td class="text-center">${formatInr(salary.monthlyPt)}</td>
+                  <td class="text-center">${formatInr(salary.yearlyPt)}</td>
+                </tr>
+                <tr style="font-weight: 900; background-color: #e2e8f0;">
+                  <td colspan="2">Net In-Hand Remuneration</td>
+                  <td class="text-center">₹ ${formatInr(salary.monthlyNet)}</td>
+                  <td class="text-center">₹ ${formatInr(salary.yearlyNet)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p class="p-indent">All other terms and conditions of your Employment Agreement remain unchanged. We appreciate your persistent commitment and look forward to your continued excellence in achieving our organizational goals.</p>
+
+            <div style="margin-top: 25px;">
+              Sincerely,<br>
+              For <strong>HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong><br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+          </div>
         </div>
       </body>
       </html>
     `;
-  } else if (cert.document_type === 'Appointment Letter') {
-    templateHtml = `
+  }
+
+  // 3. Experience Letter Template (Official Letterhead)
+  if (cert.document_type === 'Experience Letter') {
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Experience Letter - ${cert.candidate_name} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div style="text-align: center; margin: 25px 0 20px 0;">
+              <span style="font-size: 16px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px;">EXPERIENCE &amp; RELIEVING CERTIFICATE</span><br>
+              <span style="font-size: 13.5px; font-weight: 700; margin-top: 5px; display: inline-block;">TO WHOMSOEVER IT MAY CONCERN</span>
+            </div>
+
+            <p class="p-indent">This is to certify that <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> was employed with <strong>M/s. Hertzsoft Technologies Private Limited</strong> from <strong>${joiningDateStr}</strong> to <strong>${formatLongDate(cert.end_date || cert.issue_date)}</strong>.</p>
+
+            <p class="p-indent">During his tenure of service with us, he was designated as <strong>${cert.course_or_domain}</strong>. His roles and responsibilities involved ${cert.roles_responsibilities || defaultRoles}</p>
+
+            <p class="p-indent">During his employment with us, we found him to be sincere, hardworking, dedicated, and professionally competent with an overall performance rating of <strong>${cert.performance_rating || 'Excellent (A)'}</strong>. He has demonstrated strong teamwork and technical acumen across all project engagements.</p>
+
+            <p class="p-indent">He has been relieved from his services and duties at Hertzsoft Technologies Private Limited at the close of working hours on <strong>${formatLongDate(cert.end_date || cert.issue_date)}</strong>. There are no outstanding dues pending from his end against the company.</p>
+
+            <p>We take this opportunity to thank him for his valuable contributions and wish him all the best in his future endeavors and career milestones.</p>
+
+            <div style="margin-top: 35px;">
+              Sincerely,<br>
+              For <strong>HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong><br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+
+            <div style="margin-top: 30px; font-size: 11.5px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 8px;">
+              Official Verification Serial: <strong>${cert.certificate_number}</strong> | Digitally signed and verifiable on the Hertzsoft ERP Portal.
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  // 4. Appointment Letter Template (Fallback / Legacy)
+  if (cert.document_type === 'Appointment Letter') {
+    return `
       <!DOCTYPE html>
       <html>
       <head>
@@ -260,56 +1233,49 @@ export const getCertificateHtml = async (id) => {
       </body>
       </html>
     `;
-  } else {
-    // Offer Letter Template
-    templateHtml = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Offer Letter - ${cert.candidate_name}</title>
-        <style>
-          body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 40px; display: flex; justify-content: center; }
-          .letter { width: 750px; background: white; padding: 60px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); line-height: 1.6; color: #333; }
-          .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
-          .company-name { font-size: 26px; font-weight: bold; color: #1e3a8a; }
-          .meta { font-size: 13px; color: #6b7280; text-align: right; }
-          .salutation { font-size: 16px; font-weight: bold; margin-bottom: 20px; }
-          .content { font-size: 15px; margin-bottom: 20px; }
-          .highlight { font-weight: bold; color: #1e3a8a; }
-          .footer { margin-top: 50px; border-top: 1px solid #e5e7eb; padding-top: 20px; }
-          @media print { body { padding: 0; background: none; } .letter { box-shadow: none; } }
-        </style>
-      </head>
-      <body>
-        <div class="letter">
-          <div class="header">
-            <div class="company-name">HERTZSOFT TECHNOLOGIES</div>
-            <div class="meta">
-              Date: ${new Date(cert.issue_date).toLocaleDateString()}<br>
-              Ref: ${cert.certificate_number}
-            </div>
-          </div>
-          <div class="salutation">Dear ${cert.candidate_name},</div>
-          <div class="content">
-            We are pleased to offer you the position of <span class="highlight">${cert.course_or_domain}</span> at Hertzsoft Technologies.
-          </div>
-          <div class="content">
-            Your joining date will be <strong>${cert.start_date ? new Date(cert.start_date).toLocaleDateString() : 'As mutually agreed'}</strong>. 
-            ${cert.stipend ? `You will receive a stipend/compensation of <strong>${cert.stipend}</strong> during this tenure.` : ''}
-          </div>
-          <div class="content">
-            We are confident that you will bring great energy and technical innovation to our teams and projects.
-          </div>
-          <div class="footer">
-            Sincerely,<br>
-            <strong>HR Operations</strong><br>
-            Hertzsoft Technologies
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
   }
 
-  return templateHtml;
+  // 5. General Certificate Template (Internship, Course, Training)
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>${cert.document_type} - ${cert.candidate_name}</title>
+      <style>
+        body { font-family: 'Georgia', serif; background: #f3f4f6; margin: 0; padding: 40px; display: flex; justify-content: center; }
+        .certificate { width: 850px; background: white; padding: 50px; border: 8px double #1e3a8a; box-shadow: 0 10px 25px rgba(0,0,0,0.1); position: relative; text-align: center; }
+        .logo { font-size: 32px; font-weight: bold; color: #1e3a8a; letter-spacing: 2px; }
+        .sublogo { font-size: 14px; color: #6b7280; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; }
+        .title { font-size: 28px; color: #111827; margin: 20px 0; text-transform: uppercase; font-weight: bold; }
+        .subtitle { font-size: 16px; color: #4b5563; }
+        .candidate-name { font-size: 34px; color: #1e3a8a; font-weight: bold; margin: 25px 0; border-bottom: 2px solid #e5e7eb; display: inline-block; padding: 0 40px 10px; }
+        .body-text { font-size: 18px; color: #374151; line-height: 1.6; max-width: 700px; margin: 0 auto; }
+        .highlight { font-weight: bold; color: #111827; }
+        .footer { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px; }
+        .sign { border-top: 1px solid #9ca3af; width: 180px; padding-top: 5px; font-size: 14px; color: #4b5563; }
+        .cert-id { position: absolute; bottom: 15px; left: 50px; font-size: 12px; color: #9ca3af; }
+        @media print { body { padding: 0; background: none; } .certificate { box-shadow: none; border: 4px double #1e3a8a; } }
+      </style>
+    </head>
+    <body>
+      <div class="certificate">
+        <div class="logo">HERTZSOFT TECHNOLOGIES</div>
+        <div class="sublogo">Enterprise Software Development & Digital Solutions</div>
+        <div class="title">${cert.document_type}</div>
+        <div class="subtitle">This is proudly presented to</div>
+        <div class="candidate-name">${cert.candidate_name}</div>
+        <div class="body-text">
+          For successfully completing the corporate internship and software engineering requirements in 
+          <span class="highlight">${cert.course_or_domain}</span> with a performance rating of 
+          <span class="highlight">${cert.performance_rating}</span>.
+        </div>
+        <div class="footer">
+          <div class="sign">Issue Date: <strong>${new Date(cert.issue_date).toLocaleDateString()}</strong></div>
+          <div class="sign">Authorized Signatory<br><strong>Hertzsoft Technologies</strong></div>
+        </div>
+        <div class="cert-id">Verification ID: ${cert.certificate_number}</div>
+      </div>
+    </body>
+    </html>
+  `;
 };

@@ -22,9 +22,16 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
-  Sparkles
+  Sparkles,
+  FileText
 } from 'lucide-react';
-import { EmployeeModal, EmployeeViewModal, ConfirmDeleteModal } from '@/components/modals';
+import { 
+  EmployeeModal, 
+  EmployeeViewModal, 
+  ConfirmDeleteModal,
+  CertificateModal,
+  CertificatePreviewModal 
+} from '@/components/modals';
 import { toast } from 'react-toastify';
 
 const DEPARTMENTS = [
@@ -59,6 +66,12 @@ export default function FullTimeEmployeesPage() {
   const [viewEmployee, setViewEmployee] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Offer Letter Generation & Preview States
+  const [offerLetterCandidate, setOfferLetterCandidate] = useState(null);
+  const [isOfferLetterModalOpen, setIsOfferLetterModalOpen] = useState(false);
+  const [previewCert, setPreviewCert] = useState(null);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -99,6 +112,11 @@ export default function FullTimeEmployeesPage() {
 
   const handleOpenView = (emp) => {
     setViewEmployee(emp);
+  };
+
+  const handleOpenOfferLetter = (emp) => {
+    setOfferLetterCandidate(emp);
+    setIsOfferLetterModalOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
@@ -225,6 +243,18 @@ export default function FullTimeEmployeesPage() {
               title="Refresh Directory"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0077B6]' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => {
+                setOfferLetterCandidate(null);
+                setIsOfferLetterModalOpen(true);
+              }}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-[#0072BC]/30 bg-blue-50/80 dark:bg-blue-950/40 text-[#0072BC] dark:text-[#5FC8D6] text-xs sm:text-sm font-semibold hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all cursor-pointer shadow-2xs"
+              title="Issue Official Document"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Issue Document</span>
             </button>
 
             <button
@@ -468,6 +498,13 @@ export default function FullTimeEmployeesPage() {
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
+                              onClick={() => handleOpenOfferLetter(emp)}
+                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-[#0072BC] dark:hover:text-[#5FC8D6] hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                              title="Issue Official Document"
+                            >
+                              <FileText className="w-4 h-4" />
+                            </button>
+                            <button
                               onClick={() => handleOpenView(emp)}
                               className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] hover:bg-[#EAF3FB] dark:hover:bg-[#334155] transition-colors cursor-pointer"
                               title="View Full Profile"
@@ -554,6 +591,27 @@ export default function FullTimeEmployeesPage() {
         loading={isDeleting}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
+      />
+
+      {/* Offer Letter Issuance Modal (Restricted to Staff Only) */}
+      <CertificateModal
+        isOpen={isOfferLetterModalOpen}
+        onClose={() => setIsOfferLetterModalOpen(false)}
+        initialCandidate={offerLetterCandidate}
+        initialDocType="Offer Letter"
+        onSuccess={(newDoc) => {
+          if (newDoc) {
+            setPreviewCert(newDoc);
+            setIsPreviewModalOpen(true);
+          }
+        }}
+      />
+
+      {/* Offer Letter 9-Page Authentic Preview Modal */}
+      <CertificatePreviewModal
+        isOpen={isPreviewModalOpen}
+        onClose={() => setIsPreviewModalOpen(false)}
+        certificate={previewCert}
       />
     </AppLayout>
   );

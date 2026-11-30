@@ -17,15 +17,40 @@ import {
 export default function CertificatePreviewModal({ isOpen, onClose, certificate = null }) {
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [htmlDoc, setHtmlDoc] = useState('');
+  const [docLoading, setDocLoading] = useState(true);
   const iframeRef = useRef(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!isOpen || !mounted || !certificate) return null;
+  const previewUrl = certificate?.id ? certificateService.getPreviewUrl(certificate.id) : '';
 
-  const previewUrl = certificateService.getPreviewUrl(certificate.id);
+  useEffect(() => {
+    if (isOpen && certificate?.id) {
+      setDocLoading(true);
+      setHtmlDoc('');
+
+      const url = certificateService.getPreviewUrl(certificate.id);
+      fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        })
+        .then((text) => {
+          setHtmlDoc(text);
+        })
+        .catch((err) => {
+          console.warn('Direct fetch failed, falling back to iframe src:', err.message);
+        })
+        .finally(() => {
+          setDocLoading(false);
+        });
+    }
+  }, [isOpen, certificate?.id]);
+
+  if (!isOpen || !mounted || !certificate) return null;
 
   const handleCopySerial = () => {
     const text = certificate.certificate_number || '';
@@ -52,9 +77,9 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#0F172A] rounded-xl shadow-2xl border border-slate-200 dark:border-[#334155] overflow-hidden my-auto h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-[#0F172A] rounded-xl shadow-2xl border border-slate-200 dark:border-[#334155] overflow-hidden my-auto h-[94vh] flex flex-col">
         {/* Top Control Bar */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] border-b-2 border-[#5FC8D6]/40 text-white flex items-center justify-between shrink-0 shadow-md">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] border-b-2 border-[#00AEEF]/40 text-white flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-lg bg-white/15 text-white border border-white/25 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5 text-white" />
@@ -88,7 +113,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
               onClick={handlePrint}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-slate-50 rounded-md shadow-xs transition-all cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-[#4689C8]" />
+              <Printer className="w-3.5 h-3.5 text-[#0072BC]" />
               <span>Print / Download PDF</span>
             </button>
 
@@ -104,9 +129,17 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
 
         {/* Live Document Iframe */}
         <div className="flex-1 bg-slate-100 relative">
+          {docLoading && !htmlDoc && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/95 z-10 gap-3">
+              <Loader2 className="w-8 h-8 animate-spin text-[#0072BC]" />
+              <span className="text-xs font-semibold text-slate-600">Rendering document letterhead...</span>
+            </div>
+          )}
+
           <iframe
             ref={iframeRef}
-            src={previewUrl}
+            srcDoc={htmlDoc || undefined}
+            src={!htmlDoc ? previewUrl : undefined}
             title={`Certificate Preview - ${certificate.certificate_number}`}
             className="w-full h-full border-0 bg-white"
           />
@@ -117,4 +150,3 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
 
   return createPortal(modalContent, document.body);
 }
-

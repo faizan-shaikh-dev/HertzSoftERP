@@ -10,6 +10,7 @@ import {
   Copy, 
   Check, 
   Eye, 
+  Trash2,
   Loader2, 
   RefreshCw, 
   Calendar,
@@ -21,15 +22,14 @@ import {
   GraduationCap,
   Briefcase
 } from 'lucide-react';
-import { CertificateModal, CertificatePreviewModal } from '@/components/modals';
+import { CertificateModal, CertificatePreviewModal, ConfirmDeleteModal } from '@/components/modals';
 import { toast } from 'react-toastify';
 
 const DOC_TYPES = [
   'All Documents',
   'Offer Letter',
-  'Appointment Letter',
-  'Internship Certificate',
-  'Experience Letter'
+  'Experience Letter',
+  'Appraisal Letter'
 ];
 
 export default function DocumentIssuancePage() {
@@ -46,6 +46,8 @@ export default function DocumentIssuancePage() {
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
   const [previewCert, setPreviewCert] = useState(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -85,6 +87,23 @@ export default function DocumentIssuancePage() {
   const handlePreview = (doc) => {
     setPreviewCert(doc);
     setIsPreviewModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    try {
+      setIsDeleting(true);
+      await certificateService.deleteCertificate(deleteTarget.id);
+      toast.success(`${deleteTarget.document_type || 'Document'} (${deleteTarget.certificate_number}) deleted successfully!`);
+      setDeleteTarget(null);
+      fetchDocuments(false);
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Failed to delete document';
+      toast.error(msg);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const formatDate = (dateStr) => {
@@ -149,6 +168,9 @@ export default function DocumentIssuancePage() {
     }
     if (t.includes('experience')) {
       return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+    }
+    if (t.includes('appraisal')) {
+      return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
     }
     return 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
   };
@@ -403,6 +425,15 @@ export default function DocumentIssuancePage() {
                               <Eye className="w-3.5 h-3.5" />
                               <span>Preview</span>
                             </button>
+
+                            <button
+                              onClick={() => setDeleteTarget(doc)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#F5365C] dark:text-[#FF8080] bg-[#FDF2F2] dark:bg-[#1E293B] hover:bg-[#F5365C] hover:text-white transition-all cursor-pointer shadow-2xs"
+                              title="Delete Document"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Delete</span>
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -459,6 +490,17 @@ export default function DocumentIssuancePage() {
           setIsPreviewModalOpen(false);
           setPreviewCert(null);
         }}
+      />
+
+      {/* Confirm Delete Document Modal */}
+      <ConfirmDeleteModal
+        isOpen={!!deleteTarget}
+        title="Delete Official Document"
+        message="Are you sure you want to delete this issued document record? This action will permanently remove it from the document registry."
+        itemName={deleteTarget ? `${deleteTarget.document_type || 'Document'} - ${deleteTarget.candidate_name} (${deleteTarget.certificate_number})` : ''}
+        loading={isDeleting}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteConfirm}
       />
     </AppLayout>
   );
