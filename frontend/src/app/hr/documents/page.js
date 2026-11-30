@@ -303,17 +303,17 @@ export default function DocumentIssuancePage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <div className="overflow-x-auto rounded-xl">
+              <table className="w-full min-w-[1080px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
-                    <th className="py-3.5 px-4">Document Type</th>
-                    <th className="py-3.5 px-4">Recipient / Candidate</th>
-                    <th className="py-3.5 px-4">Contact Details</th>
-                    <th className="py-3.5 px-4">Role / Specialization</th>
-                    <th className="py-3.5 px-4">Verification Code</th>
-                    <th className="py-3.5 px-4">Issue Date</th>
-                    <th className="py-3.5 px-4 text-right">Actions</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">Document Type</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[220px]">Recipient / Candidate</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[200px]">Contact Details</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[180px]">Role / Specialization</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Verification Code</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">Issue Date</th>
+                    <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DFEAF2] dark:divide-[#334155]">
@@ -331,21 +331,21 @@ export default function DocumentIssuancePage() {
                         className="hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/70 transition-colors"
                       >
                         {/* Document Type */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${getDocTypeBadge(doc.document_type)}`}>
                             {doc.document_type || 'Certificate'}
                           </span>
                         </td>
 
                         {/* Candidate */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 min-w-[220px]">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-[#19324D] dark:text-[#F8FAFC] flex items-center justify-center font-bold text-xs flex-shrink-0">
                               {initials}
                             </div>
                             <div className="min-w-0">
                               <span 
-                                className="font-bold text-[#19324D] dark:text-[#F8FAFC] hover:text-[#0077B6] cursor-pointer"
+                                className="font-bold text-[#19324D] dark:text-[#F8FAFC] hover:text-[#0077B6] cursor-pointer whitespace-nowrap block"
                                 onClick={() => handlePreview(doc)}
                               >
                                 {doc.candidate_name}
@@ -355,7 +355,7 @@ export default function DocumentIssuancePage() {
                         </td>
 
                         {/* Contact details strictly stacked in flex flex-col gap-1 */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 min-w-[200px]">
                           <div className="flex flex-col gap-1">
                             {doc.candidate_phone ? (
                               <a
@@ -377,7 +377,7 @@ export default function DocumentIssuancePage() {
                             {doc.candidate_email && (
                               <a
                                 href={`mailto:${doc.candidate_email}`}
-                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] truncate max-w-[200px] transition-colors"
+                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] truncate max-w-[200px] whitespace-nowrap transition-colors"
                                 title={doc.candidate_email}
                               >
                                 <Mail className="w-3 h-3 flex-shrink-0" />
@@ -388,19 +388,19 @@ export default function DocumentIssuancePage() {
                         </td>
 
                         {/* Role / Domain */}
-                        <td className="py-3.5 px-4">
-                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC]">
+                        <td className="py-3.5 px-4 min-w-[180px]">
+                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC] whitespace-nowrap">
                             {doc.course_or_domain}
                           </div>
                           {doc.performance_rating && (
-                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 whitespace-nowrap">
                               ★ {doc.performance_rating}
                             </div>
                           )}
                         </td>
 
                         {/* Verification Code */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#0077B6]/10 dark:bg-[#0077B6]/25 px-2 py-0.5 rounded">
                               {doc.certificate_number}
@@ -420,12 +420,12 @@ export default function DocumentIssuancePage() {
                         </td>
 
                         {/* Issue Date */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-[#19324D] dark:text-[#F8FAFC]">
+                        <td className="py-3.5 px-4 whitespace-nowrap min-w-[120px] text-xs text-[#19324D] dark:text-[#F8FAFC]">
                           {formatDate(doc.issue_date)}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handlePreview(doc)}

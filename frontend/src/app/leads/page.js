@@ -630,12 +630,12 @@ export default function LeadsPage() {
 
           {/* TABLE */}
           <div className="table-responsive overflow-x-auto border border-[#DFEAF2] rounded-lg">
-            <table className="w-full text-left text-xs text-[#19324D] border-collapse">
+            <table className="w-full min-w-[800px] text-left text-xs text-[#19324D] border-collapse">
               <thead className="thead-light bg-[#EAF3FB] border-b border-[#DFEAF2] text-[#19324D] text-[11px] font-bold uppercase tracking-wider">
                 <tr>
                   <th 
                     onClick={() => handleSort('name')}
-                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8]"
+                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[200px]"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>Client & Contact</span>
@@ -646,10 +646,10 @@ export default function LeadsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-3.5 border-r border-[#DFEAF2]">Lead Inquiry</th>
+                  <th className="py-3 px-3.5 border-r border-[#DFEAF2] whitespace-nowrap min-w-[240px]">Lead Inquiry</th>
                   <th 
                     onClick={() => handleSort('status')}
-                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8]"
+                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[150px]"
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span>Pipeline Status</span>
@@ -660,7 +660,7 @@ export default function LeadsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-3.5 text-center">Action</th>
+                  <th className="py-3 px-3.5 text-center whitespace-nowrap min-w-[100px]">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFEAF2]">

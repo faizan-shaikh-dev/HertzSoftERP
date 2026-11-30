@@ -401,15 +401,15 @@ export default function DashboardPage() {
             {activeTab === 'leads' ? (
               /* TAB 1: LEADS INQUIRIES DATATABLE */
               <div className="table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
-                <table className="w-full text-left table-striped table-bordered table-hover align-items-center table-sm">
+                <table className="w-full min-w-[850px] text-left table-striped table-bordered table-hover align-items-center table-sm">
                   <thead className="thead-light bg-[#EAF3FB] text-[11px] font-bold uppercase text-[#19324D] tracking-wider border-b border-[#DFEAF2]">
                     <tr>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Client & Contact</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Company / Business</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Lead Inquiry</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center">Pipeline Status</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center">Created On</th>
-                      <th className="py-3 px-4 text-center w-28">Actions</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[180px]">Client & Contact</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[160px]">Company / Business</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[180px]">Lead Inquiry</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center whitespace-nowrap min-w-[120px]">Pipeline Status</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center whitespace-nowrap min-w-[110px]">Created On</th>
+                      <th className="py-3 px-4 text-center w-28 whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DFEAF2] text-xs">
@@ -496,16 +496,16 @@ export default function DashboardPage() {
             ) : (
               /* TAB 2: PAYMENTS COLLECTIONS DATATABLE */
               <div className="table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
-                <table className="w-full text-left table-striped table-bordered table-hover align-items-center table-sm">
+                <table className="w-full min-w-[920px] text-left table-striped table-bordered table-hover align-items-center table-sm">
                   <thead className="thead-light bg-[#EAF3FB] text-[11px] font-bold uppercase text-[#19324D] tracking-wider border-b border-[#DFEAF2]">
                     <tr>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Client Name</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Company / Enterprise</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2]">Project Contract</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-right">Amount Credited</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center">Payment Mode</th>
-                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center">Payment Date</th>
-                      <th className="py-3 px-4 text-center w-28">Actions</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[170px]">Client Name</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[160px]">Company / Enterprise</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] whitespace-nowrap min-w-[180px]">Project Contract</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-right whitespace-nowrap min-w-[140px]">Amount Credited</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center whitespace-nowrap min-w-[120px]">Payment Mode</th>
+                      <th className="py-3 px-4 border-r border-[#DFEAF2] text-center whitespace-nowrap min-w-[110px]">Payment Date</th>
+                      <th className="py-3 px-4 text-center w-28 whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DFEAF2] text-xs">
