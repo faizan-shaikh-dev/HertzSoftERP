@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import paymentService from '@/services/paymentService';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -748,7 +749,7 @@ export default function PaymentsPage() {
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[130px] whitespace-nowrap">Payment Date</th>
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[110px] whitespace-nowrap text-center">Payment Mode</th>
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[200px]">Recorded By / Remarks</th>
-                        <th className="py-3 px-3.5 min-w-[160px] whitespace-nowrap text-center">Actions</th>
+                        <th className="py-3 px-3.5 w-20 whitespace-nowrap text-center">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DFEAF2]">
@@ -862,52 +863,41 @@ export default function PaymentsPage() {
                                 )}
                               </td>
 
-                              {/* Actions */}
+                              {/* Actions (Three-Dots Menu) */}
                               <td className="py-3 px-3.5 text-center whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1.5 justify-center">
-                                  {/* Edit Payment */}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setEditingPayment(p);
-                                      setIsPaymentModalOpen(true);
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#19324D] bg-[#F4F8FC] hover:bg-[#EAF3FB] hover:text-[#4689C8] border border-[#DFEAF2] rounded transition cursor-pointer"
-                                    title="Edit Payment Installment"
-                                  >
-                                    <Edit3 className="w-3.5 h-3.5 text-[#4689C8]" />
-                                    <span>Edit</span>
-                                  </button>
-
-                                  {/* Print Official Receipt Button */}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveReceiptPayment(p);
-                                      setIsReceiptModalOpen(true);
-                                    }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#e0effa] border border-[#4689C8]/30 rounded transition cursor-pointer"
-                                    title="View & Print Official Receipt"
-                                  >
-                                    <Receipt className="w-3.5 h-3.5" />
-                                    <span>Receipt</span>
-                                  </button>
-
-                                  {/* Admin Delete */}
-                                  {isAdmin && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
+                                <TableActionMenu
+                                  label={`Actions for payment ${p.receipt_number || p.id}`}
+                                  items={[
+                                    {
+                                      label: 'View & Print Receipt',
+                                      icon: Receipt,
+                                      variant: 'primary',
+                                      onClick: () => {
+                                        setActiveReceiptPayment(p);
+                                        setIsReceiptModalOpen(true);
+                                      }
+                                    },
+                                    {
+                                      label: 'Edit Payment',
+                                      icon: Edit3,
+                                      onClick: () => {
+                                        setEditingPayment(p);
+                                        setIsPaymentModalOpen(true);
+                                      }
+                                    },
+                                    {
+                                      label: 'Delete Payment',
+                                      icon: Trash2,
+                                      variant: 'danger',
+                                      dividerBefore: true,
+                                      hidden: !isAdmin,
+                                      onClick: () => {
                                         setPaymentToDelete(p);
                                         setIsDeleteModalOpen(true);
-                                      }}
-                                      className="p-1 text-[#F5365C] hover:bg-[#FDF2F2] rounded transition cursor-pointer"
-                                      title="Delete Payment Entry"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-                                </div>
+                                      }
+                                    }
+                                  ]}
+                                />
                               </td>
                             </tr>
                           );
@@ -1229,7 +1219,7 @@ export default function PaymentsPage() {
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[120px] whitespace-nowrap">Date</th>
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[130px] whitespace-nowrap text-right">Amount (₹)</th>
                         <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[120px] whitespace-nowrap">Payment Mode</th>
-                        <th className="py-3 px-3.5 min-w-[100px] whitespace-nowrap text-center">Actions</th>
+                        <th className="py-3 px-3.5 w-20 whitespace-nowrap text-center">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DFEAF2]">
@@ -1283,30 +1273,30 @@ export default function PaymentsPage() {
                               {ex.payment_method}
                             </td>
                             <td className="py-3 px-3.5 text-center whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5 justify-center">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveExpenseToEdit(ex);
-                                    setIsExpenseModalOpen(true);
-                                  }}
-                                  className="p-1 text-[#4689C8] hover:bg-[#EAF3FB] rounded transition cursor-pointer"
-                                  title="Edit Expense Record"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setExpenseToDelete(ex);
-                                    setIsDeleteExpenseModalOpen(true);
-                                  }}
-                                  className="p-1 text-[#F5365C] hover:bg-[#FDF2F2] rounded transition cursor-pointer"
-                                  title="Delete Expense Record"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
+                              <TableActionMenu
+                                label={`Actions for expense ${ex.reference_no}`}
+                                items={[
+                                  {
+                                    label: 'Edit Expense Record',
+                                    icon: Edit3,
+                                    variant: 'primary',
+                                    onClick: () => {
+                                      setActiveExpenseToEdit(ex);
+                                      setIsExpenseModalOpen(true);
+                                    }
+                                  },
+                                  {
+                                    label: 'Delete Expense Record',
+                                    icon: Trash2,
+                                    variant: 'danger',
+                                    dividerBefore: true,
+                                    onClick: () => {
+                                      setExpenseToDelete(ex);
+                                      setIsDeleteExpenseModalOpen(true);
+                                    }
+                                  }
+                                ]}
+                              />
                             </td>
                           </tr>
                         ))

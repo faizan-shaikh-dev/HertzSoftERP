@@ -16,4 +16,5 @@ export { default as TaxInvoiceModal } from './TaxInvoiceModal';
 export { default as ExpenseModal } from './ExpenseModal';
 export { default as EmployeeModal } from './EmployeeModal';
 export { default as EmployeeViewModal } from './EmployeeViewModal';
+export { default as DomainHostingModal } from './DomainHostingModal';
 export { default as BottomSheetModal, SheetSection, SheetField } from './BottomSheetModal';

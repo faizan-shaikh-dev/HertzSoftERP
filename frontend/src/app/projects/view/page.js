@@ -34,11 +34,15 @@ import {
   Moon,
   XCircle,
   Check,
-  ChevronRight
+  ChevronRight,
+  Globe,
+  MessageCircle,
+  RotateCw
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
 import projectService from '@/services/projectService';
+import domainHostingService from '@/services/domainHostingService';
 import { ProjectModal, ConfirmDeleteModal } from '@/components/modals';
 import { useAuth } from '@/context/AuthContext';
 
@@ -198,6 +202,15 @@ function ProjectViewContent() {
   const [syncProjectStatus, setSyncProjectStatus] = useState(true);
   const [submittingActivity, setSubmittingActivity] = useState(false);
 
+  // Individual Project Modules state
+  const [isAddingModule, setIsAddingModule] = useState(false);
+  const [modName, setModName] = useState('');
+  const [modCategory, setModCategory] = useState('Website');
+  const [modDeadline, setModDeadline] = useState('');
+  const [modCost, setModCost] = useState('');
+  const [modDescription, setModDescription] = useState('');
+  const [savingModule, setSavingModule] = useState(false);
+
   // Fetch project details and activity history
   const fetchProjectDetails = useCallback(async () => {
     if (!projectId) {
@@ -318,6 +331,77 @@ function ProjectViewContent() {
       toast.error(err?.response?.data?.error?.message || 'Could not update project status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  // Individual Module Handlers (Website, Mobile App, Brochure, Visiting Card, etc.)
+  const handleAddModule = async (e) => {
+    e.preventDefault();
+    if (!modName.trim()) {
+      toast.warning('Please enter a module / deliverable name.');
+      return;
+    }
+    try {
+      setSavingModule(true);
+      await projectService.addProjectModule(project.id, {
+        module_name: modName.trim(),
+        category: modCategory,
+        deadline: modDeadline || null,
+        cost: modCost ? Number(modCost) : 0,
+        description: modDescription.trim() || null,
+        status: 'Planning',
+        progress_percent: 0
+      });
+      toast.success(`Added module "${modName.trim()}"!`);
+      setModName('');
+      setModDeadline('');
+      setModCost('');
+      setModDescription('');
+      setIsAddingModule(false);
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to add module.');
+    } finally {
+      setSavingModule(false);
+    }
+  };
+
+  const handleUpdateModule = async (moduleId, payload) => {
+    try {
+      await projectService.updateProjectModule(moduleId, payload);
+      toast.success('Module updated!');
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update module.');
+    }
+  };
+
+  const handleDeleteModule = async (moduleId) => {
+    try {
+      await projectService.deleteProjectModule(moduleId);
+      toast.success('Module removed.');
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to delete module.');
+    }
+  };
+
+  const handleNotifyHosting = async (dh, channel) => {
+    try {
+      const res = await domainHostingService.notifyClient(dh.id, { channel });
+      const data = res?.data;
+      if (channel === 'WhatsApp' && data?.whatsapp_url) {
+        window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer');
+        toast.success('Opened WhatsApp maintenance reminder!');
+      } else if (channel === 'Email' && data?.mailto_url && !data?.auto_dispatched) {
+        window.location.href = data.mailto_url;
+        toast.info('Opened pre-filled Email maintenance reminder!');
+      } else {
+        toast.success('Maintenance alert dispatched/logged!');
+      }
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.message || 'Failed to trigger reminder.');
     }
   };
 
@@ -745,6 +829,247 @@ function ProjectViewContent() {
                     </div>
                   </div>
                 </div>
+
+                {/* 1B. INDIVIDUAL MODULES / DELIVERABLES TRACKER (Website, Mobile App, Brochure, Visiting Card, etc.) */}
+                <div className="card shadow-sm border border-[#DFEAF2] rounded-xl overflow-hidden bg-white">
+                  <div className="bg-gradient-to-r from-[#0077B6] to-[#3475B2] text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <h5 className="text-sm sm:text-base font-bold flex items-center gap-2 m-0 text-white">
+                        <Layers className="w-4 h-4 text-white" />
+                        <span>Individual Modules &amp; Deliverables ({(project.modules || []).length})</span>
+                      </h5>
+                      <p className="text-xs text-[#E8F8FA] mt-0.5 m-0">
+                        Track Website, Mobile Application, Brochure, Visiting Card &amp; custom modules independently.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsAddingModule(!isAddingModule)}
+                      className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#0077B6] bg-white hover:bg-[#EAF3FB] rounded-lg shadow-xs transition cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{isAddingModule ? 'Close Form' : 'Add Module'}</span>
+                    </button>
+                  </div>
+
+                  <div className="p-4 sm:p-5 space-y-4">
+                    {isAddingModule && (
+                      <form onSubmit={handleAddModule} className="p-4 bg-[#F4F8FC] border border-[#DFEAF2] rounded-xl space-y-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[11px] font-bold text-[#19324D] mr-1">Quick Add:</span>
+                          {['Website', 'Mobile Application', 'Brochure', 'Visiting Card', 'Logo & Branding', 'Admin Panel'].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => {
+                                setModName(preset);
+                                setModCategory(
+                                  preset === 'Brochure'
+                                    ? 'Brochure Design'
+                                    : preset === 'Visiting Card'
+                                    ? 'Visiting Card & Print'
+                                    : preset
+                                );
+                              }}
+                              className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-[#0077B6] border border-[#0077B6]/30 hover:bg-[#0077B6] hover:text-white transition cursor-pointer"
+                            >
+                              + {preset}
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          <input
+                            type="text"
+                            required
+                            value={modName}
+                            onChange={(e) => setModName(e.target.value)}
+                            placeholder="Module / Deliverable Name *"
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                          />
+                          <select
+                            value={modCategory}
+                            onChange={(e) => setModCategory(e.target.value)}
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none cursor-pointer"
+                          >
+                            {[
+                              'Website',
+                              'Mobile Application',
+                              'Brochure Design',
+                              'Visiting Card & Print',
+                              'Logo & Branding',
+                              'E-Commerce Store',
+                              'Custom ERP / CRM / SaaS',
+                              'SEO & Digital Marketing',
+                              'Other'
+                            ].map((cat) => (
+                              <option key={cat} value={cat}>{cat}</option>
+                            ))}
+                          </select>
+                          <input
+                            type="date"
+                            value={modDeadline}
+                            onChange={(e) => setModDeadline(e.target.value)}
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                            title="Module Deadline"
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            value={modCost}
+                            onChange={(e) => setModCost(e.target.value)}
+                            placeholder="Module Cost (INR)"
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                          />
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                          <input
+                            type="text"
+                            value={modDescription}
+                            onChange={(e) => setModDescription(e.target.value)}
+                            placeholder="Deliverable details / scope notes (optional)..."
+                            className="flex-1 px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={savingModule}
+                            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#20A36B] hover:bg-[#178553] text-white cursor-pointer shrink-0"
+                          >
+                            {savingModule ? 'Saving...' : 'Save Module'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {(project.modules || []).length === 0 ? (
+                      <div className="py-8 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl bg-[#F8FAFD]">
+                        <Layers className="w-7 h-7 mx-auto mb-1.5 opacity-50" />
+                        <p className="text-xs font-semibold text-[#19324D] m-0">
+                          No individual modules attached yet
+                        </p>
+                        <p className="text-[11px] text-[#71869B] mt-0.5 mb-0">
+                          Add Website, Mobile Application, Brochure, or Visiting Card modules above to track each one separately.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {project.modules.map((mod) => (
+                          <div key={mod.id} className="p-4 rounded-xl border border-[#DFEAF2] bg-[#F8FAFD] shadow-xs space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-sm font-bold text-[#19324D]">{mod.module_name}</span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/20">
+                                    {mod.category}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-[#71869B] mt-0.5 flex items-center gap-2 flex-wrap">
+                                  {mod.deadline && <span>Target: {formatDate(mod.deadline)}</span>}
+                                  {Number(mod.cost || 0) > 0 && <span>• {formatCurrency(mod.cost)}</span>}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <select
+                                  value={mod.status}
+                                  onChange={(e) => handleUpdateModule(mod.id, { status: e.target.value })}
+                                  className="px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-[#DFEAF2] text-[#19324D] cursor-pointer"
+                                >
+                                  {['Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled'].map((st) => (
+                                    <option key={st} value={st}>{st}</option>
+                                  ))}
+                                </select>
+                                {isAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteModule(mod.id)}
+                                    className="p-1.5 rounded-md text-[#F5365C] hover:bg-[#FDF2F2] cursor-pointer"
+                                    title="Remove Module"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {mod.description && (
+                              <p className="text-xs text-[#71869B] m-0">{mod.description}</p>
+                            )}
+
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-[#19324D]">
+                                <span>Completion Progress</span>
+                                <span className="tabular-nums">{mod.progress_percent || 0}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="5"
+                                value={mod.progress_percent || 0}
+                                onChange={(e) => handleUpdateModule(mod.id, { progress_percent: Number(e.target.value) })}
+                                className="w-full accent-[#0077B6] cursor-pointer h-1.5"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 1C. LINKED DOMAIN & HOSTING RECORDS */}
+                {(project.hosting_domains || []).length > 0 && (
+                  <div className="card shadow-sm border border-[#DFEAF2] rounded-xl overflow-hidden bg-white">
+                    <div className="px-5 py-3.5 bg-[#F8FAFD] border-b border-[#DFEAF2] flex items-center justify-between">
+                      <h5 className="text-sm font-bold text-[#19324D] flex items-center gap-2 m-0">
+                        <Globe className="w-4 h-4 text-[#0077B6]" />
+                        <span>Client Domains &amp; Hosting Assets ({project.hosting_domains.length})</span>
+                      </h5>
+                      <Link href="/domains-hosting" className="text-xs font-bold text-[#0077B6] hover:underline">
+                        Manage All
+                      </Link>
+                    </div>
+                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {project.hosting_domains.map((dh) => (
+                        <div key={dh.id} className="p-3.5 rounded-xl bg-[#F8FAFD] border border-[#DFEAF2] flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#19324D] truncate">{dh.domain_name}</div>
+                            <div className="text-[11px] text-[#71869B] mt-0.5">
+                              Domain: {dh.domain_ownership} • Host: {dh.hosting_ownership}
+                            </div>
+                            <div className={`text-[11px] font-bold mt-0.5 ${dh.needs_maintenance_alert ? 'text-[#F5365C]' : 'text-[#20A36B]'}`}>
+                              {dh.is_expired
+                                ? `Expired ${Math.abs(dh.days_until_expiry)}d ago`
+                                : dh.is_expiring_soon
+                                ? `Maintenance Alert: Expires in ${dh.days_until_expiry}d`
+                                : `Active (${dh.days_until_expiry ?? '—'}d left)`}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleNotifyHosting(dh, 'WhatsApp')}
+                              className="p-1.5 rounded-lg bg-[#EAF8F1] text-[#20A36B] border border-[#20A36B]/30 cursor-pointer"
+                              title="Send Maintenance Alert via WhatsApp"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleNotifyHosting(dh, 'Email')}
+                              className="p-1.5 rounded-lg bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/30 cursor-pointer"
+                              title="Send Maintenance Alert via Email"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* 2. ACTIVITY & MILESTONE HISTORY (Vertical Timeline) */}
                 <div className="card shadow-sm border border-[#DFEAF2] rounded-xl overflow-hidden bg-white">

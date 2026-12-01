@@ -20,7 +20,8 @@ import {
   GraduationCap,
   FileText,
   Wallet,
-  Receipt
+  Receipt,
+  Globe
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -43,6 +44,11 @@ const NAV_ITEMS = [
     label: 'Projects',
     href: '/projects',
     icon: FolderKanban
+  },
+  {
+    label: 'Domains & Hosting',
+    href: '/domains-hosting',
+    icon: Globe
   }
 ];
 

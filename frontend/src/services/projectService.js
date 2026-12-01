@@ -66,6 +66,30 @@ export const projectService = {
   deleteProjectActivity: async (activityId) => {
     const response = await api.delete(`/projects/activities/${activityId}`);
     return response.data;
+  },
+
+  // 12. Get Project Modules / Individual Deliverables
+  getProjectModules: async (projectId) => {
+    const response = await api.get(`/projects/${projectId}/modules`);
+    return response.data;
+  },
+
+  // 13. Add Module / Deliverable to a Project (Website, Mobile App, Brochure, Visiting Card, etc.)
+  addProjectModule: async (projectId, moduleData) => {
+    const response = await api.post(`/projects/${projectId}/modules`, moduleData);
+    return response.data;
+  },
+
+  // 14. Update Individual Module
+  updateProjectModule: async (moduleId, moduleData) => {
+    const response = await api.put(`/projects/modules/${moduleId}`, moduleData);
+    return response.data;
+  },
+
+  // 15. Delete Individual Module (Admin only)
+  deleteProjectModule: async (moduleId) => {
+    const response = await api.delete(`/projects/modules/${moduleId}`);
+    return response.data;
   }
 };
 

@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import quotationService from '@/services/quotationService';
 import paymentService from '@/services/paymentService';
 import { useAuth } from '@/context/AuthContext';
@@ -472,7 +473,7 @@ export default function InvoicesPage() {
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[130px] whitespace-nowrap text-center">
                         Billing Status
                       </th>
-                      <th className="py-3 px-3.5 min-w-[180px] whitespace-nowrap text-center">
+                      <th className="py-3 px-3.5 w-20 whitespace-nowrap text-center">
                         Actions
                       </th>
                     </tr>
@@ -613,57 +614,39 @@ export default function InvoicesPage() {
                               )}
                             </td>
 
-                            {/* 6. Actions */}
+                            {/* 6. Actions (Three-Dots Menu) */}
                             <td className="py-3 px-3.5 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                {/* If already an invoice, preview printable Tax Invoice */}
-                                {invNumber ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenPreview(item)}
-                                    className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-2xs transition cursor-pointer"
-                                    title="Preview Official GST Tax Invoice"
-                                  >
-                                    <Printer className="w-3.5 h-3.5" />
-                                    <span>Tax Invoice</span>
-                                  </button>
-                                ) : (
-                                  /* If estimate, generate official tax invoice */
-                                  <button
-                                    type="button"
-                                    onClick={() => handleGenerateInvoice(item.id)}
-                                    disabled={convertingId === item.id}
-                                    className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-[#20A36B] hover:bg-[#178553] rounded shadow-2xs transition cursor-pointer disabled:opacity-50"
-                                    title="Generate official HIN Invoice Number"
-                                  >
-                                    {convertingId === item.id ? (
-                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    ) : (
-                                      <Receipt className="w-3.5 h-3.5" />
-                                    )}
-                                    <span>Generate Invoice</span>
-                                  </button>
-                                )}
-
-                                {/* Detailed View Page */}
-                                <Link
-                                  href={`/quotations/view?id=${item.id}&tab=invoice`}
-                                  className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#4689C8]/30 rounded shadow-2xs transition cursor-pointer"
-                                  title="View Detailed Invoice & Scope"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View</span>
-                                </Link>
-
-                                {/* Record Payment Link */}
-                                <Link
-                                  href={`/payments`}
-                                  className="p-1 rounded text-[#71869B] hover:text-[#20A36B] hover:bg-[#EAF8F1] border border-transparent hover:border-[#20A36B]/30 transition cursor-pointer"
-                                  title="Record Payment Installment"
-                                >
-                                  <CreditCard className="w-3.5 h-3.5" />
-                                </Link>
-                              </div>
+                              <TableActionMenu
+                                label={`Actions for ${invNumber || item.quotation_number}`}
+                                items={[
+                                  invNumber
+                                    ? {
+                                        label: 'Preview / Print Tax Invoice',
+                                        icon: Printer,
+                                        variant: 'primary',
+                                        onClick: () => handleOpenPreview(item)
+                                      }
+                                    : {
+                                        label: convertingId === item.id ? 'Generating Invoice...' : 'Generate Tax Invoice',
+                                        icon: Receipt,
+                                        variant: 'success',
+                                        disabled: convertingId === item.id,
+                                        onClick: () => handleGenerateInvoice(item.id)
+                                      },
+                                  {
+                                    label: 'View Invoice & Scope',
+                                    icon: Eye,
+                                    href: `/quotations/view?id=${item.id}&tab=invoice`
+                                  },
+                                  {
+                                    label: 'Record Payment',
+                                    icon: CreditCard,
+                                    variant: 'success',
+                                    href: '/payments',
+                                    dividerBefore: true
+                                  }
+                                ]}
+                              />
                             </td>
                           </tr>
                         );

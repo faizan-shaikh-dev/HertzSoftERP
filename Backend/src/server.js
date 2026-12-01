@@ -17,6 +17,9 @@ import certificateRoutes from './modules/certificate.routes.js';
 import dashboardRoutes from './modules/dashboard.routes.js';
 import quotationRoutes from './modules/quotation.routes.js';
 import employeeRoutes from './modules/employee.routes.js';
+import domainHostingRoutes from './modules/domainHosting.routes.js';
+import { migrateProjectsHostingSchema } from './config/migrate_projects_hosting_schema.js';
+import { runDailyMaintenanceAlertScan } from './modules/domainHosting.service.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter.js';
 
 dotenv.config();
@@ -81,6 +84,7 @@ app.use('/api/certificates', certificateRoutes);
 app.use('/api/quotations', quotationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/employees', employeeRoutes);
+app.use('/api/domains-hosting', domainHostingRoutes);
 
 // Base Health Check Route
 app.get('/health', (req, res) => {
@@ -106,6 +110,20 @@ app.use((req, res) => {
 app.use(errorHandler)
 
 // Start Server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server is running on http://localhost:${PORT}`);
+  try {
+    await migrateProjectsHostingSchema();
+    const scanRes = await runDailyMaintenanceAlertScan();
+    console.log(
+      `🔔 Maintenance alert check complete (${scanRes.scanned} domain/hosting records scanned, ${scanRes.teamAlertsCreated} new alert(s) logged).`
+    );
+  } catch (startupErr) {
+    console.error('Startup maintenance schema/alert init warning:', startupErr.message);
+  }
+
+  // Re-check domain & hosting expiry alerts every 12 hours automatically
+  setInterval(() => {
+    runDailyMaintenanceAlertScan().catch(() => {});
+  }, 12 * 60 * 60 * 1000);
 });

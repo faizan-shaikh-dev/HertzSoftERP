@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import leadService from '@/services/leadService';
 import { useAuth } from '@/context/AuthContext';
 import { 
@@ -538,11 +539,11 @@ export default function LeadsPage() {
         {/* CARD BODY */}
         <div className="card-body p-4 sm:p-6 space-y-4">
           {/* Top Controls Toolbar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#DFEAF2]">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3 border-b border-[#DFEAF2]">
             {/* Left: Show Entries & Filter Controls */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar">
               {/* Show Entries Dropdown */}
-              <div className="flex items-center gap-1.5 text-xs text-[#71869B]">
+              <div className="flex items-center gap-1.5 text-xs text-[#71869B] shrink-0 whitespace-nowrap">
                 <span>Show</span>
                 <select
                   value={itemsPerPage}
@@ -557,9 +558,9 @@ export default function LeadsPage() {
                 <span>entries</span>
               </div>
 
-              <div className="h-4 w-[1px] bg-[#DFEAF2] hidden sm:block" />
+              <div className="h-4 w-[1px] bg-[#DFEAF2] hidden sm:block shrink-0" />
 
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71869B] mr-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#71869B] mr-0.5 shrink-0 whitespace-nowrap">
                 Filter:
               </span>
 
@@ -567,7 +568,7 @@ export default function LeadsPage() {
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer"
+                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <option value="All">Status (All)</option>
                 {STATUS_OPTIONS.map((st) => (
@@ -579,7 +580,7 @@ export default function LeadsPage() {
               <select
                 value={selectedOwner}
                 onChange={(e) => setSelectedOwner(e.target.value)}
-                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer"
+                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer shrink-0 whitespace-nowrap max-w-[160px]"
               >
                 <option value="All">Owner (All)</option>
                 {assignees.map((emp) => (
@@ -591,7 +592,7 @@ export default function LeadsPage() {
               <select
                 value={selectedPriority}
                 onChange={(e) => setSelectedPriority(e.target.value)}
-                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer"
+                className="text-xs px-2.5 py-1 bg-white border border-[#DFEAF2] rounded-md text-[#19324D] font-medium outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <option value="All">Priority (All)</option>
                 <option value="Urgent">Urgent Priority</option>
@@ -602,7 +603,7 @@ export default function LeadsPage() {
             </div>
 
             {/* Right: Search Box */}
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full xl:w-auto shrink-0">
               <span className="text-xs text-[#71869B] font-medium shrink-0">Search:</span>
               <div className="relative flex-1 sm:flex-initial">
                 <input
@@ -610,7 +611,7 @@ export default function LeadsPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Client, phone, company..."
-                  className="text-xs pl-3 pr-7 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-full sm:w-64"
+                  className="text-xs pl-3 pr-7 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-full sm:w-56"
                 />
                 {searchQuery && (
                   <button
@@ -753,7 +754,7 @@ export default function LeadsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-3.5 text-center whitespace-nowrap min-w-[100px]">Action</th>
+                  <th className="py-3 px-3.5 text-center whitespace-nowrap w-20">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFEAF2]">
@@ -890,43 +891,38 @@ export default function LeadsPage() {
                         </div>
                       </td>
 
-                      {/* 5. Action Buttons */}
+                      {/* 5. Action Buttons (Three-Dots Menu) */}
                       <td className="py-2.5 px-3 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          {/* View Lead Pipeline & Activity History */}
-                          <Link
-                            href={`/leads/view?id=${lead.id}`}
-                            className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#78A9D7]/40 transition shadow-2xs"
-                            title="View Lead Pipeline & Activity History"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View</span>
-                          </Link>
-
-                          <button
-                            onClick={() => {
-                              setEditingLead(lead);
-                              setIsLeadModalOpen(true);
-                            }}
-                            className="p-1.5 rounded-md text-[#4689C8] hover:bg-[#EAF3FB] border border-transparent hover:border-[#78A9D7]/30 transition cursor-pointer"
-                            title="Edit Inquiry Details"
-                          >
-                            <Edit className="w-3.5 h-3.5" />
-                          </button>
-
-                          {isAdmin && (
-                            <button
-                              onClick={() => {
+                        <TableActionMenu
+                          label={`Actions for ${lead.name}`}
+                          items={[
+                            {
+                              label: 'View Pipeline & History',
+                              icon: Eye,
+                              href: `/leads/view?id=${lead.id}`,
+                              variant: 'primary'
+                            },
+                            {
+                              label: 'Edit Lead Details',
+                              icon: Edit,
+                              onClick: () => {
+                                setEditingLead(lead);
+                                setIsLeadModalOpen(true);
+                              }
+                            },
+                            {
+                              label: 'Delete Lead',
+                              icon: Trash2,
+                              variant: 'danger',
+                              dividerBefore: true,
+                              hidden: !isAdmin,
+                              onClick: () => {
                                 setLeadToDelete(lead);
                                 setIsDeleteModalOpen(true);
-                              }}
-                              className="p-1.5 rounded-md text-[#F5365C] hover:bg-[#FDF2F2] border border-transparent hover:border-[#F5365C]/30 transition cursor-pointer"
-                              title="Delete Lead"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                              }
+                            }
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))

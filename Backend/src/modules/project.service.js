@@ -1,4 +1,14 @@
 import pool from '../config/db.js';
+import { getDomainHostingRecords } from './domainHosting.service.js';
+
+// Helper: Resolve real clients.id whether caller passes clients.id or leads.id
+async function resolveRealClientId(idOrLeadId) {
+  let [rows] = await pool.query('SELECT id FROM clients WHERE id = ?', [idOrLeadId]);
+  if (rows.length === 0) {
+    [rows] = await pool.query('SELECT id FROM clients WHERE converted_from_lead_id = ?', [idOrLeadId]);
+  }
+  return rows[0]?.id || null;
+}
 
 // ==================== CLIENT SERVICES ====================
 
@@ -27,23 +37,30 @@ export const createClient = async (clientData, userId) => {
   return row[0];
 };
 
-// 2. Get All Clients
+// 2. Get All Clients (with project, module & domain/hosting counts)
 export const getClients = async ({ search }) => {
-  let query = 'SELECT * FROM clients WHERE archived_at IS NULL';
+  let query = `
+    SELECT c.*,
+           (SELECT COUNT(*) FROM projects p WHERE p.client_id = c.id) AS project_count,
+           (SELECT COUNT(*) FROM project_modules pm WHERE pm.client_id = c.id) AS module_count,
+           (SELECT COUNT(*) FROM domain_hosting_records dh WHERE dh.client_id = c.id) AS hosting_count
+    FROM clients c
+    WHERE c.archived_at IS NULL
+  `;
   const params = [];
 
   if (search) {
-    query += ' AND (name LIKE ? OR company_name LIKE ? OR phone LIKE ? OR email LIKE ?)';
+    query += ' AND (c.name LIKE ? OR c.company_name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)';
     const searchVal = `%${search}%`;
     params.push(searchVal, searchVal, searchVal, searchVal);
   }
 
-  query += ' ORDER BY created_at DESC';
+  query += ' ORDER BY c.created_at DESC';
   const [rows] = await pool.query(query, params);
   return rows;
 };
 
-// 3. Get Single Client with their Projects, Payments & Full Analytics
+// 3. Get Single Client with their Projects, Modules, Domain/Hosting, Payments & Full Analytics
 export const getClientById = async (id) => {
   // Try finding by Client ID first; fallback to converted_from_lead_id
   let [clientRows] = await pool.query('SELECT * FROM clients WHERE id = ?', [id]);
@@ -72,7 +89,26 @@ export const getClientById = async (id) => {
      ORDER BY p.created_at DESC`,
     [clientId]
   );
+
+  // Attach individual project_modules to each project
+  const [allModules] = await pool.query(
+    'SELECT * FROM project_modules WHERE client_id = ? ORDER BY created_at ASC',
+    [clientId]
+  );
+  const modulesByProject = new Map();
+  for (const mod of allModules) {
+    if (!modulesByProject.has(mod.project_id)) modulesByProject.set(mod.project_id, []);
+    modulesByProject.get(mod.project_id).push(mod);
+  }
+  for (const p of projects) {
+    p.modules = modulesByProject.get(p.id) || [];
+    p.module_count = p.modules.length;
+    p.completed_module_count = p.modules.filter((m) => m.status === 'Completed').length;
+  }
   client.projects = projects;
+
+  // Fetch client's yearly domain & hosting records
+  client.hosting_domains = await getDomainHostingRecords({ client_id: clientId });
 
   // 2. Fetch client's recorded payments
   const [payments] = await pool.query(
@@ -130,7 +166,11 @@ export const getClientById = async (id) => {
     total_projects: totalProjects,
     completed_projects: completedProjects,
     in_progress_projects: inProgressProjects,
-    completion_percentage: completionPercentage
+    completion_percentage: completionPercentage,
+    total_modules: allModules.length,
+    completed_modules: allModules.filter((m) => m.status === 'Completed').length,
+    total_domains_hosting: client.hosting_domains.length,
+    expiring_hosting_count: client.hosting_domains.filter((h) => h.needs_maintenance_alert).length
   };
 
   return client;
@@ -139,48 +179,92 @@ export const getClientById = async (id) => {
 
 // ==================== PROJECT SERVICES ====================
 
-// 4. Create a Project
+// 4. Create a Project (with category & optional individual modules/deliverables)
 export const createProject = async (projectData, userId) => {
   const {
     client_id,
     title,
+    category = 'Website / Web App',
     description = null,
     total_cost = 0.00,
     status = 'Not Started',
     start_date = null,
-    deadline = null
+    deadline = null,
+    modules = []
   } = projectData;
 
+  const resolvedClientId = (await resolveRealClientId(client_id)) || client_id;
   const cleanStartDate = start_date && String(start_date).trim() !== '' ? start_date : null;
   const cleanDeadline = deadline && String(deadline).trim() !== '' ? deadline : null;
 
   await pool.query(
     `INSERT INTO projects 
-      (client_id, title, description, total_cost, status, start_date, deadline, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [client_id, title, description, total_cost, status, cleanStartDate, cleanDeadline, userId]
+      (client_id, title, category, description, total_cost, status, start_date, deadline, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [resolvedClientId, title, category || 'Website / Web App', description, total_cost || 0, status, cleanStartDate, cleanDeadline, userId]
   );
 
   const [row] = await pool.query('SELECT * FROM projects ORDER BY created_at DESC LIMIT 1');
   const createdProject = row[0];
+
+  // Insert individual modules / deliverables (Website, Mobile App, Brochure, Visiting Card, etc.) if provided
+  if (Array.isArray(modules) && modules.length > 0) {
+    for (const mod of modules) {
+      const modName = mod?.module_name ? String(mod.module_name).trim() : '';
+      if (!modName) continue;
+      const modStatus = mod.status || status || 'Planning';
+      const modProgress =
+        mod.progress_percent !== undefined
+          ? Number(mod.progress_percent)
+          : modStatus === 'Completed'
+          ? 100
+          : 0;
+      await pool.query(
+        `INSERT INTO project_modules
+          (id, project_id, client_id, module_name, category, status, progress_percent, assigned_to, start_date, deadline, cost, description, created_by)
+         VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          createdProject.id,
+          resolvedClientId,
+          modName,
+          mod.category || category || 'Website',
+          modStatus,
+          modProgress,
+          mod.assigned_to || null,
+          cleanStartDate,
+          mod.deadline && String(mod.deadline).trim() !== '' ? mod.deadline : cleanDeadline,
+          Number(mod.cost || 0),
+          mod.description || null,
+          userId
+        ]
+      );
+    }
+  }
 
   // Auto-record the initial project creation milestone in project_activities
   try {
     await pool.query(
       `INSERT INTO project_activities 
         (id, project_id, activity_type, status, notes, created_by)
-       VALUES (UUID(), ?, 'Creation', ?, 'Project contract established and deliverable timeline initiated.', ?)`,
-      [createdProject.id, status, userId]
+       VALUES (UUID(), ?, 'Creation', ?, ?, ?)`,
+      [
+        createdProject.id,
+        status,
+        Array.isArray(modules) && modules.length > 0
+          ? `Project contract established with ${modules.length} individual deliverable module(s).`
+          : 'Project contract established and deliverable timeline initiated.',
+        userId
+      ]
     );
   } catch (actErr) {
     console.error('Failed to auto-log initial project activity:', actErr);
   }
 
-  return createdProject;
+  return await getProjectById(createdProject.id);
 };
 
-// 5. Get All Projects (with Auto-Calculated Payments & Balance + Origin Lead Info)
-export const getProjects = async ({ status, client_id, search }) => {
+// 5. Get All Projects (with Auto-Calculated Payments, Balance, Modules & Origin Lead Info)
+export const getProjects = async ({ status, client_id, category, search }) => {
   let query = `
     SELECT 
       p.*,
@@ -206,23 +290,53 @@ export const getProjects = async ({ status, client_id, search }) => {
   }
 
   if (client_id) {
+    const resolvedClientId = await resolveRealClientId(client_id);
     query += ' AND p.client_id = ?';
-    params.push(client_id);
+    params.push(resolvedClientId || client_id);
+  }
+
+  if (category && category !== 'All') {
+    query += ' AND p.category = ?';
+    params.push(category);
   }
 
   if (search) {
-    query += ' AND (p.title LIKE ? OR c.name LIKE ? OR c.company_name LIKE ? OR l.name LIKE ?)';
+    query += ' AND (p.title LIKE ? OR p.category LIKE ? OR c.name LIKE ? OR c.company_name LIKE ? OR l.name LIKE ?)';
     const searchVal = `%${search}%`;
-    params.push(searchVal, searchVal, searchVal, searchVal);
+    params.push(searchVal, searchVal, searchVal, searchVal, searchVal);
   }
 
   query += ' GROUP BY p.id, c.name, c.company_name, c.client_number, c.converted_from_lead_id, l.lead_number, l.name ORDER BY p.created_at DESC';
 
   const [rows] = await pool.query(query, params);
-  return rows;
+  if (rows.length === 0) return rows;
+
+  // Batch fetch all modules for returned projects
+  const projectIds = rows.map((r) => r.id);
+  const placeholders = projectIds.map(() => '?').join(',');
+  const [modRows] = await pool.query(
+    `SELECT * FROM project_modules WHERE project_id IN (${placeholders}) ORDER BY created_at ASC`,
+    projectIds
+  );
+
+  const modsMap = new Map();
+  for (const m of modRows) {
+    if (!modsMap.has(m.project_id)) modsMap.set(m.project_id, []);
+    modsMap.get(m.project_id).push(m);
+  }
+
+  return rows.map((p) => {
+    const mods = modsMap.get(p.id) || [];
+    return {
+      ...p,
+      modules: mods,
+      module_count: mods.length,
+      completed_module_count: mods.filter((m) => m.status === 'Completed').length
+    };
+  });
 };
 
-// 6. Get Single Project with Origin Lead, Client Details, Activities & Payment History
+// 6. Get Single Project with Origin Lead, Client Details, Modules, Domain/Hosting, Activities & Payment History
 export const getProjectById = async (id) => {
   const [projectRows] = await pool.query(
     `SELECT 
@@ -263,6 +377,19 @@ export const getProjectById = async (id) => {
 
   const project = projectRows[0];
 
+  // Fetch all individual modules/deliverables for this project
+  const [modules] = await pool.query(
+    'SELECT * FROM project_modules WHERE project_id = ? ORDER BY created_at ASC',
+    [id]
+  );
+  project.modules = modules;
+
+  // Fetch linked domain/hosting records (either tied to this project or this client)
+  const clientHosting = await getDomainHostingRecords({ client_id: project.client_id });
+  project.hosting_domains = clientHosting.filter(
+    (h) => !h.project_id || h.project_id === project.id
+  );
+
   // Fetch all payment installments for this project with user info
   const [payments] = await pool.query(
     `SELECT pm.*, u.full_name AS recorded_by_name 
@@ -293,9 +420,21 @@ export const getProjectById = async (id) => {
 export const updateProject = async (id, updateData, userId = null) => {
   const fields = [];
   const values = [];
+  const ignoredKeys = new Set([
+    'id',
+    'created_at',
+    'client_id',
+    'payment_history',
+    'activities',
+    'modules',
+    'hosting_domains',
+    'status_note',
+    'module_count',
+    'completed_module_count'
+  ]);
 
   for (const [key, val] of Object.entries(updateData)) {
-    if (key !== 'id' && key !== 'created_at' && key !== 'client_id' && key !== 'payment_history' && key !== 'activities' && key !== 'status_note') {
+    if (!ignoredKeys.has(key)) {
       const cleanVal = (key === 'start_date' || key === 'deadline') && val === '' ? null : val;
       fields.push(`${key} = ?`);
       values.push(cleanVal);
@@ -333,7 +472,168 @@ export const deleteProject = async (id) => {
     error.code = 'NOT_FOUND';
     throw error;
   }
+  await pool.query('DELETE FROM project_modules WHERE project_id = ?', [id]);
   return { message: 'Project deleted successfully' };
+};
+
+// ==================== PROJECT MODULES / DELIVERABLES SERVICES ====================
+
+export const getProjectModules = async (projectId) => {
+  const [rows] = await pool.query(
+    'SELECT * FROM project_modules WHERE project_id = ? ORDER BY created_at ASC',
+    [projectId]
+  );
+  return rows;
+};
+
+export const addProjectModule = async (projectId, moduleData, userId = null) => {
+  const [projRows] = await pool.query('SELECT id, client_id, title FROM projects WHERE id = ?', [projectId]);
+  if (projRows.length === 0) {
+    const err = new Error('Project not found');
+    err.statusCode = 404;
+    err.code = 'NOT_FOUND';
+    throw err;
+  }
+  const project = projRows[0];
+
+  const {
+    module_name,
+    category = 'Website',
+    status = 'Planning',
+    progress_percent,
+    assigned_to = null,
+    start_date = null,
+    deadline = null,
+    cost = 0,
+    description = null
+  } = moduleData;
+
+  const progress =
+    progress_percent !== undefined
+      ? Math.min(100, Math.max(0, Number(progress_percent)))
+      : status === 'Completed'
+      ? 100
+      : 0;
+  const cleanStart = start_date && String(start_date).trim() !== '' ? start_date : null;
+  const cleanDeadline = deadline && String(deadline).trim() !== '' ? deadline : null;
+  const completedAt = status === 'Completed' ? new Date().toISOString().slice(0, 10) : null;
+
+  await pool.query(
+    `INSERT INTO project_modules
+      (id, project_id, client_id, module_name, category, status, progress_percent, assigned_to, start_date, deadline, completed_at, cost, description, created_by)
+     VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      project.id,
+      project.client_id,
+      module_name.trim(),
+      category,
+      status,
+      progress,
+      assigned_to || null,
+      cleanStart,
+      cleanDeadline,
+      completedAt,
+      Number(cost || 0),
+      description || null,
+      userId
+    ]
+  );
+
+  // Auto-log module addition in project activity timeline
+  try {
+    await pool.query(
+      `INSERT INTO project_activities (id, project_id, activity_type, status, notes, created_by)
+       VALUES (UUID(), ?, 'Module Added', ?, ?, ?)`,
+      [project.id, status, `Added deliverable module "${module_name.trim()}" (${category}).`, userId]
+    );
+  } catch (actErr) {
+    console.error('Failed to auto-log module addition:', actErr);
+  }
+
+  const [latest] = await pool.query(
+    'SELECT * FROM project_modules WHERE project_id = ? ORDER BY created_at DESC LIMIT 1',
+    [project.id]
+  );
+  return latest[0];
+};
+
+export const updateProjectModule = async (moduleId, updateData, userId = null) => {
+  const [existingRows] = await pool.query('SELECT * FROM project_modules WHERE id = ?', [moduleId]);
+  if (existingRows.length === 0) {
+    const err = new Error('Project module not found');
+    err.statusCode = 404;
+    err.code = 'NOT_FOUND';
+    throw err;
+  }
+  const existing = existingRows[0];
+
+  const allowed = [
+    'module_name',
+    'category',
+    'status',
+    'progress_percent',
+    'assigned_to',
+    'start_date',
+    'deadline',
+    'completed_at',
+    'cost',
+    'description'
+  ];
+
+  const payload = { ...updateData };
+  if (payload.status === 'Completed') {
+    if (payload.progress_percent === undefined) payload.progress_percent = 100;
+    if (!payload.completed_at) payload.completed_at = new Date().toISOString().slice(0, 10);
+  }
+
+  const fields = [];
+  const values = [];
+  for (const key of allowed) {
+    if (payload[key] !== undefined) {
+      let val = payload[key];
+      if (['start_date', 'deadline', 'completed_at'].includes(key) && val === '') val = null;
+      if (key === 'progress_percent') val = Math.min(100, Math.max(0, Number(val || 0)));
+      if (key === 'cost') val = Number(val || 0);
+      fields.push(`${key} = ?`);
+      values.push(val);
+    }
+  }
+
+  if (fields.length > 0) {
+    values.push(moduleId);
+    await pool.query(`UPDATE project_modules SET ${fields.join(', ')} WHERE id = ?`, values);
+  }
+
+  if (payload.status && payload.status !== existing.status) {
+    try {
+      await pool.query(
+        `INSERT INTO project_activities (id, project_id, activity_type, status, notes, created_by)
+         VALUES (UUID(), ?, 'Module Update', ?, ?, ?)`,
+        [
+          existing.project_id,
+          payload.status,
+          `Module "${payload.module_name || existing.module_name}" updated to ${payload.status} (${payload.progress_percent ?? existing.progress_percent}%).`,
+          userId
+        ]
+      );
+    } catch (actErr) {
+      console.error('Failed to auto-log module status change:', actErr);
+    }
+  }
+
+  const [updated] = await pool.query('SELECT * FROM project_modules WHERE id = ?', [moduleId]);
+  return updated[0];
+};
+
+export const deleteProjectModule = async (moduleId) => {
+  const [res] = await pool.query('DELETE FROM project_modules WHERE id = ?', [moduleId]);
+  if (res.affectedRows === 0) {
+    const err = new Error('Project module not found');
+    err.statusCode = 404;
+    err.code = 'NOT_FOUND';
+    throw err;
+  }
+  return { message: 'Project module deleted successfully' };
 };
 
 // ==================== PROJECT ACTIVITIES / TIMELINE SERVICES ====================

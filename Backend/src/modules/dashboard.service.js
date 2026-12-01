@@ -1,4 +1,5 @@
 import pool from '../config/db.js';
+import { getMaintenanceAlerts } from './domainHosting.service.js';
 
 // Get Consolidated ERP Dashboard Metrics
 export const getDashboardMetrics = async () => {
@@ -66,6 +67,19 @@ export const getDashboardMetrics = async () => {
   const totalCollected = Number(paymentStats[0]?.total_collected || 0);
   const totalPendingDue = Math.max(0, totalDealValue - totalCollected);
 
+  let maintenanceAlerts = {
+    total_alerts: 0,
+    expiring_soon_count: 0,
+    expired_count: 0,
+    total_tracked: 0,
+    alerts: []
+  };
+  try {
+    maintenanceAlerts = await getMaintenanceAlerts();
+  } catch (dhErr) {
+    console.warn('Could not load domain/hosting maintenance alerts on dashboard:', dhErr.message);
+  }
+
   return {
     leads: {
       total: Number(leadsStats[0]?.total_leads || 0),
@@ -86,6 +100,7 @@ export const getDashboardMetrics = async () => {
     documents: {
       total_certificates_issued: Number(certStats[0]?.total_certificates_issued || 0)
     },
+    maintenance_alerts: maintenanceAlerts,
     recent_activity: {
       recent_leads: recentLeads,
       recent_payments: recentPayments

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import employeeService from '@/services/employeeService';
 import { 
   Users, 
@@ -463,7 +464,7 @@ export default function FullTimeEmployeesPage() {
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Joining & Probation</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">Monthly CTC</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[100px]">Status</th>
-                    <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center whitespace-nowrap w-20">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DFEAF2]">
@@ -572,38 +573,37 @@ export default function FullTimeEmployeesPage() {
                           </span>
                         </td>
 
-                        {/* Actions */}
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handleOpenOfferLetter(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] hover:text-[#0072BC] hover:bg-blue-50 transition-colors cursor-pointer"
-                              title="Issue Official Document"
-                            >
-                              <FileText className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleOpenView(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] hover:text-[#0077B6] hover:bg-[#EAF3FB] transition-colors cursor-pointer"
-                              title="View Full Profile"
-                            >
-                              <Eye className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleOpenEdit(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
-                              title="Edit Employee"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => setDeleteTarget(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              title="Delete Record"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                        {/* Actions (Three-Dots Menu) */}
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          <TableActionMenu
+                            label={`Actions for ${emp.name}`}
+                            items={[
+                              {
+                                label: 'View Full Profile',
+                                icon: Eye,
+                                variant: 'primary',
+                                onClick: () => handleOpenView(emp)
+                              },
+                              {
+                                label: 'Issue Official Document',
+                                icon: FileText,
+                                variant: 'success',
+                                onClick: () => handleOpenOfferLetter(emp)
+                              },
+                              {
+                                label: 'Edit Employee',
+                                icon: Edit2,
+                                onClick: () => handleOpenEdit(emp)
+                              },
+                              {
+                                label: 'Delete Record',
+                                icon: Trash2,
+                                variant: 'danger',
+                                dividerBefore: true,
+                                onClick: () => setDeleteTarget(emp)
+                              }
+                            ]}
+                          />
                         </td>
                       </tr>
                     );

@@ -17,12 +17,15 @@ import {
   Eye, 
   ChevronLeft, 
   ChevronRight,
-  Tag
+  Tag,
+  Plus,
+  Layers
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import leadService from '@/services/leadService';
-import { BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
+import { BottomSheetModal, SheetSection, SheetField, ProjectModal } from '@/components/modals';
 
 function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
   return (
@@ -46,6 +49,7 @@ export default function ClientsPage() {
   const [sortField, setSortField] = useState('converted_at');
   const [sortOrder, setSortOrder] = useState('DESC');
   const [detailClient, setDetailClient] = useState(null);
+  const [projectModalClientId, setProjectModalClientId] = useState(null);
 
   // Fetch converted leads / clients from API
   const fetchClients = useCallback(async (isRefresh = false) => {
@@ -340,7 +344,7 @@ export default function ClientsPage() {
                   <th className="py-3.5 px-4 border-r border-[#DFEAF2] min-w-[200px]">Contact Details</th>
                   <th className="py-3.5 px-4 border-r border-[#DFEAF2] min-w-[170px] whitespace-nowrap">Conversion Date</th>
                   <th className="py-3.5 px-4 border-r border-[#DFEAF2] min-w-[150px] whitespace-nowrap">Assigned Owner</th>
-                  <th className="py-3.5 px-4 text-center min-w-[170px] whitespace-nowrap">Actions</th>
+                  <th className="py-3.5 px-4 text-center w-20 whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFEAF2]">
@@ -465,27 +469,31 @@ export default function ClientsPage() {
                           </div>
                         </td>
 
-                        {/* 5. Actions */}
+                        {/* 5. Actions (Three-Dots Menu) */}
                         <td className="py-3.5 px-4 text-center">
-                          <div className="inline-flex items-center justify-center gap-1.5 flex-wrap">
-                            <Link
-                              href={`/projects?search=${encodeURIComponent(companyName || item.name || '')}`}
-                              className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#20A36B] bg-[#EAF8F1] hover:bg-[#20A36B] hover:text-white border border-[#20A36B]/30 rounded-md shadow-2xs transition cursor-pointer"
-                              title="Open Client Projects & Contracts"
-                            >
-                              <FolderKanban className="w-3.5 h-3.5" />
-                              <span>Projects</span>
-                            </Link>
-
-                            <Link
-                              href={`/leads/view?id=${item.id}`}
-                              className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#78A9D7]/40 rounded-md shadow-2xs transition cursor-pointer"
-                              title="View Lead Pipeline Details"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Lead</span>
-                            </Link>
-                          </div>
+                          <TableActionMenu
+                            label={`Actions for ${companyName || item.name}`}
+                            items={[
+                              {
+                                label: 'Open 360° Portfolio',
+                                icon: Layers,
+                                href: `/clients/view?id=${item.converted_client_id || item.id}`,
+                                variant: 'primary'
+                              },
+                              {
+                                label: 'Add Project / Module',
+                                icon: Plus,
+                                variant: 'success',
+                                onClick: () => setProjectModalClientId(item.converted_client_id || item.id)
+                              },
+                              {
+                                label: 'View Origin Lead',
+                                icon: Eye,
+                                href: `/leads/view?id=${item.id}`,
+                                dividerBefore: true
+                              }
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -557,19 +565,24 @@ export default function ClientsPage() {
         icon={Building2}
         footer={detailClient && (
           <>
-            <Link
-              href={`/leads/view?id=${detailClient.id}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#78A9D7]/40"
+            <button
+              type="button"
+              onClick={() => {
+                const cId = detailClient.converted_client_id || detailClient.id;
+                setDetailClient(null);
+                setProjectModalClientId(cId);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#20A36B] bg-[#EAF8F1] border border-[#20A36B]/30 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Lead Details</span>
-            </Link>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Project</span>
+            </button>
             <Link
-              href={`/projects?search=${encodeURIComponent(detailClient.converted_client_company || detailClient.company_name || detailClient.name || '')}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#20A36B] shadow-xs"
+              href={`/clients/view?id=${detailClient.converted_client_id || detailClient.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs"
             >
-              <FolderKanban className="w-3.5 h-3.5" />
-              <span>View Projects</span>
+              <Layers className="w-3.5 h-3.5" />
+              <span>Open Portfolio</span>
             </Link>
           </>
         )}
@@ -604,6 +617,16 @@ export default function ClientsPage() {
           </>
         )}
       </BottomSheetModal>
+
+      <ProjectModal
+        isOpen={!!projectModalClientId}
+        onClose={() => setProjectModalClientId(null)}
+        defaultClientId={projectModalClientId || ''}
+        onSuccess={() => {
+          toast.success('Project linked to client!');
+          fetchClients(false);
+        }}
+      />
     </AppLayout>
   );
 }

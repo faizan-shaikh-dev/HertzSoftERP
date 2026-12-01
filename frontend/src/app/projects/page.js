@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import projectService from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -23,7 +25,8 @@ import {
   Eye,
   X,
   UserCheck,
-  Tag
+  Tag,
+  Layers
 } from 'lucide-react';
 import { 
   ProjectModal, 
@@ -43,7 +46,11 @@ const STATUS_OPTIONS = [
   'Cancelled'
 ];
 
-export default function ProjectsPage() {
+function ProjectsContent() {
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get('search') || '';
+  const initialClientId = searchParams.get('client_id') || '';
+
   const { user } = useAuth();
   const isAdmin = user?.role?.toLowerCase().includes('admin');
 
@@ -52,8 +59,10 @@ export default function ProjectsPage() {
   const [error, setError] = useState('');
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedStatus, setSelectedStatus] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedClientId, setSelectedClientId] = useState(initialClientId);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -112,6 +121,21 @@ export default function ProjectsPage() {
     }
   };
 
+  const clientOptions = useMemo(() => {
+    const map = new Map();
+    for (const p of projects) {
+      if (p.client_id) {
+        map.set(String(p.client_id), p.client_company ? `${p.client_company} (${p.client_name})` : p.client_name);
+      }
+    }
+    return Array.from(map.entries()).map(([id, label]) => ({ id, label }));
+  }, [projects]);
+
+  const categoryOptions = useMemo(() => {
+    const cats = new Set(projects.map((p) => p.category).filter(Boolean));
+    return ['All', ...Array.from(cats)];
+  }, [projects]);
+
   // Filtered Projects
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
@@ -123,23 +147,35 @@ export default function ProjectsPage() {
         }
       }
 
+      if (selectedCategory !== 'All' && project.category !== selectedCategory) {
+        return false;
+      }
+
+      if (selectedClientId && String(project.client_id) !== String(selectedClientId)) {
+        return false;
+      }
+
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
         const titleMatch = project.title?.toLowerCase().includes(query);
+        const catMatch = project.category?.toLowerCase().includes(query);
         const clientMatch = project.client_name?.toLowerCase().includes(query);
         const companyMatch = project.client_company?.toLowerCase().includes(query);
         const leadMatch = project.lead_name?.toLowerCase().includes(query);
         const leadNumMatch = String(project.lead_number || '').includes(query);
         const clientNumMatch = String(project.client_number || '').includes(query);
+        const moduleMatch = (project.modules || []).some(
+          (m) => m.module_name?.toLowerCase().includes(query) || m.category?.toLowerCase().includes(query)
+        );
 
-        if (!titleMatch && !clientMatch && !companyMatch && !leadMatch && !leadNumMatch && !clientNumMatch) {
+        if (!titleMatch && !catMatch && !clientMatch && !companyMatch && !leadMatch && !leadNumMatch && !clientNumMatch && !moduleMatch) {
           return false;
         }
       }
 
       return true;
     });
-  }, [projects, selectedStatus, searchQuery]);
+  }, [projects, selectedStatus, selectedCategory, selectedClientId, searchQuery]);
 
   // Pagination calculation
   const totalEntries = filteredProjects.length;
@@ -340,9 +376,9 @@ export default function ProjectsPage() {
               </div>
 
               {/* DataTables Toolbar: Show Entries & Search */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-b border-[#DFEAF2] py-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-t border-b border-[#DFEAF2] py-3">
                 {/* Show Entries */}
-                <div className="flex items-center gap-2 text-xs text-[#19324D] font-semibold">
+                <div className="flex items-center gap-2 text-xs text-[#19324D] font-semibold shrink-0 whitespace-nowrap">
                   <span>Show</span>
                   <select
                     value={pageSize}
@@ -360,10 +396,38 @@ export default function ProjectsPage() {
                   <span>entries</span>
                 </div>
 
-                {/* Search Box */}
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
-                  <div className="relative flex-1 sm:flex-initial">
+                {/* Search Box + Client & Category Filters */}
+                <div className="flex items-center gap-2 w-full lg:w-auto flex-wrap sm:flex-nowrap shrink-0">
+                  <select
+                    value={selectedClientId}
+                    onChange={(e) => {
+                      setSelectedClientId(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] font-semibold outline-none cursor-pointer max-w-[180px] shrink-0 whitespace-nowrap"
+                    title="Filter by Client"
+                  >
+                    <option value="">All Clients</option>
+                    {clientOptions.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => {
+                      setSelectedCategory(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] font-semibold outline-none cursor-pointer shrink-0 whitespace-nowrap"
+                    title="Filter by Category"
+                  >
+                    {categoryOptions.map((cat) => (
+                      <option key={cat} value={cat}>{cat === 'All' ? 'All Categories' : cat}</option>
+                    ))}
+                  </select>
+
+                  <div className="relative flex-1 sm:flex-initial shrink-0">
                     <input
                       type="text"
                       value={searchQuery}
@@ -371,8 +435,8 @@ export default function ProjectsPage() {
                         setSearchQuery(e.target.value);
                         setCurrentPage(1);
                       }}
-                      placeholder="Search project or client..."
-                      className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 transition"
+                      placeholder="Search project, module, client..."
+                      className="w-full sm:w-52 lg:w-56 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 transition"
                     />
                     {searchQuery && (
                       <button
@@ -412,7 +476,20 @@ export default function ProjectsPage() {
                           <div className="font-bold text-sm text-[#19324D] truncate">
                             {project.title}
                           </div>
-                          <div className="text-[11px] text-[#71869B] flex items-center gap-1 mt-0.5 truncate">
+                          <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                            {project.category && (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/20">
+                                {project.category}
+                              </span>
+                            )}
+                            {(project.module_count || 0) > 0 && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8F8FA] text-[#39AFC0] border border-[#91DCE5]">
+                                <Layers className="w-2.5 h-2.5" />
+                                <span>{project.completed_module_count || 0}/{project.module_count} Modules</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#71869B] flex items-center gap-1 mt-1 truncate">
                             <Building2 className="w-3 h-3 shrink-0" />
                             <span className="truncate">
                               {project.client_company ? `${project.client_company} (${project.client_name})` : project.client_name}
@@ -476,7 +553,7 @@ export default function ProjectsPage() {
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[130px] text-center whitespace-nowrap">Lifecycle Status</th>
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[200px]">Deliverables &amp; Scope</th>
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[150px] whitespace-nowrap">Timeline</th>
-                      <th className="py-3 px-3.5 min-w-[160px] text-center whitespace-nowrap">Actions</th>
+                      <th className="py-3 px-3.5 w-20 text-center whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DFEAF2]">
@@ -508,21 +585,28 @@ export default function ProjectsPage() {
                               idx % 2 === 1 ? 'bg-[#F8FAFD]' : 'bg-white'
                             } hover:bg-[#EAF3FB]`}
                           >
-                            {/* 1. Project & Client (with Origin Lead & Client badges) */}
+                            {/* 1. Project & Client (with Category, Modules, Origin Lead & Client badges) */}
                             <td className="py-3 px-3.5 border-r border-[#DFEAF2]">
-                              <Link
-                                href={`/projects/view?id=${project.id}`}
-                                className="font-bold text-[#19324D] hover:text-[#4689C8] hover:underline text-xs block"
-                                title="View Project Details & Reports"
-                              >
-                                {project.title}
-                              </Link>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <Link
+                                  href={`/projects/view?id=${project.id}`}
+                                  className="font-bold text-[#19324D] hover:text-[#4689C8] hover:underline text-xs"
+                                  title="View Project Details & Reports"
+                                >
+                                  {project.title}
+                                </Link>
+                                {project.category && (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/20">
+                                    {project.category}
+                                  </span>
+                                )}
+                              </div>
 
                               <div className="flex items-center gap-1.5 flex-wrap mt-1">
                                 <Link
-                                  href="/clients"
+                                  href={`/clients/view?id=${project.client_id}`}
                                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF8F1] text-[#20A36B] hover:bg-[#d5f2df] border border-[#20A36B]/30 transition"
-                                  title="View Client Directory"
+                                  title="Open Client 360° Portfolio"
                                 >
                                   <UserCheck className="w-2.5 h-2.5" />
                                   <span>Client {project.client_number || 'Linked'}</span>
@@ -565,11 +649,38 @@ export default function ProjectsPage() {
                               </span>
                             </td>
 
-                            {/* 3. Deliverables & Key Scope */}
+                            {/* 3. Deliverables & Individual Modules */}
                             <td className="py-3 px-3.5 border-r border-[#DFEAF2]">
-                              <p className="text-xs text-[#19324D] font-medium line-clamp-2 max-w-xs m-0" title={project.description}>
-                                {project.description || 'Milestones and technical deliverables outlined in project scope.'}
-                              </p>
+                              {(project.modules || []).length > 0 ? (
+                                <div className="space-y-1">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#0077B6]">
+                                    {project.completed_module_count || 0}/{project.module_count} Modules Delivered
+                                  </div>
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {project.modules.slice(0, 4).map((m) => (
+                                      <span
+                                        key={m.id}
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                          m.status === 'Completed'
+                                            ? 'bg-[#EAF8F1] text-[#20A36B] border-[#20A36B]/30'
+                                            : 'bg-white text-[#19324D] border-[#DFEAF2]'
+                                        }`}
+                                      >
+                                        {m.module_name}
+                                      </span>
+                                    ))}
+                                    {project.modules.length > 4 && (
+                                      <span className="text-[10px] font-bold text-[#71869B]">
+                                        +{project.modules.length - 4} more
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="text-xs text-[#19324D] font-medium line-clamp-2 max-w-xs m-0" title={project.description}>
+                                  {project.description || 'Milestones and technical deliverables outlined in project scope.'}
+                                </p>
+                              )}
                             </td>
 
                             {/* 5. Timeline */}
@@ -585,44 +696,43 @@ export default function ProjectsPage() {
                               )}
                             </td>
 
-                            {/* 6. Actions */}
+                            {/* 6. Actions (Three-Dots Menu) */}
                             <td className="py-3 px-3.5 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <Link
-                                  href={`/projects/view?id=${project.id}`}
-                                  className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#78A9D7]/40 rounded-md shadow-2xs transition"
-                                  title="View Project Details & Scope Reports"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View</span>
-                                </Link>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingProject(project);
-                                    setIsProjectModalOpen(true);
-                                  }}
-                                  className="p-1.5 rounded-md text-[#71869B] hover:text-[#4689C8] hover:bg-[#EAF3FB] border border-transparent hover:border-[#78A9D7]/30 transition cursor-pointer"
-                                  title="Edit Project Contract"
-                                >
-                                  <Edit className="w-3.5 h-3.5" />
-                                </button>
-
-                                {isAdmin && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
+                              <TableActionMenu
+                                label={`Actions for ${project.title}`}
+                                items={[
+                                  {
+                                    label: 'View Project & Modules',
+                                    icon: Eye,
+                                    href: `/projects/view?id=${project.id}`,
+                                    variant: 'primary'
+                                  },
+                                  {
+                                    label: 'Client 360° Portfolio',
+                                    icon: Layers,
+                                    href: `/clients/view?id=${project.client_id}`
+                                  },
+                                  {
+                                    label: 'Edit Project Contract',
+                                    icon: Edit,
+                                    onClick: () => {
+                                      setEditingProject(project);
+                                      setIsProjectModalOpen(true);
+                                    }
+                                  },
+                                  {
+                                    label: 'Delete Project',
+                                    icon: Trash2,
+                                    variant: 'danger',
+                                    dividerBefore: true,
+                                    hidden: !isAdmin,
+                                    onClick: () => {
                                       setProjectToDelete(project);
                                       setIsDeleteModalOpen(true);
-                                    }}
-                                    className="p-1.5 rounded-md text-[#71869B] hover:text-[#F5365C] hover:bg-[#FDF2F2] border border-transparent hover:border-[#F5365C]/30 transition cursor-pointer"
-                                    title="Delete Project"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
+                                    }
+                                  }
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -773,11 +883,35 @@ export default function ProjectsPage() {
             <SheetSection title="Timeline & Scope">
               <SheetField label="Start Date" value={formatDate(detailProject.start_date)} />
               <SheetField label="Target Deadline" value={formatDate(detailProject.deadline)} />
+              <SheetField label="Category" value={detailProject.category || 'Project'} />
+              {(detailProject.modules || []).length > 0 && (
+                <SheetField
+                  label={`Individual Modules (${detailProject.completed_module_count || 0}/${detailProject.module_count})`}
+                  value={detailProject.modules.map((m) => `${m.module_name} (${m.status})`).join(', ')}
+                  fullWidth
+                />
+              )}
               <SheetField label="Deliverables & Key Scope" value={detailProject.description || 'Milestones and technical deliverables outlined in project scope.'} fullWidth />
             </SheetSection>
           </>
         )}
       </BottomSheetModal>
     </AppLayout>
+  );
+}
+
+export default function ProjectsPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout title="Projects & Client Contracts">
+          <div className="flex items-center justify-center min-h-[60vh]">
+            <Loader2 className="w-8 h-8 animate-spin text-[#0077B6]" />
+          </div>
+        </AppLayout>
+      }
+    >
+      <ProjectsContent />
+    </Suspense>
   );
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import quotationService from '@/services/quotationService';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -451,7 +452,7 @@ export default function QuotationsPage() {
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[130px] whitespace-nowrap text-right">Total Amount</th>
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[120px] whitespace-nowrap">Validity Date</th>
                       <th className="py-3 px-3.5 border-r border-[#DFEAF2] min-w-[120px] whitespace-nowrap text-center">Status</th>
-                      <th className="py-3 px-3.5 min-w-[170px] whitespace-nowrap text-center">Actions</th>
+                      <th className="py-3 px-3.5 w-20 whitespace-nowrap text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DFEAF2]">
@@ -599,70 +600,47 @@ export default function QuotationsPage() {
                               </select>
                             </td>
 
-                            {/* 7. Action Buttons */}
+                            {/* 7. Action Buttons (Three-Dots Menu) */}
                             <td className="py-3 px-3.5 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                                {/* Detailed View Page */}
-                                <Link
-                                  href={`/quotations/view?id=${q.id}`}
-                                  className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#4689C8]/30 rounded shadow-2xs transition cursor-pointer"
-                                  title="View Estimate Scope & Report"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View</span>
-                                </Link>
-
-                                {/* PDF Preview */}
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenPreview(q)}
-                                  className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-[#5FC8D6] hover:bg-[#39AFC0] rounded shadow-2xs transition cursor-pointer"
-                                  title="Preview & Download Official Estimate PDF"
-                                >
-                                  <Printer className="w-3.5 h-3.5" />
-                                  <span>PDF</span>
-                                </button>
-
-                                {/* Revise Button */}
-                                {q.status !== 'Superseded' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenEditOrRevise(q, 'revise')}
-                                    className="btn btn-sm inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-[#8965E0] hover:bg-[#724ec7] rounded shadow-2xs transition cursor-pointer"
-                                    title="Create Revised Estimate (vX)"
-                                  >
-                                    <GitBranch className="w-3.5 h-3.5" />
-                                    <span>Revise</span>
-                                  </button>
-                                )}
-
-                                {/* Edit Button (Only Drafts) */}
-                                {q.status === 'Draft' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenEditOrRevise(q, 'edit')}
-                                    className="p-1 rounded text-[#71869B] hover:text-[#4689C8] hover:bg-[#EAF3FB] border border-transparent hover:border-[#DFEAF2] transition cursor-pointer"
-                                    title="Edit Draft Estimate"
-                                  >
-                                    <Edit className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-
-                                {/* Admin Delete */}
-                                {isAdmin && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
+                              <TableActionMenu
+                                label={`Actions for ${q.quotation_number}`}
+                                items={[
+                                  {
+                                    label: 'View Estimate Scope',
+                                    icon: Eye,
+                                    href: `/quotations/view?id=${q.id}`,
+                                    variant: 'primary'
+                                  },
+                                  {
+                                    label: 'Preview & Download PDF',
+                                    icon: Printer,
+                                    onClick: () => handleOpenPreview(q)
+                                  },
+                                  {
+                                    label: 'Create Revision (vX)',
+                                    icon: GitBranch,
+                                    hidden: q.status === 'Superseded',
+                                    onClick: () => handleOpenEditOrRevise(q, 'revise')
+                                  },
+                                  {
+                                    label: 'Edit Draft Estimate',
+                                    icon: Edit,
+                                    hidden: q.status !== 'Draft',
+                                    onClick: () => handleOpenEditOrRevise(q, 'edit')
+                                  },
+                                  {
+                                    label: 'Delete Estimate',
+                                    icon: Trash2,
+                                    variant: 'danger',
+                                    dividerBefore: true,
+                                    hidden: !isAdmin,
+                                    onClick: () => {
                                       setQuotationToDelete(q);
                                       setIsDeleteModalOpen(true);
-                                    }}
-                                    className="p-1 rounded text-[#71869B] hover:text-[#F5365C] hover:bg-red-50 border border-transparent hover:border-red-200 transition cursor-pointer"
-                                    title="Delete Estimate"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
+                                    }
+                                  }
+                                ]}
+                              />
                             </td>
                           </tr>
                         );

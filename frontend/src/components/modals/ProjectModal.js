@@ -10,6 +10,8 @@ import {
   IndianRupee, 
   Loader2, 
   Plus, 
+  Trash2,
+  Layers,
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
@@ -23,7 +25,35 @@ const STATUS_OPTIONS = [
   'Cancelled'
 ];
 
-export default function ProjectModal({ isOpen, onClose, project = null, onSuccess }) {
+export const PROJECT_CATEGORIES = [
+  'Website',
+  'Mobile Application',
+  'Brochure Design',
+  'Visiting Card & Print',
+  'Logo & Branding',
+  'E-Commerce Store',
+  'Custom ERP / CRM / SaaS',
+  'Full Digital Brand Suite',
+  'SEO & Digital Marketing',
+  'Other'
+];
+
+const QUICK_MODULE_PRESETS = [
+  { module_name: 'Business Website', category: 'Website' },
+  { module_name: 'Mobile Application (Android/iOS)', category: 'Mobile Application' },
+  { module_name: 'Company Brochure', category: 'Brochure Design' },
+  { module_name: 'Visiting Card Design', category: 'Visiting Card & Print' },
+  { module_name: 'Logo & Brand Identity', category: 'Logo & Branding' },
+  { module_name: 'Admin Dashboard / Panel', category: 'Custom ERP / CRM / SaaS' }
+];
+
+export default function ProjectModal({
+  isOpen,
+  onClose,
+  project = null,
+  defaultClientId = '',
+  onSuccess
+}) {
   const [mounted, setMounted] = useState(false);
   const isEdit = !!project;
 
@@ -40,11 +70,15 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
   // Project Fields
   const [clientId, setClientId] = useState('');
   const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('Website');
   const [description, setDescription] = useState('');
   const [totalCost, setTotalCost] = useState('');
   const [status, setStatus] = useState('In Progress');
   const [startDate, setStartDate] = useState('');
   const [deadline, setDeadline] = useState('');
+
+  // Individual Modules builder (Website, Mobile App, Brochure, Visiting Card, etc.)
+  const [modulesList, setModulesList] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -58,9 +92,15 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
     try {
       setLoadingClients(true);
       const res = await projectService.getClients();
-      setClients(res.data || []);
-      if (!clientId && res.data?.length > 0) {
-        setClientId(String(res.data[0].id));
+      const loaded = res.data || [];
+      setClients(loaded);
+      if (!project && defaultClientId) {
+        const matched = loaded.find(
+          (c) => String(c.id) === String(defaultClientId) || String(c.converted_from_lead_id) === String(defaultClientId)
+        );
+        if (matched) setClientId(String(matched.id));
+      } else if (!project && !clientId && loaded.length > 0) {
+        setClientId(String(loaded[0].id));
       }
     } catch (err) {
       console.error('Failed to load clients:', err);
@@ -82,23 +122,51 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
       if (project) {
         setClientId(String(project.client_id || ''));
         setTitle(project.title || '');
+        setCategory(project.category || 'Website');
         setDescription(project.description || '');
         setTotalCost(project.total_cost ? String(project.total_cost) : '');
         setStatus(project.status || 'In Progress');
         setStartDate(project.start_date ? project.start_date.slice(0, 10) : '');
         setDeadline(project.deadline ? project.deadline.slice(0, 10) : '');
+        setModulesList([]);
       } else {
+        setClientId(defaultClientId ? String(defaultClientId) : '');
         setTitle('');
+        setCategory('Website');
         setDescription('');
         setTotalCost('');
         setStatus('In Progress');
         setStartDate(new Date().toISOString().slice(0, 10));
         setDeadline('');
+        setModulesList([]);
       }
     }
-  }, [project, isOpen]);
+  }, [project, defaultClientId, isOpen]);
 
   if (!isOpen || !mounted) return null;
+
+  const addModuleRow = (preset = null) => {
+    setModulesList((prev) => [
+      ...prev,
+      {
+        module_name: preset ? preset.module_name : '',
+        category: preset ? preset.category : category || 'Website',
+        status: 'Planning',
+        deadline: deadline || '',
+        cost: ''
+      }
+    ]);
+  };
+
+  const updateModuleRow = (idx, key, val) => {
+    setModulesList((prev) =>
+      prev.map((row, i) => (i === idx ? { ...row, [key]: val } : row))
+    );
+  };
+
+  const removeModuleRow = (idx) => {
+    setModulesList((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -136,14 +204,26 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
         return;
       }
 
+      const validModules = modulesList
+        .filter((m) => m.module_name && m.module_name.trim() !== '')
+        .map((m) => ({
+          module_name: m.module_name.trim(),
+          category: m.category || category,
+          status: m.status || 'Planning',
+          deadline: m.deadline || null,
+          cost: m.cost ? Number(m.cost) : 0
+        }));
+
       const payload = {
         client_id: String(finalClientId),
         title: title.trim(),
+        category: category || 'Website',
         description: description.trim() || null,
         total_cost: totalCost ? Number(totalCost) : (project?.total_cost || 0),
         status,
         start_date: startDate || null,
-        deadline: deadline || null
+        deadline: deadline || null,
+        ...(!isEdit && validModules.length > 0 ? { modules: validModules } : {})
       };
 
       if (isEdit) {
@@ -151,7 +231,7 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
         toast.success(`Project "${title}" updated successfully!`);
       } else {
         await projectService.createProject(payload);
-        toast.success(`New contract project "${title}" registered!`);
+        toast.success(`New project "${title}" registered!`);
       }
 
       if (onSuccess) onSuccess();
@@ -172,7 +252,7 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -279,19 +359,36 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
             )}
           </div>
 
-          {/* Project Title */}
-          <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Project Title <span className="text-[#F5365C] font-bold ml-0.5">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Cloud ERP Software & Operations Portal"
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
-            />
+          {/* Project Title & Category */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                Project Title <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Digital Presence Suite (Website + App + Branding)"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                Primary Category
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3 py-2.5 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition cursor-pointer"
+              >
+                {PROJECT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Cost & Status */}
@@ -358,16 +455,99 @@ export default function ProjectModal({ isOpen, onClose, project = null, onSucces
           {/* Description */}
           <div>
             <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Project Description & Key Deliverables
+              Project Description &amp; Key Deliverables
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Outline deliverables, technical stack, or project milestones..."
               className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition resize-y"
             />
           </div>
+
+          {/* Individual Modules / Deliverables Builder (Create Mode) */}
+          {!isEdit && (
+            <div className="p-4 erp-modal-section space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-[#19324D] flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-[#0077B6]" />
+                    <span>Individual Modules / Deliverables to Track</span>
+                  </span>
+                  <p className="text-[11px] text-[#71869B] mt-0.5">
+                    Add Website, Mobile App, Brochure, Visiting Card, etc. to track each deliverable separately.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => addModuleRow(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0077B6] hover:bg-[#005f92] text-white transition cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Custom Module</span>
+                </button>
+              </div>
+
+              {/* 1-Click Quick Preset Chips */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {QUICK_MODULE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.module_name}
+                    type="button"
+                    onClick={() => addModuleRow(preset)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/25 transition cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>{preset.module_name}</span>
+                  </button>
+                ))}
+              </div>
+
+              {modulesList.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {modulesList.map((mod, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2.5 bg-white border border-[#DFEAF2] rounded-lg grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        value={mod.module_name}
+                        onChange={(e) => updateModuleRow(idx, 'module_name', e.target.value)}
+                        placeholder="Module Name (e.g. Company Website)"
+                        className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none focus:border-[#0077B6]"
+                      />
+                      <select
+                        value={mod.category}
+                        onChange={(e) => updateModuleRow(idx, 'category', e.target.value)}
+                        className="sm:col-span-3 px-2 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none cursor-pointer"
+                      >
+                        {PROJECT_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="date"
+                        value={mod.deadline}
+                        onChange={(e) => updateModuleRow(idx, 'deadline', e.target.value)}
+                        className="sm:col-span-3 px-2 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none"
+                        title="Module Deadline"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeModuleRow(idx)}
+                        className="sm:col-span-1 p-1.5 rounded-md text-[#F5365C] hover:bg-[#FDF2F2] flex items-center justify-center cursor-pointer"
+                        title="Remove module"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Modal Footer Actions */}
           <div className="pt-4 border-t border-[#DFEAF2] flex items-center justify-end gap-2.5 mt-4">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import certificateService from '@/services/certificateService';
 import { 
   FileText, 
@@ -388,7 +389,7 @@ export default function DocumentIssuancePage() {
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[180px]">Role / Specialization</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Verification Code</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">Issue Date</th>
-                    <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
+                    <th className="py-3.5 px-4 text-center whitespace-nowrap w-20">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DFEAF2]">
@@ -499,27 +500,31 @@ export default function DocumentIssuancePage() {
                           {formatDate(doc.issue_date)}
                         </td>
 
-                        {/* Actions */}
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handlePreview(doc)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0077B6] bg-[#EAF3FB] hover:bg-[#0077B6] hover:text-white transition-all cursor-pointer shadow-2xs"
-                              title="Preview Document"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              <span>Preview</span>
-                            </button>
-
-                            <button
-                              onClick={() => setDeleteTarget(doc)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#F5365C] bg-[#FDF2F2] hover:bg-[#F5365C] hover:text-white transition-all cursor-pointer shadow-2xs"
-                              title="Delete Document"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </div>
+                        {/* Actions (Three-Dots Menu) */}
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          <TableActionMenu
+                            label={`Actions for ${doc.certificate_number}`}
+                            items={[
+                              {
+                                label: 'Preview & Print PDF',
+                                icon: Eye,
+                                variant: 'primary',
+                                onClick: () => handlePreview(doc)
+                              },
+                              {
+                                label: 'Copy Verification Serial',
+                                icon: Copy,
+                                onClick: () => handleCopyCode(doc.certificate_number)
+                              },
+                              {
+                                label: 'Delete Document',
+                                icon: Trash2,
+                                variant: 'danger',
+                                dividerBefore: true,
+                                onClick: () => setDeleteTarget(doc)
+                              }
+                            ]}
+                          />
                         </td>
                       </tr>
                     );

@@ -4,14 +4,17 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
+import TableActionMenu from '@/components/TableActionMenu';
 import dashboardService from '@/services/dashboardService';
 import LeadModal from '@/components/modals/LeadModal';
+import domainHostingService from '@/services/domainHostingService';
 import { BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
 import { 
   Users, 
   FolderKanban, 
   TrendingUp, 
   AlertCircle, 
+  AlertTriangle,
   ArrowUpRight, 
   CreditCard, 
   CheckCircle2, 
@@ -24,7 +27,9 @@ import {
   Mail,
   ChevronLeft,
   ChevronRight,
-  Eye
+  Eye,
+  Globe,
+  MessageCircle
 } from 'lucide-react';
 
 function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
@@ -78,6 +83,25 @@ export default function DashboardPage() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleQuickNotifyClient = async (item, channel) => {
+    try {
+      const res = await domainHostingService.notifyClient(item.id, { channel });
+      const data = res?.data;
+      if (channel === 'WhatsApp' && data?.whatsapp_url) {
+        window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer');
+        toast.success(`Opened WhatsApp reminder for ${item.client_name}!`);
+      } else if (channel === 'Email' && data?.mailto_url && !data?.auto_dispatched) {
+        window.location.href = data.mailto_url;
+        toast.info('Opened Email reminder for client!');
+      } else {
+        toast.success('Maintenance reminder sent/logged!');
+      }
+      fetchStats(false);
+    } catch (err) {
+      toast.error(err?.message || 'Failed to send maintenance alert.');
     }
   };
 
@@ -304,6 +328,82 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* 1-Month Pre-Expiry Domain & Hosting Maintenance Alerts */}
+          {(stats?.maintenance_alerts?.total_alerts || 0) > 0 && (
+            <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 sm:p-5 space-y-3 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#19324D] m-0">
+                      Domain &amp; Hosting 1-Month Maintenance Alerts ({stats.maintenance_alerts.total_alerts} Due)
+                    </h3>
+                    <p className="text-xs text-[#71869B] m-0">
+                      Client &amp; Hertzsoft domains/servers expiring within 30 days or overdue — alert team &amp; notify client.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/domains-hosting?filter=attention"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0077B6] hover:bg-[#005f92] text-white transition shrink-0"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Open Maintenance Center</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(stats.maintenance_alerts.alerts || []).slice(0, 6).map((item) => (
+                  <div key={item.id} className="bg-white border border-amber-200 rounded-xl p-3.5 shadow-xs flex flex-col justify-between gap-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[#19324D] truncate">{item.domain_name}</div>
+                        <div className="text-[11px] text-[#71869B] truncate">
+                          {item.client_company || item.client_name}
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                        item.is_expired
+                          ? 'bg-[#FDF2F2] text-[#F5365C] border border-[#F5365C]/30'
+                          : 'bg-amber-50 text-amber-700 border border-amber-300'
+                      }`}>
+                        {item.is_expired ? `Expired ${Math.abs(item.days_until_expiry)}d ago` : `${item.days_until_expiry}d left`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DFEAF2]">
+                      <span className="text-[10px] font-semibold text-[#71869B]">
+                        {item.nearest_expiry_type} • {item.domain_ownership === 'Client Owned' ? 'Client Owned' : 'Hertzsoft'}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleQuickNotifyClient(item, 'WhatsApp')}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold bg-[#EAF8F1] hover:bg-[#20A36B] text-[#20A36B] hover:text-white border border-[#20A36B]/30 transition cursor-pointer"
+                          title="Notify Client on WhatsApp"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          <span>WhatsApp</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickNotifyClient(item, 'Email')}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold bg-[#EAF3FB] hover:bg-[#0077B6] text-[#0077B6] hover:text-white border border-[#0077B6]/30 transition cursor-pointer"
+                          title="Notify Client via Email"
+                        >
+                          <Mail className="w-3 h-3" />
+                          <span>Email</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* TABLE SECTION */}
           <div className="space-y-3 pt-2">
@@ -543,14 +643,22 @@ export default function DashboardPage() {
                           </td>
 
                           <td className="py-3 px-4 text-center">
-                            <Link
-                              href={`/leads/view?id=${lead.id}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#78A9D7]/40 rounded transition cursor-pointer"
-                              title="View Lead Pipeline & Activity History"
-                            >
-                              <span>View</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </Link>
+                            <TableActionMenu
+                              label={`Actions for ${lead.name}`}
+                              items={[
+                                {
+                                  label: 'View Pipeline & Details',
+                                  icon: Eye,
+                                  href: `/leads/view?id=${lead.id}`,
+                                  variant: 'primary'
+                                },
+                                {
+                                  label: 'Open All Leads',
+                                  icon: ArrowUpRight,
+                                  href: '/leads'
+                                }
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))
@@ -660,13 +768,22 @@ export default function DashboardPage() {
                           </td>
 
                           <td className="py-3 px-4 text-center">
-                            <Link
-                              href="/payments"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] hover:bg-[#4689C8] hover:text-white border border-[#78A9D7]/40 rounded transition cursor-pointer"
-                            >
-                              <span>Receipt</span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </Link>
+                            <TableActionMenu
+                              label={`Actions for payment ${pm.client_name}`}
+                              items={[
+                                {
+                                  label: 'View Receipt & Payments',
+                                  icon: CreditCard,
+                                  href: '/payments',
+                                  variant: 'primary'
+                                },
+                                {
+                                  label: 'View Project Details',
+                                  icon: FolderKanban,
+                                  href: '/projects'
+                                }
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))

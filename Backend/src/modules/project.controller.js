@@ -70,8 +70,8 @@ export const createProject = async (req, res, next) => {
 // 5. Get All Projects (with balance)
 export const getProjects = async (req, res, next) => {
   try {
-    const { status, client_id, search } = req.query;
-    const projects = await projectService.getProjects({ status, client_id, search });
+    const { status, client_id, category, search } = req.query;
+    const projects = await projectService.getProjects({ status, client_id, category, search });
     res.status(200).json({ success: true, count: projects.length, data: projects });
   } catch (error) {
     next(error);
@@ -144,6 +144,53 @@ export const getProjectActivities = async (req, res, next) => {
 export const deleteProjectActivity = async (req, res, next) => {
   try {
     const result = await projectService.deleteProjectActivity(req.params.activityId);
+    res.status(200).json({ success: true, message: result.message });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==================== PROJECT MODULES CONTROLLERS ====================
+
+export const getProjectModules = async (req, res, next) => {
+  try {
+    const modules = await projectService.getProjectModules(req.params.id);
+    res.status(200).json({ success: true, count: modules.length, data: modules });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addProjectModule = async (req, res, next) => {
+  try {
+    const { module_name } = req.body;
+    if (!module_name || !String(module_name).trim()) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'module_name is required'
+        }
+      });
+    }
+    const created = await projectService.addProjectModule(req.params.id, req.body, req.user?.id);
+    res.status(201).json({ success: true, data: created });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProjectModule = async (req, res, next) => {
+  try {
+    const updated = await projectService.updateProjectModule(req.params.moduleId, req.body, req.user?.id);
+    res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProjectModule = async (req, res, next) => {
+  try {
+    const result = await projectService.deleteProjectModule(req.params.moduleId);
     res.status(200).json({ success: true, message: result.message });
   } catch (error) {
     next(error);

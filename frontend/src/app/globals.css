@@ -152,7 +152,8 @@ table td {
 
 table th,
 table td {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* Avoid nested page content forcing the viewport wider on phones. */

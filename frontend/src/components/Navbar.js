@@ -2,9 +2,11 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { Menu, LogOut, Shield, UserCheck, ChevronDown, User } from 'lucide-react';
+import Link from 'next/link';
+import { Menu, LogOut, Shield, UserCheck, ChevronDown, User, Bell, Globe, AlertTriangle, ExternalLink, MessageCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
+import domainHostingService from '@/services/domainHostingService';
 import { EditProfileModal } from '@/components/modals';
 
 export default function Navbar({ 
@@ -16,24 +18,51 @@ export default function Navbar({
 }) {
   const { user, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertSummary, setAlertSummary] = useState({ total_alerts: 0, alerts: [] });
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const alertsRef = useRef(null);
 
-  // Close dropdown on click outside or Escape key
+  useEffect(() => {
+    let active = true;
+    const loadAlerts = async () => {
+      try {
+        const res = await domainHostingService.getAlerts();
+        if (active && res?.success && res?.data) {
+          setAlertSummary(res.data);
+        }
+      } catch {
+        // Ignore unauthenticated or transient background fetch errors
+      }
+    };
+    if (user) {
+      loadAlerts();
+    }
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  // Close dropdowns on click outside or Escape key
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);
+      }
+      if (alertsRef.current && !alertsRef.current.contains(event.target)) {
+        setAlertsOpen(false);
       }
     }
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setDropdownOpen(false);
+        setAlertsOpen(false);
       }
     }
 
-    if (dropdownOpen) {
+    if (dropdownOpen || alertsOpen) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
     }
@@ -42,7 +71,7 @@ export default function Navbar({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [dropdownOpen]);
+  }, [dropdownOpen, alertsOpen]);
 
   const handleToggleClick = () => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -87,8 +116,123 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Right: User Profile Dropdown */}
+      {/* Right: Maintenance Alerts Bell + User Profile Dropdown */}
       <div className="flex items-center gap-2 sm:gap-3">
+        {/* Maintenance & Renewal Alert Bell */}
+        <div className="relative" ref={alertsRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setAlertsOpen((prev) => !prev);
+              setDropdownOpen(false);
+            }}
+            className="relative w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+            title="Domain & Hosting Maintenance Reminders (<= 30 Days)"
+            aria-label="Maintenance Alerts"
+          >
+            <Bell className="w-4.5 h-4.5" />
+            {alertSummary.total_alerts > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F5365C] text-white text-[10px] font-bold flex items-center justify-center shadow-sm border border-[#005f92]">
+                {alertSummary.total_alerts > 99 ? '99+' : alertSummary.total_alerts}
+              </span>
+            )}
+          </button>
+
+          {alertsOpen && (
+            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="erp-modal-header px-4 py-3 border-b border-[#DFEAF2] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
+                    <AlertTriangle className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-[#19324D] m-0">
+                      Maintenance &amp; Renewal Alerts
+                    </h4>
+                    <p className="text-[10px] text-[#71869B] m-0">
+                      Expiring within 30 days (1 month) or overdue
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF2F2] text-[#F5365C] border border-[#F5365C]/30">
+                  {alertSummary.total_alerts} Due
+                </span>
+              </div>
+
+              <div className="max-h-72 overflow-y-auto divide-y divide-[#DFEAF2]">
+                {(alertSummary.alerts || []).length === 0 ? (
+                  <div className="p-6 text-center text-[#71869B]">
+                    <Globe className="w-7 h-7 mx-auto mb-1.5 text-[#5FC8D6]" />
+                    <p className="text-xs font-semibold text-[#19324D] m-0">All domains &amp; hostings healthy</p>
+                    <p className="text-[11px] text-[#71869B] mt-0.5">No expiries in the next 30 days.</p>
+                  </div>
+                ) : (
+                  alertSummary.alerts.slice(0, 6).map((item) => (
+                    <div key={item.id} className="p-3.5 hover:bg-[#F8FAFD] transition flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-bold text-[#19324D] truncate">
+                            {item.domain_name}
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            item.is_expired
+                              ? 'bg-[#FDF2F2] text-[#F5365C] border border-[#F5365C]/30'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}>
+                            {item.is_expired
+                              ? `Expired ${Math.abs(item.days_until_expiry)}d ago`
+                              : `${item.days_until_expiry}d left`}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#71869B] mt-0.5 truncate">
+                          {item.client_company || item.client_name} • {item.nearest_expiry_type}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EAF3FB] text-[#0077B6]">
+                            Domain: {item.domain_ownership === 'Client Owned' ? 'Client' : 'Hertzsoft'}
+                          </span>
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E8F8FA] text-[#39AFC0]">
+                            Host: {item.hosting_ownership === 'Client Owned' ? 'Client' : 'Hertzsoft'}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        href="/domains-hosting?filter=attention"
+                        onClick={() => setAlertsOpen(false)}
+                        className="p-1.5 rounded-lg bg-[#EAF3FB] hover:bg-[#0077B6] text-[#0077B6] hover:text-white transition shrink-0"
+                        title="Open Maintenance & Notify Client"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="erp-modal-footer px-4 py-2.5 border-t border-[#DFEAF2] flex items-center justify-between">
+                <Link
+                  href="/domains-hosting"
+                  onClick={() => setAlertsOpen(false)}
+                  className="text-xs font-bold text-[#0077B6] hover:underline flex items-center gap-1"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Manage All Domains &amp; Hosting</span>
+                </Link>
+                {alertSummary.total_alerts > 0 && (
+                  <Link
+                    href="/domains-hosting?filter=attention"
+                    onClick={() => setAlertsOpen(false)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#20A36B] hover:underline"
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                    <span>Notify Clients</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen((prev) => !prev)}
