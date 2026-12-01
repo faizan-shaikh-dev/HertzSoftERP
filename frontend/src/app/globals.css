@@ -200,9 +200,8 @@ main > div {
   animation: slideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Responsive Table Utility */
+/* Responsive Table Utility (keep display controlled by Tailwind utility classes like hidden lg:block) */
 .table-responsive {
-  display: block;
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
