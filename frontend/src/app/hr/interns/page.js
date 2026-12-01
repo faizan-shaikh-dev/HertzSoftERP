@@ -370,7 +370,95 @@ export default function TraineesAndInternsPage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl">
+            <>
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-3.5 lg:hidden">
+                {paginatedInterns.map((intern) => {
+                  const initials = (intern.name || 'I')
+                    .split(' ')
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+
+                  return (
+                    <div
+                      key={intern.id}
+                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                              {intern.name}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <span className="font-mono text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-1.5 py-0.5 rounded">
+                                {intern.employee_code || 'HE-INT'}
+                              </span>
+                              <span className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                                {intern.designation || intern.department}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${getStatusBadge(intern.status)}`}>
+                          {intern.status}
+                        </span>
+                      </div>
+
+                      <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                        {intern.college_name || intern.university_name || 'Affiliated College'}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                            {intern.internship_duration || '3 Months'}
+                          </span>
+                          {intern.is_paid && intern.stipend_monthly ? (
+                            <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                              {formatCurrency(intern.stipend_monthly)}/mo
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-500">Academic</span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleOpenIssueDoc(intern)}
+                            className="p-1.5 rounded-lg text-purple-600 dark:text-purple-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            title="Issue Intern Document"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(intern)}
+                            className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            title="Edit Intern"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenView(intern)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* DESKTOP TABLE VIEW (>= lg) */}
+              <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1240px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
@@ -553,6 +641,7 @@ export default function TraineesAndInternsPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           {/* Pagination Controls */}

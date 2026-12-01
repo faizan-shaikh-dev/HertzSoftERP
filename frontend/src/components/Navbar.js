@@ -61,13 +61,13 @@ export default function Navbar({
   const isAdmin = user?.role?.toLowerCase().includes('admin');
 
   return (
-    <header className="sticky top-0 z-30 h-16 sm:h-20 bg-[#0077B6] dark:bg-[#0F172A] border-b border-[#005f92] dark:border-[#1E293B] px-5 sm:px-8 flex items-center justify-between shadow-xs transition-colors duration-150">
+    <header className="sticky top-0 z-30 h-16 sm:h-20 bg-[#0077B6] dark:bg-[#0F172A] border-b border-[#005f92] dark:border-[#1E293B] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 shadow-xs transition-colors duration-150">
       {/* Left: Mobile Drawer Toggler (Hidden on Desktop) & White Typography Title */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
         <button
           onClick={handleToggleClick}
           type="button"
-          className="lg:hidden p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition-colors focus:outline-none focus:ring-2 focus:ring-white/30 cursor-pointer"
+          className="lg:hidden p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/15 transition-colors focus:outline-none focus:ring-2 focus:ring-white/30 cursor-pointer shrink-0"
           title="Toggle Navigation Menu"
           aria-label="Toggle navigation"
         >
@@ -79,11 +79,11 @@ export default function Navbar({
           </div>
         </button>
 
-        <div>
-          <h1 className="text-base sm:text-xl font-bold tracking-tight text-white leading-tight">
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-xl font-bold tracking-tight text-white leading-tight truncate">
             {title}
           </h1>
-          <p className="hidden sm:block text-[11px] text-blue-100 dark:text-[#94A3B8] font-medium leading-none mt-1">
+          <p className="hidden sm:block text-[11px] text-blue-100 dark:text-[#94A3B8] font-medium leading-none mt-1 truncate">
             Hertzsoft Technologies Centralized Operations
           </p>
         </div>

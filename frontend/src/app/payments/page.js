@@ -33,13 +33,17 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Server,
-  Layers
+  Layers,
+  Eye
 } from 'lucide-react';
 import { 
   PaymentModal, 
   PaymentReceiptModal, 
   ConfirmDeleteModal,
-  ExpenseModal
+  ExpenseModal,
+  BottomSheetModal,
+  SheetSection,
+  SheetField
 } from '@/components/modals';
 
 const METHOD_OPTIONS = [
@@ -163,6 +167,10 @@ export default function PaymentsPage() {
   const [activeExpenseToEdit, setActiveExpenseToEdit] = useState(null);
   const [isDeleteExpenseModalOpen, setIsDeleteExpenseModalOpen] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
+
+  // Mobile/Tablet Bottom-Sheet Detail States
+  const [detailPayment, setDetailPayment] = useState(null);
+  const [detailExpense, setDetailExpense] = useState(null);
 
   // Initialize expenses from localStorage
   useEffect(() => {
@@ -628,9 +636,9 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* Search Box */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#71869B] font-semibold">Search:</span>
-                    <div className="relative">
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
+                    <div className="relative flex-1 sm:flex-initial">
                       <input
                         type="text"
                         value={searchQuery}
@@ -639,7 +647,7 @@ export default function PaymentsPage() {
                           setCurrentPage(1);
                         }}
                         placeholder="Search client, project, UTR..."
-                        className="w-56 sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
+                        className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
                       />
                       {searchQuery && (
                         <button
@@ -656,8 +664,81 @@ export default function PaymentsPage() {
                   </div>
                 </div>
 
-                {/* OJT Payments Table */}
-                <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
+                {/* MOBILE / TABLET CARD VIEW: PAYMENTS (< lg) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+                  {loading && payments.length === 0 ? (
+                    <div className="col-span-full py-12 text-center text-[#71869B]">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#4689C8] mx-auto mb-2" />
+                      <span className="text-xs font-semibold">Loading payments ledger...</span>
+                    </div>
+                  ) : paginatedPayments.length === 0 ? (
+                    <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                      <CreditCard className="w-8 h-8 mx-auto text-[#adb5bd] mb-2" />
+                      <p className="font-semibold text-sm text-[#71869B]">No payment transactions found</p>
+                    </div>
+                  ) : (
+                    paginatedPayments.map((p) => {
+                      const receiptId = p.receipt_number || `REC-${new Date(p.payment_date || p.created_at).getFullYear()}-${String(p.id).slice(0, 8).toUpperCase()}`;
+                      return (
+                        <div
+                          key={p.id}
+                          className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-mono font-bold text-xs text-[#0077B6] dark:text-[#5FC8D6]">
+                                {receiptId}
+                              </div>
+                              <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate mt-0.5">
+                                {p.client_name || 'Client Contact'}
+                              </div>
+                              <div className="text-xs text-[#71869B] dark:text-[#94A3B8] truncate">
+                                {p.project_title || p.client_company || 'Commercial Receipt'}
+                              </div>
+                            </div>
+                            <span className="px-2 py-0.5 rounded text-xs font-mono font-extrabold bg-[#EAF8F1] text-[#20A36B] border border-[#20A36B]/30 shrink-0">
+                              +{formatCurrency(p.amount_paid)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EAF3FB] text-[#4689C8] border border-[#4689C8]/25 truncate">
+                                {p.payment_method || 'Online'}
+                              </span>
+                              <span className="text-[11px] text-[#71869B] shrink-0">{formatDate(p.payment_date)}</span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveReceiptPayment(p);
+                                  setIsReceiptModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-[#0077B6] rounded-lg cursor-pointer"
+                              >
+                                <Receipt className="w-3.5 h-3.5" />
+                                <span>Receipt</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDetailPayment(p)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* OJT Payments Table (Desktop >= lg) */}
+                <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
                   <table className="table table-hover table-striped table-bordered w-full min-w-[980px] text-xs text-left">
                     <thead className="thead-light bg-[#EAF3FB] text-[#71869B] text-[11px] font-bold uppercase tracking-wider border-b-2 border-[#DFEAF2]">
                       <tr>
@@ -1056,9 +1137,9 @@ export default function PaymentsPage() {
                     <span>entries</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#71869B] font-semibold">Search:</span>
-                    <div className="relative">
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
+                    <div className="relative flex-1 sm:flex-initial">
                       <input
                         type="text"
                         value={expenseSearchQuery}
@@ -1067,7 +1148,7 @@ export default function PaymentsPage() {
                           setExpenseCurrentPage(1);
                         }}
                         placeholder="Search expense, vendor, ref #..."
-                        className="w-56 sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
+                        className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
                       />
                       {expenseSearchQuery && (
                         <button
@@ -1084,8 +1165,60 @@ export default function PaymentsPage() {
                   </div>
                 </div>
 
-                {/* OJT Expenses Table */}
-                <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
+                {/* MOBILE / TABLET CARD VIEW: EXPENSES (< lg) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+                  {paginatedExpenses.length === 0 ? (
+                    <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                      <Wallet className="w-8 h-8 mx-auto text-[#adb5bd] mb-2" />
+                      <p className="font-semibold text-sm text-[#71869B]">No expense records found</p>
+                    </div>
+                  ) : (
+                    paginatedExpenses.map((ex) => (
+                      <div
+                        key={ex.id}
+                        className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-mono font-bold text-xs text-[#4689C8]">
+                              {ex.reference_no}
+                            </div>
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] line-clamp-1 mt-0.5">
+                              {ex.title}
+                            </div>
+                            <div className="text-[11px] text-[#71869B] truncate">
+                              {ex.vendor}
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded text-xs font-mono font-extrabold bg-[#FDF2F2] text-[#F5365C] border border-[#F5365C]/30 shrink-0">
+                            -{formatCurrency(ex.amount)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#4689C8] border border-[#4689C8]/20 truncate">
+                              {ex.category}
+                            </span>
+                            <span className="text-[11px] text-[#71869B] shrink-0">{formatDate(ex.expense_date)}</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setDetailExpense(ex)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] shrink-0 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* OJT Expenses Table (Desktop >= lg) */}
+                <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
                   <table className="table table-hover table-striped table-bordered w-full min-w-[960px] text-xs text-left">
                     <thead className="thead-light bg-[#EAF3FB] text-[#71869B] text-[11px] font-bold uppercase tracking-wider border-b-2 border-[#DFEAF2]">
                       <tr>
@@ -1301,6 +1434,133 @@ export default function PaymentsPage() {
         title="Delete Operational Expense Record"
         message={`Are you sure you want to delete the expense entry "${expenseToDelete?.title}" for ${formatCurrency(expenseToDelete?.amount)}? This record will be removed from internal cashflow reports.`}
       />
+
+      {/* Bottom-Sheet Payment Collection Detail Modal */}
+      <BottomSheetModal
+        isOpen={!!detailPayment}
+        onClose={() => setDetailPayment(null)}
+        title={detailPayment?.receipt_number || 'Payment Collection'}
+        subtitle={detailPayment?.client_name}
+        accentColor="emerald"
+        icon={CreditCard}
+        footer={detailPayment && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailPayment;
+                setDetailPayment(null);
+                setEditingPayment(target);
+                setIsPaymentModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-[#4689C8]" />
+              <span>Edit</span>
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailPayment;
+                  setDetailPayment(null);
+                  setPaymentToDelete(target);
+                  setIsDeleteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailPayment;
+                setDetailPayment(null);
+                setActiveReceiptPayment(target);
+                setIsReceiptModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs cursor-pointer"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Official Receipt PDF</span>
+            </button>
+          </>
+        )}
+      >
+        {detailPayment && (
+          <>
+            <SheetSection title="Client & Project">
+              <SheetField label="Client Name" value={detailPayment.client_name || '—'} />
+              <SheetField label="Company" value={detailPayment.client_company || '—'} />
+              <SheetField label="Project Contract" value={detailPayment.project_title || '—'} fullWidth />
+            </SheetSection>
+            <SheetSection title="Transaction Details">
+              <SheetField label="Receipt Number" value={detailPayment.receipt_number || 'Pending'} />
+              <SheetField label="UTR / Reference" value={detailPayment.transaction_reference ? detailPayment.transaction_reference.replace(/^ID:\s*/i, '') : 'N/A'} />
+              <SheetField label="Amount Credited" value={<span className="font-mono text-sm font-extrabold text-[#20A36B]">{formatCurrency(detailPayment.amount_paid)}</span>} />
+              <SheetField label="Payment Mode" value={detailPayment.payment_method || 'Online'} />
+              <SheetField label="Payment Date" value={formatDate(detailPayment.payment_date)} />
+              <SheetField label="Recorded By" value={detailPayment.recorded_by_name || 'Admin'} />
+              <SheetField label="Remarks" value={detailPayment.notes || 'No remarks'} fullWidth />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
+
+      {/* Bottom-Sheet Internal Expense Detail Modal */}
+      <BottomSheetModal
+        isOpen={!!detailExpense}
+        onClose={() => setDetailExpense(null)}
+        title={detailExpense?.reference_no || 'Expense Record'}
+        subtitle={detailExpense?.category}
+        accentColor="amber"
+        icon={Wallet}
+        footer={detailExpense && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailExpense;
+                setDetailExpense(null);
+                setActiveExpenseToEdit(target);
+                setIsExpenseModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-[#4689C8]" />
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailExpense;
+                setDetailExpense(null);
+                setExpenseToDelete(target);
+                setIsDeleteExpenseModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
+          </>
+        )}
+      >
+        {detailExpense && (
+          <SheetSection title="Voucher & Cost Details">
+            <SheetField label="Title / Description" value={detailExpense.title} fullWidth />
+            <SheetField label="Voucher Reference" value={detailExpense.reference_no} />
+            <SheetField label="Category" value={detailExpense.category} />
+            <SheetField label="Vendor / Payee" value={detailExpense.vendor} />
+            <SheetField label="Date" value={formatDate(detailExpense.expense_date)} />
+            <SheetField label="Amount" value={<span className="font-mono text-sm font-extrabold text-[#F5365C]">-{formatCurrency(detailExpense.amount)}</span>} />
+            <SheetField label="Payment Mode" value={detailExpense.payment_method} />
+            <SheetField label="Notes" value={detailExpense.notes || '—'} fullWidth />
+          </SheetSection>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

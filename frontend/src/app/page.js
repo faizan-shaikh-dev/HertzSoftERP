@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
 import dashboardService from '@/services/dashboardService';
 import LeadModal from '@/components/modals/LeadModal';
+import { BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
 import { 
   Users, 
   FolderKanban, 
@@ -22,7 +23,8 @@ import {
   Phone,
   Mail,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Eye
 } from 'lucide-react';
 
 function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
@@ -53,6 +55,10 @@ export default function DashboardPage() {
 
   // Quick Lead Modal on Dashboard
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
+
+  // Mobile/Tablet Bottom-Sheet Detail States
+  const [detailLead, setDetailLead] = useState(null);
+  const [detailPayment, setDetailPayment] = useState(null);
 
   const fetchStats = async (isManual = false) => {
     try {
@@ -397,10 +403,75 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* BORDERED & STRIPED DATATABLE */}
+            {/* BORDERED & STRIPED DATATABLE (Desktop) + CARDS (Mobile/Tablet) */}
             {activeTab === 'leads' ? (
-              /* TAB 1: LEADS INQUIRIES DATATABLE */
-              <div className="table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
+              <>
+                {/* TAB 1 MOBILE/TABLET CARDS */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:hidden">
+                  {paginatedLeads.length > 0 ? (
+                    paginatedLeads.map((lead) => {
+                      const cleanDigits = lead.phone ? String(lead.phone).replace(/\D/g, '') : '';
+                      const waPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+                      return (
+                        <div
+                          key={lead.id}
+                          className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-3.5 shadow-2xs flex flex-col justify-between gap-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                                {lead.name}
+                              </div>
+                              <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] flex items-center gap-1 mt-0.5 truncate">
+                                <Building2 className="w-3 h-3 text-[#4689C8] shrink-0" />
+                                <span className="truncate">{lead.company_name || 'Individual Client'}</span>
+                              </div>
+                            </div>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${getStatusBadge(lead.status)}`}>
+                              {lead.status}
+                            </span>
+                          </div>
+
+                          <div className="text-xs text-[#71869B] dark:text-[#94A3B8] line-clamp-1 font-medium">
+                            {lead.service_interest || 'Custom Web Application'}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DFEAF2] dark:border-[#334155]">
+                            {lead.phone ? (
+                              <a
+                                href={`https://wa.me/${waPhone}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#20A36B]"
+                              >
+                                <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                                <span>{lead.phone}</span>
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-[#71869B]">{formatDate(lead.created_at)}</span>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setDetailLead(lead)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] rounded-lg cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="col-span-full py-10 text-center text-xs text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                      {tableSearch ? 'No inquiries matching your search criteria.' : 'No recent inquiries recorded.'}
+                    </div>
+                  )}
+                </div>
+
+                {/* TAB 1: LEADS INQUIRIES DATATABLE (Desktop) */}
+                <div className="hidden lg:block table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
                 <table className="w-full min-w-[850px] text-left table-striped table-bordered table-hover align-items-center table-sm">
                   <thead className="thead-light bg-[#EAF3FB] text-[11px] font-bold uppercase text-[#19324D] tracking-wider border-b border-[#DFEAF2]">
                     <tr>
@@ -493,9 +564,59 @@ export default function DashboardPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             ) : (
-              /* TAB 2: PAYMENTS COLLECTIONS DATATABLE */
-              <div className="table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
+              <>
+                {/* TAB 2 MOBILE/TABLET CARDS */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:hidden">
+                  {paginatedPayments.length > 0 ? (
+                    paginatedPayments.map((pm) => (
+                      <div
+                        key={pm.id}
+                        className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-3.5 shadow-2xs flex flex-col justify-between gap-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                              {pm.client_name}
+                            </div>
+                            <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                              {pm.project_title || pm.client_company || 'Commercial Collection'}
+                            </div>
+                          </div>
+                          <span className="font-mono font-extrabold text-sm text-[#20A36B] shrink-0">
+                            {formatCurrency(pm.amount_paid)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DFEAF2] dark:border-[#334155]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F4F8FC] dark:bg-[#0F172A] text-[#19324D] dark:text-[#CBD5E1] border border-[#DFEAF2] dark:border-[#334155]">
+                              {pm.payment_method || 'Bank Transfer'}
+                            </span>
+                            <span className="text-[11px] text-[#71869B]">{formatDate(pm.payment_date)}</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setDetailPayment(pm)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] rounded-lg cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="col-span-full py-10 text-center text-xs text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                      {tableSearch ? 'No collections matching your search criteria.' : 'No recent payment installments recorded yet.'}
+                    </div>
+                  )}
+                </div>
+
+                {/* TAB 2: PAYMENTS COLLECTIONS DATATABLE (Desktop) */}
+                <div className="hidden lg:block table-responsive border border-[#DFEAF2] rounded-lg overflow-x-auto shadow-2xs">
                 <table className="w-full min-w-[920px] text-left table-striped table-bordered table-hover align-items-center table-sm">
                   <thead className="thead-light bg-[#EAF3FB] text-[11px] font-bold uppercase text-[#19324D] tracking-wider border-b border-[#DFEAF2]">
                     <tr>
@@ -559,6 +680,7 @@ export default function DashboardPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             {/* DATATABLES BOTTOM FOOTER: ROW COUNT & PAGINATION */}
@@ -618,6 +740,107 @@ export default function DashboardPage() {
           fetchStats(true);
         }}
       />
+
+      {/* BOTTOM-SHEET: LEAD INQUIRY FULL DETAILS */}
+      <BottomSheetModal
+        isOpen={!!detailLead}
+        onClose={() => setDetailLead(null)}
+        title={detailLead?.name || 'Lead Inquiry'}
+        subtitle={detailLead?.company_name || 'Individual Client'}
+        badge={detailLead?.status && (
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${getStatusBadge(detailLead.status)}`}>
+            {detailLead.status}
+          </span>
+        )}
+        icon={Users}
+        footer={detailLead && (
+          <>
+            <button
+              type="button"
+              onClick={() => setDetailLead(null)}
+              className="px-3.5 py-2 rounded-lg border border-[#DFEAF2] dark:border-[#334155] text-xs font-semibold text-[#71869B] cursor-pointer"
+            >
+              Close
+            </button>
+            <Link
+              href={`/leads/view?id=${detailLead.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0077B6] text-white text-xs font-bold shadow-xs"
+            >
+              <span>Open Full Lead Page</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </>
+        )}
+      >
+        {detailLead && (
+          <>
+            <SheetSection title="Contact & Business">
+              <SheetField label="Client Name" value={detailLead.name} />
+              <SheetField label="Company" value={detailLead.company_name || 'Individual Client'} />
+              <SheetField
+                label="Phone"
+                value={detailLead.phone ? (
+                  <a
+                    href={`https://wa.me/${String(detailLead.phone).replace(/\D/g, '').length === 10 ? '91' + String(detailLead.phone).replace(/\D/g, '') : String(detailLead.phone).replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#20A36B] font-mono"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>{detailLead.phone}</span>
+                  </a>
+                ) : '—'}
+              />
+              <SheetField label="Email" value={detailLead.email || '—'} />
+            </SheetSection>
+            <SheetSection title="Inquiry Summary">
+              <SheetField label="Service Interest" value={detailLead.service_interest || 'Custom Web Application'} fullWidth />
+              <SheetField label="Created On" value={formatDate(detailLead.created_at)} />
+              <SheetField label="Pipeline Status" value={detailLead.status} />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
+
+      {/* BOTTOM-SHEET: PAYMENT COLLECTION FULL DETAILS */}
+      <BottomSheetModal
+        isOpen={!!detailPayment}
+        onClose={() => setDetailPayment(null)}
+        title={detailPayment?.client_name || 'Payment Collection'}
+        subtitle={detailPayment?.project_title || 'Commercial Receipt'}
+        accentColor="emerald"
+        icon={CreditCard}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setDetailPayment(null)}
+              className="px-3.5 py-2 rounded-lg border border-[#DFEAF2] dark:border-[#334155] text-xs font-semibold text-[#71869B] cursor-pointer"
+            >
+              Close
+            </button>
+            <Link
+              href="/payments"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#20A36B] text-white text-xs font-bold shadow-xs"
+            >
+              <span>Open Payments Ledger</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </>
+        }
+      >
+        {detailPayment && (
+          <SheetSection title="Collection Record">
+            <SheetField label="Client Name" value={detailPayment.client_name} />
+            <SheetField label="Company" value={detailPayment.client_company || '—'} />
+            <SheetField label="Project Contract" value={detailPayment.project_title || '—'} fullWidth />
+            <SheetField label="Amount Credited" value={<span className="font-mono text-sm font-extrabold text-[#20A36B]">{formatCurrency(detailPayment.amount_paid)}</span>} />
+            <SheetField label="Payment Mode" value={detailPayment.payment_method || 'Bank Transfer'} />
+            <SheetField label="Payment Date" value={formatDate(detailPayment.payment_date)} />
+            <SheetField label="Receipt Number" value={detailPayment.receipt_number || '—'} />
+          </SheetSection>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

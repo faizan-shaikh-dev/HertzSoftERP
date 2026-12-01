@@ -27,12 +27,20 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-2xl border border-[#DFEAF2] w-full max-w-2xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-4 bg-slate-900/60 backdrop-blur-xs"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#1E293B] rounded-t-2xl lg:rounded-xl shadow-2xl border border-[#DFEAF2] dark:border-[#334155] w-full max-w-2xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up"
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* Header */}
-        <div className={`p-6 text-white ${isIntern ? 'bg-gradient-to-r from-[#8965E0] to-[#7048cf]' : 'bg-gradient-to-r from-[#0077B6] to-[#005f92]'} flex items-start justify-between`}>
-          <div className="flex items-center gap-3.5">
+        <div className={`px-4 sm:px-6 pt-2.5 pb-5 text-white shrink-0 ${isIntern ? 'bg-gradient-to-r from-[#8965E0] to-[#7048cf]' : 'bg-gradient-to-r from-[#0077B6] to-[#005f92]'}`}>
+          <div className="w-12 h-1.5 rounded-full bg-white/40 mx-auto mb-3 lg:hidden" />
+          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-14 h-14 rounded-full bg-white/15 border-2 border-white/30 flex items-center justify-center text-white text-xl font-black">
               {employee.name ? employee.name.charAt(0).toUpperCase() : 'E'}
             </div>
@@ -67,14 +75,15 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {/* Content Details */}
-        <div className="p-6 space-y-5 text-xs text-[#19324D] max-h-[70vh] overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-5 text-xs text-[#19324D] dark:text-[#F8FAFC] flex-1 overflow-y-auto">
           
           {/* Contact Details */}
           <div>

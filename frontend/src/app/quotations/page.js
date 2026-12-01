@@ -36,7 +36,10 @@ import {
 import {
   QuotationModal,
   QuotationPreviewModal,
-  ConfirmDeleteModal
+  ConfirmDeleteModal,
+  BottomSheetModal,
+  SheetSection,
+  SheetField
 } from '@/components/modals';
 
 const STATUS_OPTIONS = [
@@ -87,6 +90,9 @@ export default function QuotationsPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [quotationToDelete, setQuotationToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Mobile/Tablet Bottom-Sheet Detail State
+  const [detailQuotation, setDetailQuotation] = useState(null);
 
   // Fetch Quotations & Metrics
   const fetchData = async (isManual = false) => {
@@ -321,9 +327,9 @@ export default function QuotationsPage() {
                 </div>
 
                 {/* Search Box */}
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#71869B] font-semibold">Search:</span>
-                  <div className="relative">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
+                  <div className="relative flex-1 sm:flex-initial">
                     <input
                       type="text"
                       value={searchQuery}
@@ -332,7 +338,7 @@ export default function QuotationsPage() {
                         setCurrentPage(1);
                       }}
                       placeholder="Search estimate, title, client..."
-                      className="w-56 sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
+                      className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] transition"
                     />
                     {searchQuery && (
                       <button
@@ -349,8 +355,93 @@ export default function QuotationsPage() {
                 </div>
               </div>
 
-              {/* Quotations Table */}
-              <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+                {loading && quotations.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B]">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#4689C8] mx-auto mb-2" />
+                    <span className="text-xs font-semibold">Loading commercial estimates...</span>
+                  </div>
+                ) : paginatedQuotations.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                    <FileSpreadsheet className="w-8 h-8 mx-auto text-[#71869B] mb-2" />
+                    <p className="text-xs font-semibold text-[#19324D]">No estimates found</p>
+                  </div>
+                ) : (
+                  paginatedQuotations.map((q) => (
+                    <div
+                      key={q.id}
+                      className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-bold text-xs text-[#0077B6] dark:text-[#5FC8D6]">
+                              {q.quotation_number}
+                            </span>
+                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#4689C8] border border-[#4689C8]/30 font-mono">
+                              v{q.version}
+                            </span>
+                          </div>
+                          <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate mt-1">
+                            {q.client_name}
+                          </div>
+                          <div className="text-xs text-[#71869B] dark:text-[#94A3B8] truncate">
+                            {q.title}
+                          </div>
+                        </div>
+                        <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded border shrink-0 ${
+                          q.status === 'Accepted'
+                            ? 'bg-[#EAF8F1] text-[#20A36B] border-[#20A36B]/30'
+                            : q.status === 'Sent'
+                            ? 'bg-[#EAF3FB] text-[#4689C8] border-[#4689C8]/30'
+                            : q.status === 'Draft'
+                            ? 'bg-[#F4F8FC] text-[#71869B] border-[#DFEAF2]'
+                            : q.status === 'Rejected'
+                            ? 'bg-[#FDF2F2] text-[#F5365C] border-[#F5365C]/30'
+                            : q.status === 'Expired'
+                            ? 'bg-[#FEF4E6] text-[#FB6340] border-[#FB6340]/30'
+                            : 'bg-purple-50 text-purple-700 border-purple-200'
+                        }`}>
+                          {q.status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div>
+                          <div className="font-mono font-extrabold text-sm text-[#19324D] dark:text-[#F8FAFC]">
+                            {formatCurrency(q.total_amount)}
+                          </div>
+                          <div className="text-[10px] text-[#71869B]">{formatDate(q.quotation_date)}</div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPreview(q)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-[#5FC8D6] rounded-lg cursor-pointer"
+                            title="PDF Preview"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDetailQuotation(q)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Quotations Table (Desktop >= lg) */}
+              <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
                 <table className="table table-hover table-striped table-bordered w-full min-w-[980px] text-xs text-left">
                   <thead className="thead-light bg-[#EAF3FB] text-[#19324D] text-[11px] font-bold uppercase tracking-wider border-b border-[#DFEAF2]">
                     <tr>
@@ -669,6 +760,126 @@ export default function QuotationsPage() {
         title="Delete Commercial Estimate"
         message={`Are you sure you want to permanently delete estimate ${quotationToDelete?.quotation_number} (v${quotationToDelete?.version}) for ${quotationToDelete?.client_name}? This action cannot be undone.`}
       />
+
+      {/* Bottom-Sheet Estimate Detail Modal (Mobile & Tablet) */}
+      <BottomSheetModal
+        isOpen={!!detailQuotation}
+        onClose={() => setDetailQuotation(null)}
+        title={detailQuotation?.quotation_number ? `${detailQuotation.quotation_number} (v${detailQuotation.version})` : 'Estimate Details'}
+        subtitle={detailQuotation?.title}
+        badge={detailQuotation?.status && (
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-white/20 text-white">
+            {detailQuotation.status}
+          </span>
+        )}
+        icon={FileSpreadsheet}
+        footer={detailQuotation && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailQuotation;
+                setDetailQuotation(null);
+                handleOpenPreview(target);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-[#5FC8D6] cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>PDF</span>
+            </button>
+            {detailQuotation.status !== 'Superseded' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailQuotation;
+                  setDetailQuotation(null);
+                  handleOpenEditOrRevise(target, 'revise');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-[#8965E0] cursor-pointer"
+              >
+                <GitBranch className="w-3.5 h-3.5" />
+                <span>Revise</span>
+              </button>
+            )}
+            {detailQuotation.status === 'Draft' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailQuotation;
+                  setDetailQuotation(null);
+                  handleOpenEditOrRevise(target, 'edit');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+              >
+                <Edit className="w-3.5 h-3.5 text-[#4689C8]" />
+                <span>Edit</span>
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailQuotation;
+                  setDetailQuotation(null);
+                  setQuotationToDelete(target);
+                  setIsDeleteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+            <Link
+              href={`/quotations/view?id=${detailQuotation.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Full Estimate</span>
+            </Link>
+          </>
+        )}
+      >
+        {detailQuotation && (
+          <>
+            <SheetSection title="Client & Project">
+              <SheetField label="Client Name" value={detailQuotation.client_name} />
+              <SheetField label="Company" value={detailQuotation.client_company || '—'} />
+              <SheetField label="Project" value={detailQuotation.project_title || '—'} />
+              <SheetField label="Line Items" value={`${detailQuotation.items_count || 1} item(s)`} />
+            </SheetSection>
+            <SheetSection title="Financials & Status">
+              <SheetField label="Subtotal" value={<span className="font-mono">{formatCurrency(detailQuotation.subtotal)}</span>} />
+              <SheetField label="Total Amount" value={<span className="font-mono font-extrabold text-[#20A36B]">{formatCurrency(detailQuotation.total_amount)}</span>} />
+              <SheetField label="Estimate Date" value={formatDate(detailQuotation.quotation_date)} />
+              <SheetField label="Valid Until" value={formatDate(detailQuotation.valid_until)} />
+              <SheetField
+                label="Update Status"
+                fullWidth
+                value={
+                  <select
+                    value={detailQuotation.status}
+                    disabled={detailQuotation.status === 'Superseded'}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      handleStatusChange(detailQuotation.id, val);
+                      setDetailQuotation({ ...detailQuotation, status: val });
+                    }}
+                    className="w-full px-3 py-2 text-xs font-bold rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC]"
+                  >
+                    <option value="Draft">Draft</option>
+                    <option value="Sent">Sent</option>
+                    <option value="Accepted">Accepted</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Expired">Expired</option>
+                    {detailQuotation.status === 'Superseded' && <option value="Superseded">Superseded</option>}
+                  </select>
+                }
+              />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

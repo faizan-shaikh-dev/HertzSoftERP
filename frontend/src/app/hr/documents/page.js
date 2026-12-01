@@ -22,7 +22,14 @@ import {
   GraduationCap,
   Briefcase
 } from 'lucide-react';
-import { CertificateModal, CertificatePreviewModal, ConfirmDeleteModal } from '@/components/modals';
+import {
+  CertificateModal,
+  CertificatePreviewModal,
+  ConfirmDeleteModal,
+  BottomSheetModal,
+  SheetSection,
+  SheetField
+} from '@/components/modals';
 import { toast } from 'react-toastify';
 
 const DOC_TYPES = [
@@ -51,6 +58,7 @@ export default function DocumentIssuancePage() {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [detailDoc, setDetailDoc] = useState(null);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -303,7 +311,74 @@ export default function DocumentIssuancePage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl">
+            <>
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-3.5 lg:hidden">
+                {paginatedDocs.map((doc) => {
+                  const initials = (doc.candidate_name || 'C')
+                    .split(' ')
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+
+                  return (
+                    <div
+                      key={doc.id}
+                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 text-[#19324D] dark:text-[#F8FAFC] flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                              {doc.candidate_name}
+                            </div>
+                            <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                              {doc.course_or_domain}
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${getDocTypeBadge(doc.document_type)}`}>
+                          {doc.document_type || 'Certificate'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div className="min-w-0">
+                          <div className="font-mono text-[11px] font-bold text-[#0077B6] dark:text-[#5FC8D6] truncate">
+                            {doc.certificate_number}
+                          </div>
+                          <div className="text-[10px] text-[#71869B]">{formatDate(doc.issue_date)}</div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            onClick={() => handlePreview(doc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#0077B6] cursor-pointer"
+                            title="Preview / Download PDF"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>PDF</span>
+                          </button>
+                          <button
+                            onClick={() => setDetailDoc(doc)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#EAF3FB] dark:bg-[#162C3D] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* DESKTOP TABLE VIEW (>= lg) */}
+              <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1080px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
@@ -452,6 +527,7 @@ export default function DocumentIssuancePage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           {/* Pagination Controls */}
@@ -512,6 +588,73 @@ export default function DocumentIssuancePage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
       />
+
+      {/* Bottom-Sheet Document Detail Modal (Mobile & Tablet) */}
+      <BottomSheetModal
+        isOpen={!!detailDoc}
+        onClose={() => setDetailDoc(null)}
+        title={detailDoc?.candidate_name || 'Document Details'}
+        subtitle={detailDoc?.course_or_domain}
+        badge={detailDoc?.document_type && (
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white">
+            {detailDoc.document_type}
+          </span>
+        )}
+        icon={FileText}
+        footer={detailDoc && (
+          <>
+            <button
+              type="button"
+              onClick={() => handleCopyCode(detailDoc.certificate_number)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+            >
+              {copiedId === detailDoc.certificate_number ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>Copy Code</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailDoc;
+                setDetailDoc(null);
+                setDeleteTarget(target);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailDoc;
+                setDetailDoc(null);
+                handlePreview(target);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview / Download PDF</span>
+            </button>
+          </>
+        )}
+      >
+        {detailDoc && (
+          <>
+            <SheetSection title="Recipient & Contact">
+              <SheetField label="Recipient Name" value={detailDoc.candidate_name} />
+              <SheetField label="Role / Specialization" value={detailDoc.course_or_domain} />
+              <SheetField label="Phone" value={detailDoc.candidate_phone || '—'} />
+              <SheetField label="Email" value={detailDoc.candidate_email || '—'} />
+            </SheetSection>
+            <SheetSection title="Verification & Metadata">
+              <SheetField label="Verification Code" value={<span className="font-mono text-[#0077B6] dark:text-[#5FC8D6]">{detailDoc.certificate_number}</span>} />
+              <SheetField label="Document Type" value={detailDoc.document_type} />
+              <SheetField label="Issue Date" value={formatDate(detailDoc.issue_date)} />
+              <SheetField label="Performance Rating" value={detailDoc.performance_rating || '—'} />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

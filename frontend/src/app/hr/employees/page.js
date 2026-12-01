@@ -375,7 +375,85 @@ export default function FullTimeEmployeesPage() {
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl">
+            <>
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-3.5 lg:hidden">
+                {paginatedEmployees.map((emp) => {
+                  const initials = (emp.name || 'E')
+                    .split(' ')
+                    .map((w) => w[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase();
+
+                  return (
+                    <div
+                      key={emp.id}
+                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                              {emp.name}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <span className="font-mono text-[10px] font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#0077B6]/10 dark:bg-[#0077B6]/25 px-1.5 py-0.5 rounded">
+                                {emp.employee_code || 'HE-EMP'}
+                              </span>
+                              <span className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                                {emp.designation || 'Specialist'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${getStatusBadge(emp.status)}`}>
+                          {emp.status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div>
+                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                            {formatCurrency(emp.salary_monthly)}
+                          </span>
+                          <span className="text-[10px] text-[#71869B] ml-1">/mo</span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleOpenOfferLetter(emp)}
+                            className="p-1.5 rounded-lg text-[#0072BC] dark:text-[#5FC8D6] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            title="Issue Official Document"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(emp)}
+                            className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            title="Edit Employee"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenView(emp)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#EAF3FB] dark:bg-[#162C3D] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* DESKTOP TABLE VIEW (>= lg) */}
+              <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1100px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
@@ -533,6 +611,7 @@ export default function FullTimeEmployeesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           {/* Pagination Controls */}

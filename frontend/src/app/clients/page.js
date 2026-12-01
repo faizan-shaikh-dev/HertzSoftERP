@@ -22,6 +22,7 @@ import {
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
 import leadService from '@/services/leadService';
+import { BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
 
 function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
   return (
@@ -44,6 +45,7 @@ export default function ClientsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState('converted_at');
   const [sortOrder, setSortOrder] = useState('DESC');
+  const [detailClient, setDetailClient] = useState(null);
 
   // Fetch converted leads / clients from API
   const fetchClients = useCallback(async (isRefresh = false) => {
@@ -237,14 +239,14 @@ export default function ClientsPage() {
             </div>
 
             {/* Search Box */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-auto">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search clients..."
-                  className="text-xs px-3 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-64 sm:w-80 shadow-2xs placeholder-[#71869B]"
+                  className="text-xs px-3 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-full sm:w-72 shadow-2xs placeholder-[#71869B]"
                 />
                 {searchQuery && (
                   <button
@@ -259,8 +261,78 @@ export default function ClientsPage() {
             </div>
           </div>
 
-          {/* TABLE CONTAINER */}
-          <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-lg shadow-xs bg-white">
+          {/* MOBILE / TABLET CARD VIEW (< lg) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+            {loading ? (
+              <div className="col-span-full py-12 text-center text-[#71869B]">
+                <RefreshCw className="w-7 h-7 animate-spin mx-auto text-[#4689C8] mb-2" />
+                <p className="font-semibold text-xs">Loading clients...</p>
+              </div>
+            ) : paginatedLeads.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                <UserCheck className="w-9 h-9 mx-auto text-[#71869B] mb-2 opacity-60" />
+                <h4 className="font-bold text-sm text-[#19324D]">No Clients Found</h4>
+              </div>
+            ) : (
+              paginatedLeads.map((item) => {
+                const waPhone = getCleanPhone(item.phone);
+                const companyName = item.converted_client_company || item.company_name;
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#EAF8F1] text-[#20A36B] font-bold flex items-center justify-center shrink-0 border border-[#20A36B]/20">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-[#19324D] dark:text-[#F8FAFC] truncate">
+                            {companyName || item.name}
+                          </div>
+                          {companyName && item.name && (
+                            <div className="text-[11px] text-[#71869B] truncate">{item.name}</div>
+                          )}
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF8F1] text-[#20A36B] border border-[#20A36B]/30 shrink-0">
+                        {item.converted_client_number || 'Client'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      {item.phone ? (
+                        <a
+                          href={waPhone ? `https://wa.me/${waPhone}` : `tel:${item.phone}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#20A36B]"
+                        >
+                          <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{item.phone}</span>
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-[#71869B]">{formatDate(item.converted_at || item.updated_at)}</span>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setDetailClient(item)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* TABLE CONTAINER (Desktop >= lg) */}
+          <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-lg shadow-xs bg-white">
             <table className="w-full min-w-[880px] text-xs text-left border-collapse">
               <thead className="bg-[#EAF3FB] text-[#19324D] text-[11px] font-bold uppercase tracking-wider border-b border-[#DFEAF2]">
                 <tr>
@@ -470,6 +542,68 @@ export default function ClientsPage() {
           </div>
         </div>
       </div>
+      {/* Bottom-Sheet Client Detail Modal */}
+      <BottomSheetModal
+        isOpen={!!detailClient}
+        onClose={() => setDetailClient(null)}
+        title={(detailClient?.converted_client_company || detailClient?.company_name || detailClient?.name) || 'Client Profile'}
+        subtitle={detailClient?.converted_client_company && detailClient?.name ? detailClient.name : 'Converted Active Client'}
+        badge={detailClient?.converted_client_number && (
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white">
+            Client {detailClient.converted_client_number}
+          </span>
+        )}
+        accentColor="emerald"
+        icon={Building2}
+        footer={detailClient && (
+          <>
+            <Link
+              href={`/leads/view?id=${detailClient.id}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#78A9D7]/40"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Lead Details</span>
+            </Link>
+            <Link
+              href={`/projects?search=${encodeURIComponent(detailClient.converted_client_company || detailClient.company_name || detailClient.name || '')}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#20A36B] shadow-xs"
+            >
+              <FolderKanban className="w-3.5 h-3.5" />
+              <span>View Projects</span>
+            </Link>
+          </>
+        )}
+      >
+        {detailClient && (
+          <>
+            <SheetSection title="Contact & Account">
+              <SheetField label="Company / Account" value={detailClient.converted_client_company || detailClient.company_name || detailClient.name} />
+              <SheetField label="Primary Contact" value={detailClient.name} />
+              <SheetField
+                label="Phone"
+                value={detailClient.phone ? (
+                  <a
+                    href={`https://wa.me/${getCleanPhone(detailClient.phone)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#20A36B] font-mono"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>{detailClient.phone}</span>
+                  </a>
+                ) : '—'}
+              />
+              <SheetField label="Email" value={detailClient.email || '—'} />
+            </SheetSection>
+            <SheetSection title="Conversion Details">
+              <SheetField label="Client Code" value={detailClient.converted_client_number || 'Linked'} />
+              <SheetField label="Origin Lead" value={detailClient.lead_number ? `Lead ${detailClient.lead_number}` : '—'} />
+              <SheetField label="Conversion Date" value={`${formatDate(detailClient.converted_at || detailClient.updated_at)} ${formatTime(detailClient.converted_at || detailClient.updated_at)}`} />
+              <SheetField label="Assigned Owner" value={detailClient.assigned_to_name || 'Admin'} />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

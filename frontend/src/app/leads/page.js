@@ -44,7 +44,10 @@ import {
   ConfirmDeleteModal, 
   LostReasonModal, 
   OnHoldModal, 
-  ConvertToClientModal
+  ConvertToClientModal,
+  BottomSheetModal,
+  SheetSection,
+  SheetField
 } from '@/components/modals';
 
 const STATUS_OPTIONS = [
@@ -182,6 +185,9 @@ export default function LeadsPage() {
   // Convert to Client Modal State
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [leadToConvert, setLeadToConvert] = useState(null);
+
+  // Mobile/Tablet Bottom-Sheet Detail State
+  const [detailLead, setDetailLead] = useState(null);
 
   // Assignees List
   const [assignees, setAssignees] = useState([]);
@@ -596,15 +602,15 @@ export default function LeadsPage() {
             </div>
 
             {/* Right: Search Box */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#71869B] font-medium">Search:</span>
-              <div className="relative">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <span className="text-xs text-[#71869B] font-medium shrink-0">Search:</span>
+              <div className="relative flex-1 sm:flex-initial">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Client, phone, company..."
-                  className="text-xs pl-3 pr-7 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-56 sm:w-64"
+                  className="text-xs pl-3 pr-7 py-1.5 bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 w-full sm:w-64"
                 />
                 {searchQuery && (
                   <button
@@ -628,8 +634,95 @@ export default function LeadsPage() {
             </div>
           )}
 
-          {/* TABLE */}
-          <div className="table-responsive overflow-x-auto border border-[#DFEAF2] rounded-lg">
+          {/* MOBILE / TABLET CARD VIEW (< lg) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+            {loading ? (
+              <div className="col-span-full py-12 text-center text-[#71869B]">
+                <Loader2 className="w-7 h-7 animate-spin text-[#4689C8] mx-auto mb-2" />
+                <span className="text-xs font-medium">Loading inquiries...</span>
+              </div>
+            ) : paginatedLeads.length > 0 ? (
+              paginatedLeads.map((lead) => {
+                const style = getStatusBadgeStyle(lead.status);
+                const targetWhatsapp = lead.whatsapp_no || lead.alternate_phone || lead.phone;
+                const cleanDigits = targetWhatsapp ? String(targetWhatsapp).replace(/\D/g, '') : '';
+                const waPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+
+                return (
+                  <div
+                    key={lead.id}
+                    className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                          {lead.name}
+                        </div>
+                        <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] flex items-center gap-1 mt-0.5 truncate">
+                          <Building2 className="w-3 h-3 text-[#4689C8] shrink-0" />
+                          <span className="truncate">{lead.company_name || 'Individual Client'}</span>
+                        </div>
+                      </div>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border shrink-0 ${style.bg} ${style.text} ${style.border}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
+                        <span>{lead.status}</span>
+                      </span>
+                    </div>
+
+                    <div className="text-xs font-medium text-[#19324D] dark:text-[#CBD5E1] line-clamp-1">
+                      {lead.service_interest || 'Custom Software Solution'}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      {targetWhatsapp ? (
+                        <a
+                          href={`https://wa.me/${waPhone}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#20A36B]"
+                        >
+                          <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{lead.phone || targetWhatsapp}</span>
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-[#71869B]">No phone</span>
+                      )}
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLead(lead);
+                            setIsLeadModalOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-[#4689C8] bg-[#F4F8FC] dark:bg-[#0F172A] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                          title="Edit Inquiry"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailLead(lead)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                <Users className="w-8 h-8 mx-auto text-[#71869B]/40 mb-2" />
+                <p className="text-xs font-bold text-[#19324D]">No client inquiries found</p>
+              </div>
+            )}
+          </div>
+
+          {/* TABLE (Desktop >= lg) */}
+          <div className="hidden lg:block table-responsive overflow-x-auto border border-[#DFEAF2] rounded-lg">
             <table className="w-full min-w-[800px] text-left text-xs text-[#19324D] border-collapse">
               <thead className="thead-light bg-[#EAF3FB] border-b border-[#DFEAF2] text-[#19324D] text-[11px] font-bold uppercase tracking-wider">
                 <tr>
@@ -988,6 +1081,124 @@ export default function LeadsPage() {
         lead={leadToConvert}
         onSuccess={fetchLeads}
       />
+
+      {/* Bottom-Sheet Full Lead Detail Modal (Mobile & Tablet) */}
+      <BottomSheetModal
+        isOpen={!!detailLead}
+        onClose={() => setDetailLead(null)}
+        title={detailLead?.name || 'Lead Details'}
+        subtitle={detailLead?.company_name || 'Individual Client'}
+        badge={detailLead?.status && (() => {
+          const st = getStatusBadgeStyle(detailLead.status);
+          return (
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${st.bg} ${st.text} ${st.border}`}>
+              {detailLead.status}
+            </span>
+          );
+        })()}
+        icon={Users}
+        footer={detailLead && (
+          <>
+            {detailLead.status === 'Won' && !detailLead.converted_client_id && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailLead;
+                  setDetailLead(null);
+                  setLeadToConvert(target);
+                  setIsConvertModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-[#20A36B] shadow-xs cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Convert to Client</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailLead;
+                setDetailLead(null);
+                setEditingLead(target);
+                setIsLeadModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+            >
+              <Edit className="w-3.5 h-3.5 text-[#4689C8]" />
+              <span>Edit</span>
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailLead;
+                  setDetailLead(null);
+                  setLeadToDelete(target);
+                  setIsDeleteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+            <Link
+              href={`/leads/view?id=${detailLead.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Full Pipeline</span>
+            </Link>
+          </>
+        )}
+      >
+        {detailLead && (
+          <>
+            <SheetSection title="Contact Information">
+              <SheetField label="Lead Number" value={detailLead.lead_number || '—'} />
+              <SheetField label="Assigned Owner" value={detailLead.assigned_to_name || 'Unassigned'} />
+              <SheetField
+                label="Phone / WhatsApp"
+                value={detailLead.phone ? (
+                  <a
+                    href={`https://wa.me/${String(detailLead.whatsapp_no || detailLead.phone).replace(/\D/g, '').length === 10 ? '91' + String(detailLead.whatsapp_no || detailLead.phone).replace(/\D/g, '') : String(detailLead.whatsapp_no || detailLead.phone).replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#20A36B] font-mono"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5" />
+                    <span>{detailLead.phone}</span>
+                  </a>
+                ) : '—'}
+              />
+              <SheetField
+                label="Email Address"
+                value={detailLead.email ? (
+                  <a href={`mailto:${detailLead.email}`} className="text-[#4689C8] hover:underline break-all">
+                    {detailLead.email}
+                  </a>
+                ) : '—'}
+              />
+              {detailLead.priority && <SheetField label="Priority" value={detailLead.priority} />}
+              {detailLead.source && <SheetField label="Lead Source" value={detailLead.source} />}
+            </SheetSection>
+
+            <SheetSection title="Inquiry & Requirement">
+              <SheetField label="Service Interest" value={detailLead.service_interest || 'Custom Software Solution'} fullWidth />
+              <SheetField label="Detailed Requirement" value={detailLead.requirement || 'No detailed notes recorded.'} fullWidth />
+              {detailLead.status === 'Lost' && detailLead.lost_reason && (
+                <SheetField label="Lost Reason" value={<span className="text-[#F5365C]">{detailLead.lost_reason}</span>} fullWidth />
+              )}
+              {detailLead.status === 'On Hold' && detailLead.on_hold_reason && (
+                <SheetField label="On Hold Reason" value={detailLead.on_hold_reason} fullWidth />
+              )}
+              {detailLead.converted_client_id && (
+                <SheetField label="Linked Client" value={`Client ${detailLead.converted_client_number || 'Linked'}`} />
+              )}
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

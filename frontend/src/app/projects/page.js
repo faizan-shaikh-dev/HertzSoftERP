@@ -27,7 +27,10 @@ import {
 } from 'lucide-react';
 import { 
   ProjectModal, 
-  ConfirmDeleteModal 
+  ConfirmDeleteModal,
+  BottomSheetModal,
+  SheetSection,
+  SheetField
 } from '@/components/modals';
 
 const STATUS_OPTIONS = [
@@ -63,6 +66,9 @@ export default function ProjectsPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Mobile/Tablet Bottom-Sheet Detail State
+  const [detailProject, setDetailProject] = useState(null);
 
   // Fetch Projects from backend
   const fetchProjects = async (isManual = false) => {
@@ -355,9 +361,9 @@ export default function ProjectsPage() {
                 </div>
 
                 {/* Search Box */}
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#71869B] font-semibold">Search:</span>
-                  <div className="relative">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
+                  <div className="relative flex-1 sm:flex-initial">
                     <input
                       type="text"
                       value={searchQuery}
@@ -366,7 +372,7 @@ export default function ProjectsPage() {
                         setCurrentPage(1);
                       }}
                       placeholder="Search project or client..."
-                      className="w-56 sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 transition"
+                      className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 transition"
                     />
                     {searchQuery && (
                       <button
@@ -383,8 +389,86 @@ export default function ProjectsPage() {
                 </div>
               </div>
 
-              {/* Projects Table */}
-              <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-lg shadow-xs bg-white">
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+                {loading && projects.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B]">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#4689C8] mx-auto mb-2" />
+                    <span className="text-xs font-semibold">Loading projects ledger...</span>
+                  </div>
+                ) : paginatedProjects.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                    <FolderKanban className="w-8 h-8 mx-auto text-[#71869B]/40 mb-2" />
+                    <p className="text-xs font-semibold text-[#19324D]">No projects found</p>
+                  </div>
+                ) : (
+                  paginatedProjects.map((project) => (
+                    <div
+                      key={project.id}
+                      className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                            {project.title}
+                          </div>
+                          <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] flex items-center gap-1 mt-0.5 truncate">
+                            <Building2 className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              {project.client_company ? `${project.client_company} (${project.client_name})` : project.client_name}
+                            </span>
+                          </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                          project.status === 'Completed'
+                            ? 'bg-[#EAF8F1] text-[#20A36B] border border-[#20A36B]/30'
+                            : project.status === 'In Progress'
+                            ? 'bg-[#E8F8FA] text-[#39AFC0] border border-[#91DCE5]'
+                            : project.status === 'On Hold'
+                            ? 'bg-amber-50 text-amber-700 border border-amber-300'
+                            : project.status === 'Cancelled'
+                            ? 'bg-[#FDF2F2] text-[#F5365C] border border-[#F5365C]/30'
+                            : 'bg-[#F4F8FC] text-[#71869B] border border-[#DFEAF2]'
+                        }`}>
+                          {project.status}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div className="flex items-center gap-1 text-[11px] text-[#71869B] dark:text-[#94A3B8]">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>{formatDate(project.deadline || project.start_date)}</span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingProject(project);
+                              setIsProjectModalOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg text-[#4689C8] bg-[#F4F8FC] dark:bg-[#0F172A] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            title="Edit Project"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDetailProject(project)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Projects Table (Desktop >= lg) */}
+              <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-lg shadow-xs bg-white">
                 <table className="table table-hover table-striped table-bordered w-full min-w-[880px] text-xs text-left">
                   <thead className="thead-light bg-[#EAF3FB] text-[#19324D] text-[11px] font-bold uppercase tracking-wider border-b border-[#DFEAF2]">
                     <tr>
@@ -625,6 +709,75 @@ export default function ProjectsPage() {
         title="Delete Project Contract"
         message={`Are you sure you want to delete project "${projectToDelete?.title}"? All linked milestone and payment records will be permanently deleted.`}
       />
+
+      {/* Bottom-Sheet Project Details Modal (Mobile & Tablet) */}
+      <BottomSheetModal
+        isOpen={!!detailProject}
+        onClose={() => setDetailProject(null)}
+        title={detailProject?.title || 'Project Contract'}
+        subtitle={detailProject?.client_company ? `${detailProject.client_company} (${detailProject.client_name})` : detailProject?.client_name}
+        badge={detailProject?.status && (
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-white/20 text-white">
+            {detailProject.status}
+          </span>
+        )}
+        icon={FolderKanban}
+        footer={detailProject && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailProject;
+                setDetailProject(null);
+                setEditingProject(target);
+                setIsProjectModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+            >
+              <Edit className="w-3.5 h-3.5 text-[#4689C8]" />
+              <span>Edit</span>
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailProject;
+                  setDetailProject(null);
+                  setProjectToDelete(target);
+                  setIsDeleteModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#F5365C] bg-[#FDF2F2] border border-[#F5365C]/30 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+            <Link
+              href={`/projects/view?id=${detailProject.id}`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] shadow-xs"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Full Project Report</span>
+            </Link>
+          </>
+        )}
+      >
+        {detailProject && (
+          <>
+            <SheetSection title="Client & Identifiers">
+              <SheetField label="Client" value={detailProject.client_company ? `${detailProject.client_company} (${detailProject.client_name})` : detailProject.client_name} />
+              <SheetField label="Client Code" value={detailProject.client_number ? `Client ${detailProject.client_number}` : 'Linked'} />
+              {detailProject.lead_number && <SheetField label="Origin Lead" value={`Lead ${detailProject.lead_number}`} />}
+              <SheetField label="Lifecycle Status" value={detailProject.status} />
+            </SheetSection>
+            <SheetSection title="Timeline & Scope">
+              <SheetField label="Start Date" value={formatDate(detailProject.start_date)} />
+              <SheetField label="Target Deadline" value={formatDate(detailProject.deadline)} />
+              <SheetField label="Deliverables & Key Scope" value={detailProject.description || 'Milestones and technical deliverables outlined in project scope.'} fullWidth />
+            </SheetSection>
+          </>
+        )}
+      </BottomSheetModal>
     </AppLayout>
   );
 }

@@ -26,7 +26,7 @@ import {
   Mail,
   Phone
 } from 'lucide-react';
-import { TaxInvoiceModal } from '@/components/modals';
+import { TaxInvoiceModal, BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -49,6 +49,7 @@ export default function InvoicesPage() {
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [isTaxInvoiceOpen, setIsTaxInvoiceOpen] = useState(false);
   const [convertingId, setConvertingId] = useState(null);
+  const [detailInvoice, setDetailInvoice] = useState(null);
 
   // Fetch all invoices (quotations with invoice numbers or eligible)
   const fetchData = async (isManual = false) => {
@@ -327,9 +328,9 @@ export default function InvoicesPage() {
                 </div>
 
                 {/* Search Box */}
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#71869B] font-semibold">Search:</span>
-                  <div className="relative">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <span className="text-xs text-[#71869B] font-semibold shrink-0">Search:</span>
+                  <div className="relative flex-1 sm:flex-initial">
                     <input
                       type="text"
                       value={searchQuery}
@@ -338,7 +339,7 @@ export default function InvoicesPage() {
                         setCurrentPage(1);
                       }}
                       placeholder="Search invoice #, client, scope..."
-                      className="w-56 sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#0077B6] transition"
+                      className="w-full sm:w-64 px-3 pr-7 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded text-[#19324D] placeholder-[#71869B] focus:outline-none focus:border-[#0077B6] transition"
                     />
                     {searchQuery && (
                       <button
@@ -355,8 +356,104 @@ export default function InvoicesPage() {
                 </div>
               </div>
 
-              {/* Invoices Table */}
-              <div className="w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
+              {/* MOBILE / TABLET CARD VIEW (< lg) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 lg:hidden">
+                {loading && invoices.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B]">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#0077B6] mx-auto mb-2" />
+                    <span className="text-xs font-semibold">Loading tax invoices...</span>
+                  </div>
+                ) : paginatedList.length === 0 ? (
+                  <div className="col-span-full py-12 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl">
+                    <Receipt className="w-8 h-8 mx-auto text-[#71869B] mb-2" />
+                    <p className="text-xs font-semibold text-[#19324D]">No invoices found</p>
+                  </div>
+                ) : (
+                  paginatedList.map((item) => {
+                    const invNumber = item.invoice_number;
+                    const paidAmount = invNumber ? (paymentsByInvoice[invNumber] || 0) : 0;
+                    const totalAmount = Number(item.total_amount || 0);
+                    const isFullyPaid = invNumber && paidAmount >= totalAmount && totalAmount > 0;
+                    const isPartiallyPaid = invNumber && paidAmount > 0 && paidAmount < totalAmount;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-mono font-bold text-xs text-[#0077B6] dark:text-[#5FC8D6]">
+                              {invNumber || item.quotation_number}
+                            </div>
+                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate mt-0.5">
+                              {item.client_name}
+                            </div>
+                            <div className="text-xs text-[#71869B] dark:text-[#94A3B8] truncate">
+                              {item.title}
+                            </div>
+                          </div>
+
+                          {invNumber ? (
+                            isFullyPaid ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF8F1] text-[#20A36B] border border-[#20A36B]/30 uppercase shrink-0">Paid</span>
+                            ) : isPartiallyPaid ? (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 uppercase shrink-0">Partial</span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 uppercase shrink-0">Pending</span>
+                            )
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300 uppercase shrink-0">Estimate</span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                          <div>
+                            <div className="font-mono font-extrabold text-sm text-[#19324D] dark:text-[#F8FAFC]">
+                              {formatCurrency(item.total_amount)}
+                            </div>
+                            <div className="text-[10px] text-[#71869B]">{formatDate(item.quotation_date)}</div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {invNumber ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPreview(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-[#0077B6] rounded-lg cursor-pointer"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>PDF</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleGenerateInvoice(item.id)}
+                                disabled={convertingId === item.id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-white bg-[#20A36B] rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                <Receipt className="w-3.5 h-3.5" />
+                                <span>Issue</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setDetailInvoice(item)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Invoices Table (Desktop >= lg) */}
+              <div className="hidden lg:block w-full overflow-x-auto border border-[#DFEAF2] rounded-md shadow-xs bg-white">
                 <table className="table table-hover table-striped table-bordered w-full min-w-[980px] text-xs text-left">
                   <thead className="thead-light bg-[#EAF3FB] text-[#19324D] text-[11px] font-bold uppercase tracking-wider border-b border-[#DFEAF2]">
                     <tr>
@@ -632,6 +729,84 @@ export default function InvoicesPage() {
         }}
         quotation={previewInvoice}
       />
+
+      {/* Bottom-Sheet Invoice Detail Modal (Mobile & Tablet) */}
+      <BottomSheetModal
+        isOpen={!!detailInvoice}
+        onClose={() => setDetailInvoice(null)}
+        title={detailInvoice?.invoice_number || detailInvoice?.quotation_number || 'Invoice Details'}
+        subtitle={detailInvoice?.title}
+        icon={Receipt}
+        footer={detailInvoice && (
+          <>
+            {detailInvoice.invoice_number ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailInvoice;
+                  setDetailInvoice(null);
+                  handleOpenPreview(target);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#0077B6] cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Tax Invoice PDF</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = detailInvoice.id;
+                  setDetailInvoice(null);
+                  handleGenerateInvoice(id);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-[#20A36B] cursor-pointer"
+              >
+                <Receipt className="w-3.5 h-3.5" />
+                <span>Generate Invoice</span>
+              </button>
+            )}
+            <Link
+              href="/payments"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#20A36B] bg-[#EAF8F1] border border-[#20A36B]/30"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Record Payment</span>
+            </Link>
+            <Link
+              href={`/quotations/view?id=${detailInvoice.id}&tab=invoice`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#4689C8]/30"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Detailed Page</span>
+            </Link>
+          </>
+        )}
+      >
+        {detailInvoice && (() => {
+          const invNo = detailInvoice.invoice_number;
+          const paid = invNo ? (paymentsByInvoice[invNo] || 0) : 0;
+          return (
+            <>
+              <SheetSection title="Client & Billing Info">
+                <SheetField label="Client Name" value={detailInvoice.client_name} />
+                <SheetField label="Company" value={detailInvoice.client_company || '—'} />
+                <SheetField label="Phone" value={detailInvoice.client_phone || '—'} />
+                <SheetField label="Email" value={detailInvoice.client_email || '—'} />
+              </SheetSection>
+              <SheetSection title="Invoice Summary">
+                <SheetField label="Invoice Number" value={invNo || 'Not Generated (Estimate)'} />
+                <SheetField label="Estimate Ref" value={detailInvoice.quotation_number} />
+                <SheetField label="Issue Date" value={formatDate(detailInvoice.quotation_date)} />
+                <SheetField label="Line Items" value={`${detailInvoice.items_count || 1} item(s)`} />
+                <SheetField label="Total Amount" value={<span className="font-mono font-extrabold text-[#19324D] dark:text-[#F8FAFC]">{formatCurrency(detailInvoice.total_amount)}</span>} />
+                <SheetField label="Tax / GST" value={<span className="font-mono">{formatCurrency(detailInvoice.tax_amount)}</span>} />
+                {invNo && <SheetField label="Amount Paid" value={<span className="font-mono text-[#20A36B]">{formatCurrency(paid)}</span>} />}
+              </SheetSection>
+            </>
+          );
+        })()}
+      </BottomSheetModal>
     </AppLayout>
   );
 }
