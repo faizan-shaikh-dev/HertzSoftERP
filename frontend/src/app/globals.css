@@ -58,11 +58,16 @@ body {
   background-color: var(--background);
   color: var(--text-primary);
   font-family: 'Lato', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   margin: 0;
   padding: 0;
 }
 
-/* Shared ERP controls: compact, calm, and consistent across page-local forms. */
+/* Shared ERP controls: uniform font, radius, subtle depth, and crisp focus rings. */
 button,
 input,
 select,
@@ -74,14 +79,60 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type=
 select,
 textarea {
   max-width: 100%;
-  border-radius: 6px;
+  border-radius: 0.5rem;
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid rgba(70, 137, 200, 0.22);
+  outline: 2px solid rgba(0, 119, 182, 0.2);
   outline-offset: 1px;
+}
+
+/* Unified ERP Surface, Card & Modal Elevation Shadows */
+.mainCard,
+.erp-card {
+  box-shadow: 0 6px 24px -6px rgba(25, 50, 77, 0.08), 0 2px 6px -1px rgba(70, 137, 200, 0.06);
+}
+
+.erp-stat-card {
+  box-shadow: 0 4px 14px -3px rgba(25, 50, 77, 0.07), 0 1px 3px rgba(70, 137, 200, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.erp-stat-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -4px rgba(25, 50, 77, 0.11), 0 3px 8px -2px rgba(0, 119, 182, 0.08);
+}
+
+.erp-modal-panel {
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.30), 0 10px 26px -6px rgba(0, 119, 182, 0.15), 0 0 0 1px rgba(223, 234, 242, 0.85);
+}
+
+.erp-modal-header {
+  background: linear-gradient(180deg, #F8FAFD 0%, #FFFFFF 100%);
+  box-shadow: 0 1px 3px rgba(25, 50, 77, 0.04);
+}
+
+.erp-modal-footer {
+  background-color: #F8FAFD;
+  box-shadow: 0 -2px 8px rgba(25, 50, 77, 0.03);
+}
+
+.erp-modal-section {
+  background-color: #F8FAFD;
+  border: 1px solid #DFEAF2;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 4px rgba(25, 50, 77, 0.04);
+}
+
+@media print {
+  .mainCard,
+  .erp-card,
+  .erp-stat-card,
+  .erp-modal-panel {
+    box-shadow: none !important;
+  }
 }
 
 /* Keep dense lists readable without increasing their overall footprint. */

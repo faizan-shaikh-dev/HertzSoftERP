@@ -50,13 +50,13 @@ export default function BottomSheetModal({
 
   const sheetContent = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-4 bg-slate-900/60 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="relative w-full max-w-2xl bg-white rounded-t-2xl lg:rounded-2xl shadow-2xl border border-[#DFEAF2] flex flex-col max-h-[88dvh] overflow-hidden animate-slide-up"
+        className="relative w-full max-w-2xl bg-white rounded-t-2xl lg:rounded-2xl erp-modal-panel border border-[#DFEAF2] flex flex-col max-h-[88dvh] overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Mobile Drag Pill + Gradient Header */}
@@ -120,7 +120,7 @@ export default function BottomSheetModal({
  */
 export function SheetSection({ title, children }) {
   return (
-    <div className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-3.5 space-y-2.5">
+    <div className="erp-modal-section p-3.5 space-y-2.5">
       {title && (
         <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#71869B] border-b border-[#DFEAF2] pb-1.5 m-0">
           {title}

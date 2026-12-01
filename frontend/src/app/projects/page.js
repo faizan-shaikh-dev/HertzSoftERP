@@ -218,17 +218,17 @@ export default function ProjectsPage() {
             {/* KPI Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
               {/* 1. Active In Progress */}
-              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                       Active Projects
                     </span>
-                    <div className="text-2xl sm:text-3xl font-extrabold text-[#0077B6] tracking-tight mt-1">
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#0077B6] tracking-tight tabular-nums mt-1">
                       {activeCount}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-lg bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shadow-xs shrink-0">
                     <Clock className="w-5 h-5 text-[#0077B6]" />
                   </div>
                 </div>
@@ -239,17 +239,17 @@ export default function ProjectsPage() {
               </div>
 
               {/* 2. Completed Contracts */}
-              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                       Completed Deals
                     </span>
-                    <div className="text-2xl sm:text-3xl font-extrabold text-[#20A36B] tracking-tight mt-1">
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#20A36B] tracking-tight tabular-nums mt-1">
                       {completedCount}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-lg bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shadow-xs shrink-0">
                     <CheckCircle2 className="w-5 h-5 text-[#20A36B]" />
                   </div>
                 </div>
@@ -260,17 +260,17 @@ export default function ProjectsPage() {
               </div>
 
               {/* 3. Testing & Review */}
-              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                       Testing &amp; Review
                     </span>
-                    <div className="text-2xl sm:text-3xl font-extrabold text-[#19324D] tracking-tight mt-1">
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#19324D] tracking-tight tabular-nums mt-1">
                       {testingCount}
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-lg bg-[#F4F8FC] border border-[#DFEAF2] text-[#19324D] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F4F8FC] border border-[#DFEAF2] text-[#19324D] flex items-center justify-center shadow-xs shrink-0">
                     <Search className="w-5 h-5 text-[#19324D]" />
                   </div>
                 </div>
@@ -281,17 +281,17 @@ export default function ProjectsPage() {
               </div>
 
               {/* 4. Delivery Success Rate */}
-              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                       Delivery Success Rate
                     </span>
-                    <div className="text-2xl sm:text-3xl font-extrabold text-[#20A36B] tracking-tight mt-1">
+                    <div className="text-2xl sm:text-3xl font-extrabold text-[#20A36B] tracking-tight tabular-nums mt-1">
                       {deliveryRate}%
                     </div>
                   </div>
-                  <div className="w-10 h-10 rounded-lg bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shadow-xs shrink-0">
                     <CheckCircle2 className="w-5 h-5 text-[#20A36B]" />
                   </div>
                 </div>
@@ -405,7 +405,7 @@ export default function ProjectsPage() {
                   paginatedProjects.map((project) => (
                     <div
                       key={project.id}
-                      className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                      className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-sm flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

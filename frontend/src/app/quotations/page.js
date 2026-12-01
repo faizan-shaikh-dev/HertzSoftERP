@@ -371,7 +371,7 @@ export default function QuotationsPage() {
                   paginatedQuotations.map((q) => (
                     <div
                       key={q.id}
-                      className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                      className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-sm flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -498,7 +498,7 @@ export default function QuotationsPage() {
                                   v{q.version}
                                 </span>
                                 {q.status === 'Superseded' && (
-                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                                     Superseded
                                   </span>
                                 )}

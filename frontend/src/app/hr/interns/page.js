@@ -263,7 +263,7 @@ export default function TraineesAndInternsPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 erp-card">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Search */}
             <div className="relative">
@@ -331,7 +331,7 @@ export default function TraineesAndInternsPage() {
         </div>
 
         {/* Directory Table */}
-        <div className="bg-white border border-[#DFEAF2] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl overflow-hidden erp-card">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20 text-[#71869B]">
               <Loader2 className="w-8 h-8 animate-spin text-purple-600 mb-3" />
@@ -384,7 +384,7 @@ export default function TraineesAndInternsPage() {
                   return (
                     <div
                       key={intern.id}
-                      className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-4 shadow-sm flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">

@@ -483,17 +483,17 @@ export default function PaymentsPage() {
                 {/* Financial Metrics Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                   {/* 1. Total Collections */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Total Collections
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#20A36B] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#20A36B] tracking-tight tabular-nums mt-1">
                           {formatCurrency(financialSummary.total_collected)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#EAF8F1] border border-[#20A36B]/20 text-[#20A36B] flex items-center justify-center shadow-xs shrink-0">
                         <Wallet className="w-5 h-5 text-[#20A36B]" />
                       </div>
                     </div>
@@ -504,17 +504,17 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 2. Total Contract Value */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Total Project Value
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#19324D] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#19324D] tracking-tight tabular-nums mt-1">
                           {formatCurrency(financialSummary.total_project_value)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#EAF3FB] border border-[#4689C8]/20 text-[#0077B6] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#EAF3FB] border border-[#4689C8]/20 text-[#0077B6] flex items-center justify-center shadow-xs shrink-0">
                         <TrendingUp className="w-5 h-5 text-[#0077B6]" />
                       </div>
                     </div>
@@ -525,17 +525,17 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 3. Pending Due Balance */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Pending Receivables
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#F5365C] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#F5365C] tracking-tight tabular-nums mt-1">
                           {formatCurrency(financialSummary.total_pending_due)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/20 text-[#F5365C] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#FDF2F2] border border-[#F5365C]/20 text-[#F5365C] flex items-center justify-center shadow-xs shrink-0">
                         <IndianRupee className="w-5 h-5 text-[#F5365C]" />
                       </div>
                     </div>
@@ -546,17 +546,17 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 4. Collection Rate */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Collection Rate
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#0077B6] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#0077B6] tracking-tight tabular-nums mt-1">
                           {collectionRate}%
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shadow-xs shrink-0">
                         <FileCheck className="w-5 h-5 text-[#0077B6]" />
                       </div>
                     </div>
@@ -682,7 +682,7 @@ export default function PaymentsPage() {
                       return (
                         <div
                           key={p.id}
-                          className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                          className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-sm flex flex-col justify-between gap-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -989,17 +989,17 @@ export default function PaymentsPage() {
                 {/* Operational Expense Metric Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                   {/* 1. Total Operating Expenses */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Total Operating Expenses
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#F5365C] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#F5365C] tracking-tight tabular-nums mt-1">
                           {formatCurrency(totalExpenseAmount)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/20 text-[#F5365C] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#FDF2F2] border border-[#F5365C]/20 text-[#F5365C] flex items-center justify-center shadow-xs shrink-0">
                         <Wallet className="w-5 h-5 text-[#F5365C]" />
                       </div>
                     </div>
@@ -1010,17 +1010,17 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 2. Cloud & Infra Spend */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Cloud &amp; Servers
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#0077B6] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#0077B6] tracking-tight tabular-nums mt-1">
                           {formatCurrency(hostingExpenseAmount)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#EAF3FB] border border-[#0077B6]/20 text-[#0077B6] flex items-center justify-center shadow-xs shrink-0">
                         <Server className="w-5 h-5 text-[#0077B6]" />
                       </div>
                     </div>
@@ -1031,17 +1031,17 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 3. Software & SaaS */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Software &amp; SaaS Tools
                         </span>
-                        <div className="text-xl sm:text-2xl font-extrabold text-[#19324D] tracking-tight mt-1 font-mono">
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#19324D] tracking-tight tabular-nums mt-1">
                           {formatCurrency(softwareExpenseAmount)}
                         </div>
                       </div>
-                      <div className="w-10 h-10 rounded-lg bg-[#F4F8FC] border border-[#DFEAF2] text-[#19324D] flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[#F4F8FC] border border-[#DFEAF2] text-[#19324D] flex items-center justify-center shadow-xs shrink-0">
                         <Layers className="w-5 h-5 text-[#19324D]" />
                       </div>
                     </div>
@@ -1052,19 +1052,19 @@ export default function PaymentsPage() {
                   </div>
 
                   {/* 4. Net Cashflow Margin */}
-                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 shadow-xs flex flex-col justify-between">
+                  <div className="bg-white border border-[#DFEAF2] rounded-xl p-5 erp-stat-card flex flex-col justify-between">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-xs font-semibold uppercase tracking-wider text-[#71869B]">
                           Net Operating Cashflow
                         </span>
-                        <div className={`text-xl sm:text-2xl font-extrabold tracking-tight mt-1 font-mono ${
+                        <div className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-1 ${
                           netCashflow >= 0 ? 'text-[#20A36B]' : 'text-[#F5365C]'
                         }`}>
                           {formatCurrency(netCashflow)}
                         </div>
                       </div>
-                      <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${
+                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shadow-xs shrink-0 ${
                         netCashflow >= 0 
                           ? 'bg-[#EAF8F1] border-[#20A36B]/20 text-[#20A36B]' 
                           : 'bg-[#FDF2F2] border-[#F5365C]/20 text-[#F5365C]'
@@ -1176,7 +1176,7 @@ export default function PaymentsPage() {
                     paginatedExpenses.map((ex) => (
                       <div
                         key={ex.id}
-                        className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                        className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-sm flex flex-col justify-between gap-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import certificateService from '@/services/certificateService';
 import { 
-  XCircle, 
+  X, 
   Printer, 
   Copy, 
   ExternalLink, 
@@ -74,18 +74,18 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-900/75 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-150">
       <div 
         className="fixed inset-0 -z-10" 
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-5xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto h-[94vh] flex flex-col">
+      <div className="relative w-full max-w-5xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {/* Top Control Bar */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] border-b-2 border-[#00AEEF]/40 text-white flex items-center justify-between shrink-0 shadow-md">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] border-b border-white/20 text-white flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-white/15 text-white border border-white/25 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 text-white border border-white/25 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
@@ -93,7 +93,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
                 <h3 className="text-base font-bold text-white truncate">
                   {certificate.document_type} — {certificate.candidate_name}
                 </h3>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 text-emerald-100 border border-emerald-400/40">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/30 text-emerald-100 border border-emerald-400/40">
                   Verified Authentic
                 </span>
               </div>
@@ -103,10 +103,10 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleCopySerial}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 rounded-md border border-white/25 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 rounded-lg border border-white/25 transition cursor-pointer"
               title="Copy verification serial code"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
@@ -116,7 +116,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
             <button
               onClick={handlePrint}
               disabled={docLoading && !htmlDoc}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-slate-50 rounded-md shadow-xs transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-[#F4F8FC] rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-60"
             >
               <Printer className="w-3.5 h-3.5 text-[#0072BC]" />
               <span>Print / Download PDF</span>
@@ -124,10 +124,10 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
 
             <button
               onClick={onClose}
-              className="text-white/80 hover:text-white transition cursor-pointer p-0.5 rounded-full"
+              className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer shrink-0"
               aria-label="Close dialog"
             >
-              <XCircle className="w-6 h-6 stroke-[1.5]" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

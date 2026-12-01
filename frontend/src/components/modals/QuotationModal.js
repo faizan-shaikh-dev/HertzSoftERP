@@ -537,28 +537,28 @@ export default function QuotationModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-5xl bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[94vh] flex flex-col"
+        className="relative w-full max-w-5xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white shrink-0">
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#0077B6] text-white flex items-center justify-center shadow-xs flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#0077B6]/25 flex-shrink-0">
               <FileSpreadsheet className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {mode === 'revise'
                   ? `Revise Estimate #${quotation?.quotation_number} (Create v${Number(quotation?.version || 1) + 1})`
                   : mode === 'edit'
                   ? `Edit Estimate #${quotation?.quotation_number} (v${quotation?.version || 1})`
                   : 'New Commercial Estimate (HE26001)'}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#71869B] mt-0.5">
                 {mode === 'revise'
                   ? 'Revisions allow updating rates and scope while archiving prior proposals in the audit ledger.'
                   : 'Customize deliverables, line items, third-party costs, discounts, and payment terms.'}
@@ -569,7 +569,7 @@ export default function QuotationModal({
           <button
             onClick={onClose}
             type="button"
-            className="text-slate-400 hover:text-slate-700 transition cursor-pointer p-1.5 rounded-full hover:bg-slate-100"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -1254,14 +1254,14 @@ export default function QuotationModal({
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs rounded-md transition cursor-pointer"
+                className="px-4 py-2.5 bg-white hover:bg-[#F4F8FC] border border-[#DFEAF2] text-[#71869B] hover:text-[#19324D] font-semibold text-xs sm:text-sm rounded-lg shadow-xs transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2.5 bg-[#0077B6] hover:bg-[#005f92] text-white font-bold text-xs sm:text-sm rounded-md shadow-xs transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                className="px-6 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
                   <>

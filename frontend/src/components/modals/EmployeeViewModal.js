@@ -28,11 +28,11 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-4 bg-slate-900/60 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-t-2xl lg:rounded-xl shadow-2xl border border-[#DFEAF2] w-full max-w-2xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up"
+        className="bg-white rounded-t-2xl lg:rounded-2xl erp-modal-panel border border-[#DFEAF2] w-full max-w-2xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         

@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import paymentService from '@/services/paymentService';
 import projectService from '@/services/projectService';
 import { 
-  XCircle, 
+  X, 
   IndianRupee, 
   Loader2, 
   Building2,
@@ -191,21 +191,21 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-xl sm:max-w-2xl bg-white rounded-xl shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-xl sm:max-w-2xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-[#0077B6] text-white">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#005f92] bg-gradient-to-r from-[#0077B6] to-[#005f92] text-white shadow-sm shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white/20 text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
               <Receipt className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white m-0">
+              <h3 className="text-base sm:text-lg font-bold text-white m-0 tracking-tight">
                 {isEdit ? 'Edit Payment Installment' : 'Record Payment & Issue Receipt'}
               </h3>
               <p className="text-xs text-blue-100 mt-0.5">
@@ -217,10 +217,10 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
           <button
             onClick={onClose}
             type="button"
-            className="text-white hover:bg-white/20 transition cursor-pointer p-1 rounded-full shrink-0"
+            className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer shrink-0"
             aria-label="Close"
           >
-            <XCircle className="w-6 h-6" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -410,19 +410,19 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-3 border-t border-slate-200">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-[#DFEAF2]">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs rounded transition cursor-pointer text-center"
+              className="px-4 py-2.5 bg-white hover:bg-[#F4F8FC] border border-[#DFEAF2] text-[#71869B] hover:text-[#19324D] font-semibold text-xs sm:text-sm rounded-lg shadow-xs transition cursor-pointer text-center"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || (!activeProject && !selectedProjectId)}
-              className="px-6 py-2.5 bg-[#0077B6] hover:bg-[#005f92] text-white font-bold text-xs sm:text-sm rounded shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

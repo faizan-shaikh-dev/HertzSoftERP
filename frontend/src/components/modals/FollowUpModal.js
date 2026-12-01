@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  XCircle, 
+  X, 
+  CalendarClock,
   Phone, 
   Mail, 
   Calendar, 
@@ -204,30 +205,35 @@ export default function FollowUpModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-2xl bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header - OJT Style */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#DFEAF2] bg-white">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#19324D] tracking-tight">
-              Follow-up & Interaction
-            </h3>
-            <p className="text-xs text-[#71869B] mt-0.5">
-              {lead.lead_number ? `#${lead.lead_number} • ` : ''}{lead.name} {lead.company_name ? `(${lead.company_name})` : ''}
-            </p>
+        {/* Header */}
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#0077B6]/25 shrink-0">
+              <CalendarClock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+                Follow-up &amp; Interaction
+              </h3>
+              <p className="text-xs text-[#71869B] mt-0.5">
+                {lead.lead_number ? `#${lead.lead_number} • ` : ''}{lead.name} {lead.company_name ? `(${lead.company_name})` : ''}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-7 h-7 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -431,7 +437,7 @@ export default function FollowUpModal({
               </div>
 
               {/* 6. Optional: Update Pipeline Status */}
-              <div className="flex items-center justify-between p-3.5 bg-[#F4F8FC] rounded-md border border-[#DFEAF2] text-xs">
+              <div className="flex items-center justify-between p-3.5 erp-modal-section text-xs">
                 <div>
                   <span className="font-semibold text-[#19324D]">Update Lead Pipeline Status:</span>
                   <p className="text-[11px] text-[#71869B]">Advance or synchronize pipeline status with this interaction.</p>
@@ -439,7 +445,7 @@ export default function FollowUpModal({
                 <select
                   value={updateLeadStatus}
                   onChange={(e) => setUpdateLeadStatus(e.target.value)}
-                  className="px-3 py-1.5 text-xs font-bold rounded border bg-white border-[#DFEAF2] text-[#19324D] outline-none cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-bold rounded-lg border bg-white border-[#DFEAF2] text-[#19324D] outline-none cursor-pointer"
                 >
                   {['New', 'Contacted', 'Qualified', 'Quotation Sent', 'Negotiation', 'Won', 'Lost', 'On Hold'].map((st) => (
                     <option key={st} value={st}>{st}</option>
@@ -448,11 +454,11 @@ export default function FollowUpModal({
               </div>
 
               {/* Form Action Button - Full-Width OJT Royal Blue */}
-              <div className="pt-2">
+              <div className="pt-3 border-t border-[#DFEAF2]">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-3 bg-[#4689C8] hover:bg-[#3475B2] text-white font-bold text-sm rounded shadow-md shadow-[#4689C8]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitting ? (
                     <>

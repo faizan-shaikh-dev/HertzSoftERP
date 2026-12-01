@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import certificateService from '@/services/certificateService';
 import employeeService from '@/services/employeeService';
 import { 
-  XCircle, 
+  X, 
   Award,
   IndianRupee, 
   Loader2, 
@@ -334,21 +334,21 @@ export default function CertificateModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/65 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#DFEAF2] bg-white">
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg ${isInternModalOnly ? 'bg-gradient-to-tr from-purple-600 to-indigo-600' : 'bg-gradient-to-tr from-[#0072BC] to-[#00AEEF]'} flex items-center justify-center text-white shadow-sm`}>
+            <div className={`w-10 h-10 rounded-xl ${isInternModalOnly ? 'bg-gradient-to-tr from-purple-600 to-indigo-600 shadow-purple-500/25' : 'bg-gradient-to-tr from-[#0072BC] to-[#00AEEF] shadow-[#0072BC]/25'} flex items-center justify-center text-white shadow-sm shrink-0`}>
               <Award className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-[#19324D] tracking-tight">
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {isInternModalOnly ? 'Issue Intern Document' : isStaffModalOnly ? 'Issue Staff Official Document' : 'Issue Official Document'}
               </h3>
               <p className="text-xs text-[#71869B] mt-0.5">
@@ -362,10 +362,10 @@ export default function CertificateModal({
           <button
             onClick={onClose}
             type="button"
-            className="text-[#adb5bd] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-6 h-6 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -883,14 +883,14 @@ export default function CertificateModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded border border-[#DFEAF2] bg-white text-[#71869B] hover:bg-[#EAF3FB] font-semibold text-xs tracking-wide transition cursor-pointer"
+              className="px-4 py-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-semibold text-xs sm:text-sm shadow-xs tracking-wide transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 rounded bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] hover:from-[#005fa3] hover:to-[#0072BC] text-white font-bold text-xs tracking-wide shadow-md shadow-[#0072BC]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] hover:from-[#005fa3] hover:to-[#0072BC] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md shadow-[#0072BC]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? (
                 <>

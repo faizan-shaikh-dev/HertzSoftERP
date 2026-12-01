@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
 import { 
-  XCircle, 
+  X, 
+  User,
   Lock, 
   KeyRound, 
   ShieldCheck, 
@@ -105,31 +106,36 @@ export default function EditProfileModal({ isOpen, onClose }) {
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header - OJT Style */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#DFEAF2] bg-white">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#19324D] tracking-tight">
-              Edit Profile
-            </h3>
-            <p className="text-xs text-[#71869B] mt-0.5">
-              Update your display name, contact email, and credentials
-            </p>
+        {/* Header */}
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#0077B6]/25 shrink-0">
+              <User className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+                Edit Profile
+              </h3>
+              <p className="text-xs text-[#71869B] mt-0.5">
+                Update your display name, contact email, and credentials
+              </p>
+            </div>
           </div>
 
           <button
             onClick={onClose}
             type="button"
-            className="text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close modal"
           >
-            <XCircle className="w-7 h-7 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -137,7 +143,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
         <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white">
           {/* Success Banner */}
           {success && (
-            <div className="p-3.5 rounded-md bg-[#eafaf1] border border-[#20A36B]/30 flex items-center gap-2.5 text-[#20A36B] text-xs font-semibold">
+            <div className="p-3.5 rounded-lg bg-[#eafaf1] border border-[#20A36B]/30 flex items-center gap-2.5 text-[#20A36B] text-xs font-semibold">
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
               <span>{success}</span>
             </div>
@@ -145,7 +151,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
 
           {/* Error Banner */}
           {error && (
-            <div className="p-3.5 rounded-md bg-[#FDF2F2] border border-[#F5365C]/30 flex items-center gap-2.5 text-[#F5365C] text-xs font-semibold">
+            <div className="p-3.5 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/30 flex items-center gap-2.5 text-[#F5365C] text-xs font-semibold">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -162,7 +168,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Your full name"
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
             />
           </div>
 
@@ -177,7 +183,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@hertzsoft.com"
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
             />
           </div>
 
@@ -186,8 +192,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
             <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
               System Role
             </label>
-            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#F4F8FC] rounded-md border border-[#DFEAF2] text-[#71869B] text-xs font-semibold">
-              <ShieldCheck className="w-4 h-4 text-[#4689C8]" />
+            <div className="flex items-center gap-2 px-3.5 py-2.5 erp-modal-section text-[#71869B] text-xs font-semibold">
+              <ShieldCheck className="w-4 h-4 text-[#0077B6]" />
               <span className="text-[#19324D]">{user?.role || 'Administrator'}</span>
               <span className="text-[10px] text-[#71869B] font-normal ml-auto">(Assigned by System)</span>
             </div>
@@ -199,16 +205,16 @@ export default function EditProfileModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={() => setShowPasswordSection(true)}
-                className="text-xs font-bold text-[#4689C8] hover:underline flex items-center gap-1.5 cursor-pointer"
+                className="text-xs font-bold text-[#0077B6] hover:underline flex items-center gap-1.5 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Want to change your password?</span>
               </button>
             ) : (
-              <div className="p-4 rounded-md bg-[#F4F8FC] border border-[#DFEAF2] space-y-3">
+              <div className="p-4 erp-modal-section space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[#19324D] flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#4689C8]" />
+                    <Lock className="w-3.5 h-3.5 text-[#0077B6]" />
                     Change Password
                   </span>
                   <button
@@ -233,7 +239,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none"
+                    className="w-full px-3.5 py-2 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
                   />
                 </div>
 
@@ -246,7 +252,7 @@ export default function EditProfileModal({ isOpen, onClose }) {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter at least 6 characters"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#4689C8] outline-none"
+                    className="w-full px-3.5 py-2 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
                   />
                 </div>
               </div>
@@ -254,11 +260,11 @@ export default function EditProfileModal({ isOpen, onClose }) {
           </div>
 
           {/* Full-Width Action Button */}
-          <div className="pt-2">
+          <div className="pt-3 border-t border-[#DFEAF2]">
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-[#4689C8] hover:bg-[#3475B2] text-white font-bold text-sm rounded shadow-md shadow-[#4689C8]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

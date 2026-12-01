@@ -265,20 +265,20 @@ export default function EmployeeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-2xl border border-[#DFEAF2] w-full max-w-3xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150">
+      <div className="bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] w-full max-w-3xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-200">
         
         {/* Header */}
-        <div className="bg-[#EAF3FB] border-b border-[#DFEAF2] px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#0077B6] text-white flex items-center justify-center shadow-xs">
+        <div className="erp-modal-header border-b border-[#DFEAF2] px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-10 h-10 rounded-xl ${type === 'Intern' ? 'bg-gradient-to-tr from-[#8965E0] to-indigo-500 shadow-[#8965E0]/25' : 'bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] shadow-[#0077B6]/25'} text-white flex items-center justify-center shadow-sm shrink-0`}>
               {type === 'Intern' ? <GraduationCap className="w-5 h-5" /> : <Briefcase className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#19324D]">
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {editingEmployee ? `Edit ${type === 'Intern' ? 'Intern Profile' : 'Staff Member'}` : `Register New ${type === 'Intern' ? 'Intern' : 'Staff Member'}`}
               </h3>
-              <p className="text-xs text-[#71869B]">
+              <p className="text-xs text-[#71869B] mt-0.5">
                 {type === 'Intern' ? 'Academic internship tenure, college background, and mentor details' : 'Core full-time employment, CTC, probation, and bank account details'}
               </p>
             </div>
@@ -287,7 +287,8 @@ export default function EmployeeModal({
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-white/80 transition"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -851,12 +852,12 @@ export default function EmployeeModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-4 border-t border-[#DFEAF2] flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-[#DFEAF2] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 border border-[#DFEAF2] rounded-lg text-xs font-semibold text-[#19324D] hover:bg-[#F4F8FC] transition cursor-pointer"
+              className="px-4 py-2.5 border border-[#DFEAF2] rounded-lg text-xs sm:text-sm font-semibold text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] shadow-xs transition cursor-pointer"
             >
               Cancel
             </button>
@@ -864,7 +865,7 @@ export default function EmployeeModal({
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 bg-[#0077B6] hover:bg-[#005f92] text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white rounded-lg text-xs sm:text-sm font-bold transition shadow-md shadow-[#0077B6]/25 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{editingEmployee ? 'Update Record' : `Save ${type === 'Intern' ? 'Intern' : 'Employee'}`}</span>

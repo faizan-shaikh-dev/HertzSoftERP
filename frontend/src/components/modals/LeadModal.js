@@ -343,7 +343,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
       <div 
         className="fixed inset-0 -z-10" 
         onClick={onClose}
@@ -351,33 +351,34 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       />
 
       <div 
-        className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl border border-[#DFEAF2] overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-3xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-4 sm:my-8 animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col"
         role="dialog"
         aria-modal="true"
         aria-labelledby="lead-modal-title"
       >
         {/* Modal Header (Hertzsoft Branded) */}
-        <div className="px-6 pt-5 pb-4 flex items-center justify-between bg-white flex-shrink-0 border-b border-[#DFEAF2]">
+        <div className="erp-modal-header px-6 py-4 flex items-center justify-between flex-shrink-0 border-b border-[#DFEAF2]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#4689C8] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#4689C8]/25 flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#0077B6]/25 flex-shrink-0">
               <Briefcase className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 id="lead-modal-title" className="text-lg sm:text-xl font-bold text-[#19324D] tracking-tight m-0">
+              <h2 id="lead-modal-title" className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {isEdit ? 'Edit Lead Record' : 'Register New Lead'}
               </h2>
               <p className="text-xs text-[#71869B] mt-0.5">
-                Client inquiry, service & scope, and team assignment.
+                Client inquiry, service &amp; scope, and team assignment.
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="text-[#71869B] hover:text-[#19324D] transition cursor-pointer p-1 rounded-full hover:bg-[#EAF3FB]"
+            type="button"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close modal"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -724,19 +725,19 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="pt-4 border-t border-[#DFEAF2] flex items-center justify-end gap-3 mt-4">
+          <div className="pt-4 border-t border-[#DFEAF2] flex items-center justify-end gap-2.5 mt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-5 py-2.5 bg-white hover:bg-[#EAF3FB] border border-[#DFEAF2] text-[#71869B] font-semibold text-xs sm:text-sm rounded shadow-2xs transition cursor-pointer"
+              className="px-5 py-2.5 bg-white hover:bg-[#F4F8FC] border border-[#DFEAF2] text-[#71869B] hover:text-[#19324D] font-semibold text-xs sm:text-sm rounded-lg shadow-xs transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] hover:from-[#2a5d8d] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded shadow-sm shadow-[#4689C8]/30 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
               <span>{isEdit ? 'Update Lead' : 'Save Lead'}</span>

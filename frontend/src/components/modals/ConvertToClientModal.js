@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  XCircle, 
+  X, 
   UserCheck, 
   Building2, 
   Phone, 
@@ -112,38 +112,43 @@ export default function ConvertToClientModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-xl bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header - OJT Style */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#DFEAF2] bg-white">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#19324D] tracking-tight">
-              Convert Won Lead to Client
-            </h3>
-            <p className="text-xs text-[#71869B] mt-0.5">
-              Create an active Client account while preserving this lead record in your historical pipeline.
-            </p>
+        {/* Header */}
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#20A36B] to-[#5FC8D6] text-white flex items-center justify-center shadow-sm shadow-[#20A36B]/25 shrink-0">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+                Convert Won Lead to Client
+              </h3>
+              <p className="text-xs text-[#71869B] mt-0.5">
+                Create an active Client account while preserving this lead record in your pipeline.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-7 h-7 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Lead Summary Snapshot Card */}
         <div className="px-6 pt-4 pb-0 bg-white">
-          <div className="p-3.5 bg-[#F4F8FC] rounded-md border border-[#DFEAF2] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="p-3.5 erp-modal-section flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-[#20A36B] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[11px]">
+              <span className="font-mono font-bold text-[#20A36B] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px]">
                 Lead {lead.lead_number}
               </span>
               <span className="font-bold text-[#19324D]">{lead.name}</span>
@@ -163,7 +168,7 @@ export default function ConvertToClientModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1 text-xs bg-white">
           {error && (
-            <div className="p-3 rounded-md bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -180,7 +185,7 @@ export default function ConvertToClientModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
 
@@ -193,7 +198,7 @@ export default function ConvertToClientModal({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="Enterprise or Business Name"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
           </div>
@@ -209,7 +214,7 @@ export default function ConvertToClientModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition font-mono"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition font-mono"
               />
             </div>
 
@@ -222,7 +227,7 @@ export default function ConvertToClientModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="billing@company.com"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
           </div>
@@ -238,7 +243,7 @@ export default function ConvertToClientModal({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://company.com"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
 
@@ -251,7 +256,7 @@ export default function ConvertToClientModal({
                 value={billingAddress}
                 onChange={(e) => setBillingAddress(e.target.value)}
                 placeholder="City, State, Country"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
           </div>
@@ -264,7 +269,7 @@ export default function ConvertToClientModal({
             <select
               value={onboardingStatus}
               onChange={(e) => setOnboardingStatus(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition cursor-pointer font-medium"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition cursor-pointer font-medium"
             >
               <option value="Pending">Pending (Awaiting Kickoff / Paperwork)</option>
               <option value="In Progress">In Progress (Active Project Setup)</option>
@@ -283,12 +288,12 @@ export default function ConvertToClientModal({
               onChange={(e) => setInternalNotes(e.target.value)}
               rows={3}
               placeholder="Internal scope notes, agreement terms, billing details..."
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition resize-y"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition resize-y"
             />
           </div>
 
           {/* Preserved Record Guarantee Alert */}
-          <div className="p-3.5 bg-[#F4F8FC] rounded-md border border-[#DFEAF2] text-[#71869B] space-y-1">
+          <div className="p-3.5 erp-modal-section text-[#71869B] space-y-1">
             <div className="flex items-center gap-1.5 font-bold text-[#19324D]">
               <CheckCircle2 className="w-4 h-4 text-[#20A36B]" />
               <span>Preserves Lead Record & Link</span>
@@ -299,11 +304,11 @@ export default function ConvertToClientModal({
           </div>
 
           {/* Full-Width Action Button */}
-          <div className="pt-2">
+          <div className="pt-3 border-t border-[#DFEAF2]">
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-[#4689C8] hover:bg-[#3475B2] text-white font-bold text-sm rounded shadow-md shadow-[#4689C8]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

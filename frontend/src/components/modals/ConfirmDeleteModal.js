@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Trash2, XCircle, Loader2 } from 'lucide-react';
+import { Trash2, X, Loader2 } from 'lucide-react';
 
 export default function ConfirmDeleteModal({
   isOpen,
@@ -23,11 +23,11 @@ export default function ConfirmDeleteModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-md bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto p-6 sm:p-8 text-center"
+        className="relative w-full max-w-md bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto p-6 sm:p-8 text-center animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -35,19 +35,19 @@ export default function ConfirmDeleteModal({
           onClick={onClose}
           disabled={loading}
           type="button"
-          className="absolute top-4 right-4 text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+          className="absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] transition cursor-pointer"
           aria-label="Close dialog"
         >
-          <XCircle className="w-6 h-6 stroke-[1.5]" />
+          <X className="w-5 h-5" />
         </button>
 
         {/* Warning Icon Badge */}
-        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#FDF2F2] text-[#F5365C] flex items-center justify-center shadow-xs">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#FDF2F2] to-rose-100/70 border border-[#F5365C]/20 text-[#F5365C] flex items-center justify-center shadow-sm">
           <Trash2 className="w-7 h-7" />
         </div>
 
         {/* Title & Message */}
-        <h3 className="text-xl font-bold text-[#19324D] tracking-tight">
+        <h3 className="text-lg font-bold text-[#19324D] tracking-tight">
           {title}
         </h3>
         
@@ -62,12 +62,12 @@ export default function ConfirmDeleteModal({
         </p>
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <div className="mt-6 flex flex-col-reverse sm:flex-row items-center justify-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="w-full sm:w-auto px-5 py-2.5 rounded border border-[#DFEAF2] bg-white text-xs font-semibold text-[#71869B] hover:bg-[#F4F8FC] transition cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-[#DFEAF2] bg-white text-xs font-semibold text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] shadow-xs transition cursor-pointer"
           >
             Cancel
           </button>
@@ -76,7 +76,7 @@ export default function ConfirmDeleteModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-[#F5365C] hover:bg-[#d02548] text-xs font-bold text-white shadow-md shadow-[#F5365C]/25 transition disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#F5365C] hover:bg-[#d02548] text-xs font-bold text-white shadow-md shadow-[#F5365C]/25 transition disabled:opacity-50 cursor-pointer"
           >
             {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{loading ? 'Deleting...' : 'Yes, Delete Record'}</span>

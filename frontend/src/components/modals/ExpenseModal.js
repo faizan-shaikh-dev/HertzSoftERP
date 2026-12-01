@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  XCircle,
+  X,
   Wallet,
   IndianRupee,
   Building2,
@@ -115,18 +115,18 @@ export default function ExpenseModal({ isOpen, onClose, onSave, expense = null }
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="fixed inset-0 -z-10" onClick={onClose} aria-hidden="true" />
 
-      <div className="relative w-full max-w-xl bg-white rounded-xl shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-[#DFEAF2] bg-white">
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-[#4689C8] to-[#5FC8D6] flex items-center justify-center text-white shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0077B6] to-[#5FC8D6] flex items-center justify-center text-white shadow-sm shadow-[#0077B6]/25 shrink-0">
               <Wallet className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-[#19324D] tracking-tight">
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {expense ? 'Edit Operational Expense' : 'Record Internal Expense'}
               </h3>
               <p className="text-xs text-[#71869B] mt-0.5">
@@ -138,10 +138,10 @@ export default function ExpenseModal({ isOpen, onClose, onSave, expense = null }
           <button
             onClick={onClose}
             type="button"
-            className="text-[#adb5bd] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-6 h-6 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -286,14 +286,14 @@ export default function ExpenseModal({ isOpen, onClose, onSave, expense = null }
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded border border-[#DFEAF2] bg-white text-[#71869B] hover:bg-[#EAF3FB] font-semibold text-xs tracking-wide transition cursor-pointer"
+              className="px-4 py-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-semibold text-xs sm:text-sm shadow-xs transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 rounded bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] hover:from-[#2a5d8c] hover:to-[#3475B2] text-white font-bold text-xs tracking-wide shadow-md shadow-[#4689C8]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{expense ? 'Update Expense' : 'Save Expense Record'}</span>

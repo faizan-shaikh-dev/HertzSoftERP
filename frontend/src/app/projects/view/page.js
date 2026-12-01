@@ -1065,7 +1065,7 @@ function ProjectViewContent() {
                           <span className="text-sm sm:text-base font-extrabold text-white leading-none">
                             {completionPercentage}%
                           </span>
-                          <span className="text-[9px] uppercase tracking-wider text-white/85 font-bold mt-0.5">
+                          <span className="text-[10px] uppercase tracking-wider text-white/85 font-bold mt-0.5">
                             Status
                           </span>
                         </div>

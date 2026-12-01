@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { XCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { X, AlertTriangle, AlertCircle, Loader2 } from 'lucide-react';
 
 const COMMON_REASONS = [
   'Budget / Fees Constraint',
@@ -55,37 +55,42 @@ export default function LostReasonModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header - OJT Style */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#DFEAF2] bg-white">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#19324D] tracking-tight">
-              Mark Inquiry as Lost
-            </h3>
-            <p className="text-xs text-[#71869B] mt-0.5">
-              Specify the reason why {leadName ? <strong className="text-[#71869B]">&ldquo;{leadName}&rdquo;</strong> : 'this inquiry'} did not convert.
-            </p>
+        {/* Header */}
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#F5365C] to-rose-400 text-white flex items-center justify-center shadow-sm shadow-[#F5365C]/25 shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+                Mark Inquiry as Lost
+              </h3>
+              <p className="text-xs text-[#71869B] mt-0.5">
+                Specify the reason why {leadName ? <strong className="text-[#19324D]">&ldquo;{leadName}&rdquo;</strong> : 'this inquiry'} did not convert.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-7 h-7 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white">
           {error && (
-            <div className="p-3 rounded-md bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -107,7 +112,7 @@ export default function LostReasonModal({
                       setSelectedPreset(r);
                       setError('');
                     }}
-                    className={`flex items-center gap-2 p-2.5 rounded-md text-left text-xs font-semibold transition border cursor-pointer ${
+                    className={`flex items-center gap-2 p-2.5 rounded-lg text-left text-xs font-semibold transition border cursor-pointer ${
                       isSelected
                         ? 'bg-[#FDF2F2] text-[#F5365C] border-[#F5365C] shadow-xs'
                         : 'bg-white text-[#71869B] border-[#DFEAF2] hover:bg-[#F4F8FC]'
@@ -135,16 +140,16 @@ export default function LostReasonModal({
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
               placeholder="e.g. Client mentioned budget cannot exceed ₹15,000 for this phase..."
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#F5365C] focus:ring-1 focus:ring-[#F5365C] outline-none transition resize-y"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#F5365C] focus:ring-1 focus:ring-[#F5365C] outline-none transition resize-y"
             />
           </div>
 
           {/* Action Button - Full-Width Red / Lost */}
-          <div className="pt-2">
+          <div className="pt-3 border-t border-[#DFEAF2]">
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-[#F5365C] hover:bg-[#d02548] text-white font-bold text-sm rounded shadow-md shadow-[#F5365C]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2.5 bg-[#F5365C] hover:bg-[#d02548] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#F5365C]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Confirm & Mark as Lost</span>

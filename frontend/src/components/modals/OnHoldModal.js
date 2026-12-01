@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { XCircle, Clock, Loader2, Calendar, AlertCircle } from 'lucide-react';
+import { X, Clock, Loader2, Calendar, AlertCircle } from 'lucide-react';
 
 const COMMON_HOLD_REASONS = [
   'Awaiting Q4 / Annual Budget Approval',
@@ -60,37 +60,42 @@ export default function OnHoldModal({
 
   const modalContent = (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-lg bg-white rounded-lg shadow-2xl border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-lg bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header - OJT Style */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#DFEAF2] bg-white">
-          <div>
-            <h3 className="text-xl sm:text-2xl font-bold text-[#19324D] tracking-tight">
-              Put Lead On Hold
-            </h3>
-            <p className="text-xs text-[#71869B] mt-0.5">
-              Specify the reason why {leadName ? <strong className="text-[#71869B]">&ldquo;{leadName}&rdquo;</strong> : 'this lead'} is placed on hold.
-            </p>
+        {/* Header */}
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2]">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#FB6340] to-amber-400 text-white flex items-center justify-center shadow-sm shadow-[#FB6340]/25 shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+                Put Lead On Hold
+              </h3>
+              <p className="text-xs text-[#71869B] mt-0.5">
+                Specify the reason why {leadName ? <strong className="text-[#19324D]">&ldquo;{leadName}&rdquo;</strong> : 'this lead'} is placed on hold.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="text-[#19324D] hover:text-[#71869B] transition cursor-pointer p-0.5 rounded-full"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
-            <XCircle className="w-7 h-7 stroke-[1.5]" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 bg-white">
           {error && (
-            <div className="p-3 rounded-md bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -105,7 +110,7 @@ export default function OnHoldModal({
               {COMMON_HOLD_REASONS.map((r) => (
                 <label 
                   key={r} 
-                  className={`flex items-center gap-2.5 p-2.5 rounded-md border text-xs cursor-pointer transition ${
+                  className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition ${
                     selectedPreset === r 
                       ? 'border-[#FB6340] bg-[#fff6f4] text-[#d03d19] font-bold shadow-xs' 
                       : 'border-[#DFEAF2] hover:bg-[#F4F8FC] text-[#71869B]'
@@ -134,7 +139,7 @@ export default function OnHoldModal({
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
               placeholder="e.g. Spoke with client, said to call after 15th of next month once board approves."
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#FB6340] focus:ring-1 focus:ring-[#FB6340] outline-none transition resize-y"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#FB6340] focus:ring-1 focus:ring-[#FB6340] outline-none transition resize-y"
             />
           </div>
 
@@ -148,16 +153,16 @@ export default function OnHoldModal({
               type="date"
               value={revisitDate}
               onChange={(e) => setRevisitDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#FB6340] outline-none transition font-medium"
+              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#FB6340] outline-none transition font-medium"
             />
           </div>
 
           {/* Action Button - Full Width */}
-          <div className="pt-2">
+          <div className="pt-3 border-t border-[#DFEAF2]">
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-[#FB6340] hover:bg-[#d03d19] text-white font-bold text-sm rounded shadow-md shadow-[#FB6340]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2.5 bg-[#FB6340] hover:bg-[#d03d19] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#FB6340]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Confirm On Hold</span>
