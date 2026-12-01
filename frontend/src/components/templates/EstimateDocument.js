@@ -304,7 +304,7 @@ export default function EstimateDocument({ quotation, printable = false }) {
       )}
 
       {/* 7. PAYMENT SCHEDULE AND TERMS */}
-      <div className="mb-6">
+      <div className="mb-6 break-inside-avoid">
         <div className="text-[#0077B6] font-bold text-xs uppercase tracking-wider mb-1.5">
           PAYMENT SCHEDULE AND TERMS
         </div>
@@ -345,7 +345,7 @@ export default function EstimateDocument({ quotation, printable = false }) {
       </div>
 
       {/* 8. Signature Block */}
-      <div className="flex justify-between items-end pt-4 border-t border-slate-200 text-xs text-slate-600">
+      <div className="flex justify-between items-end pt-4 border-t border-slate-200 text-xs text-slate-600 break-inside-avoid">
         <div>
           <div className="font-semibold text-slate-800">Tahseen S. Ghatte</div>
           <div className="text-[11px] text-slate-500">Authorized Signatory</div>

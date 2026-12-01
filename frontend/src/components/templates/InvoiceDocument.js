@@ -236,7 +236,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
       </div>
 
       {/* 5. Bottom Unified Container: ACCOUNT DETAILS & AUTHORIZED SIGNATORY (Matching Real PDF) */}
-      <div className="border border-slate-200 overflow-hidden mb-2">
+      <div className="border border-slate-200 overflow-hidden mb-2 break-inside-avoid">
         {/* Blue Header Bar */}
         <div className="grid grid-cols-2 bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-4">
           <div className="text-center font-bold">ACCOUNT DETAILS</div>

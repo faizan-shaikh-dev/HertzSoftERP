@@ -61,12 +61,16 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
   };
 
   const handlePrint = () => {
-    if (iframeRef.current && iframeRef.current.contentWindow) {
-      iframeRef.current.contentWindow.focus();
-      iframeRef.current.contentWindow.print();
-    } else {
-      window.open(previewUrl, '_blank');
+    try {
+      if (iframeRef.current && iframeRef.current.contentWindow && htmlDoc) {
+        iframeRef.current.contentWindow.focus();
+        iframeRef.current.contentWindow.print();
+        return;
+      }
+    } catch (err) {
+      console.warn('Iframe direct print failed, opening printable tab:', err.message);
     }
+    window.open(previewUrl, '_blank', 'noopener,noreferrer');
   };
 
   const modalContent = (
@@ -111,7 +115,8 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
 
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-slate-50 rounded-md shadow-xs transition-all cursor-pointer"
+              disabled={docLoading && !htmlDoc}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-slate-50 rounded-md shadow-xs transition-all cursor-pointer disabled:opacity-60"
             >
               <Printer className="w-3.5 h-3.5 text-[#0072BC]" />
               <span>Print / Download PDF</span>

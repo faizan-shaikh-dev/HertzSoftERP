@@ -51,6 +51,8 @@ const PERFORMANCE_RATINGS = [
 ];
 
 const DEFAULT_ROLES = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
+const DEFAULT_INTERN_TECH = 'HTML, CSS, JS, jQuery, PHP & MySQL';
+const DEFAULT_EMPLOYMENT_ROLES = 'training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React. Her role involves preparing structured learning content, conducting hands-on coding sessions, mentoring learners, and ensuring they gain a strong foundation in front-end technologies.';
 
 export default function CertificateModal({ 
   isOpen, 
@@ -119,8 +121,17 @@ export default function CertificateModal({
       setAddress(empAddr);
 
       // Domain / Designation
-      setCourseOrDomain(DOMAIN_OPTIONS[0]);
-      setCustomDomain(initialCandidate?.designation || '');
+      const initDesig = initialCandidate?.designation || '';
+      if (initDesig && DOMAIN_OPTIONS.includes(initDesig)) {
+        setCourseOrDomain(initDesig);
+        setCustomDomain('');
+      } else if (initDesig) {
+        setCourseOrDomain('Custom');
+        setCustomDomain(initDesig);
+      } else {
+        setCourseOrDomain(DOMAIN_OPTIONS[0]);
+        setCustomDomain('');
+      }
       
       setStartDate(initialCandidate?.joining_date ? initialCandidate.joining_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
       setEndDate(initialCandidate?.internship_end_date ? initialCandidate.internship_end_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
@@ -135,10 +146,16 @@ export default function CertificateModal({
         setAnnualCtc('720000');
       }
 
-      setProbationMonths(initialCandidate?.probation_period_months || 6);
+      setProbationMonths(initialCandidate?.probation_period_months || (activeDoc.startsWith('Internship') ? 5 : 6));
       setExperienceYears(3);
-      setReportingLocation('Sandhurst Road (Mumbai City), India');
-      setRolesResponsibilities(DEFAULT_ROLES);
+      setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
+      setRolesResponsibilities(
+        activeDoc === 'Internship Experience Letter'
+          ? DEFAULT_INTERN_TECH
+          : activeDoc === 'Employment Letter'
+          ? DEFAULT_EMPLOYMENT_ROLES
+          : DEFAULT_ROLES
+      );
 
       setError('');
       setSelectedEmployeeId(initialCandidate?.id ? String(initialCandidate.id) : '');
@@ -150,12 +167,22 @@ export default function CertificateModal({
         console.error('Failed to load employee list in document modal:', err);
       });
     }
-  }, [isOpen, initialCandidate, initialDocType, allowedDocTypes]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialCandidate?.id, initialDocType]);
 
   // Handle document type changes with strict eligibility check
   const handleDocTypeChange = (newType) => {
     setDocumentType(newType);
     setError('');
+
+    // Auto-switch default role/tech text when changing document category
+    if (newType === 'Internship Experience Letter' && (rolesResponsibilities === DEFAULT_ROLES || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES)) {
+      setRolesResponsibilities(DEFAULT_INTERN_TECH);
+    } else if (newType === 'Employment Letter' && (rolesResponsibilities === DEFAULT_ROLES || rolesResponsibilities === DEFAULT_INTERN_TECH)) {
+      setRolesResponsibilities(DEFAULT_EMPLOYMENT_ROLES);
+    } else if (newType === 'Offer Letter' && (rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES)) {
+      setRolesResponsibilities(DEFAULT_ROLES);
+    }
 
     // If switching to Staff Offer Letter, verify selected candidate is not an intern
     if (newType === 'Offer Letter' && selectedEmployeeId) {
@@ -201,7 +228,13 @@ export default function CertificateModal({
         setEndDate(emp.internship_end_date.slice(0, 10));
       }
       if (emp.designation) {
-        setCustomDomain(emp.designation);
+        if (DOMAIN_OPTIONS.includes(emp.designation)) {
+          setCourseOrDomain(emp.designation);
+          setCustomDomain('');
+        } else {
+          setCourseOrDomain('Custom');
+          setCustomDomain(emp.designation);
+        }
       }
       if (emp.salary_monthly) {
         setStipend(emp.salary_monthly);
@@ -264,7 +297,13 @@ export default function CertificateModal({
         probation_months: probationMonths ? Number(probationMonths) : 6,
         experience_years: experienceYears ? Number(experienceYears) : 3,
         reporting_location: reportingLocation.trim() || 'Sandhurst Road (Mumbai City), India',
-        roles_responsibilities: rolesResponsibilities.trim() || DEFAULT_ROLES
+        roles_responsibilities: rolesResponsibilities.trim() || (
+          documentType === 'Internship Experience Letter'
+            ? DEFAULT_INTERN_TECH
+            : documentType === 'Employment Letter'
+            ? DEFAULT_EMPLOYMENT_ROLES
+            : DEFAULT_ROLES
+        )
       };
 
       const res = await certificateService.issueCertificate(payload);
@@ -367,28 +406,28 @@ export default function CertificateModal({
             <div className="p-3 bg-cyan-50/80 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 rounded-lg flex items-start gap-2.5 text-xs text-cyan-900 dark:text-cyan-200">
               <Award className="w-4 h-4 text-[#00AEEF] shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Internship &amp; Trainee Agreement:</span> Authentic 8-page Offer cum Appointment and Internship Agreement (Clauses 1-15, Annexures I &amp; II) signed by Founder &amp; CEO Saqib Ghatte with HRI serial numbering.
+                <span className="font-bold">Internship &amp; Trainee Agreement:</span> Authentic 8-page Offer cum Appointment and Internship Agreement (Clauses 1-15, Annexures I &amp; II) signed by CEO Tahseen S. Ghatte with HRI serial numbering.
               </div>
             </div>
           ) : documentType === 'Appraisal Letter' ? (
             <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
               <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Annual Appraisal &amp; CTC Revision:</span> Official increment &amp; compensation revision document for core staff members with Annexure I salary breakdown, signed by Saqib Ghatte.
+                <span className="font-bold">Annual Appraisal &amp; CTC Revision:</span> Official increment &amp; compensation revision document for core staff members with Annexure I salary breakdown, signed by CEO Tahseen S. Ghatte.
               </div>
             </div>
           ) : documentType === 'Employment Letter' ? (
             <div className="p-3 bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-lg flex items-start gap-2.5 text-xs text-indigo-900 dark:text-indigo-200">
               <Briefcase className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Confirmation of Employment:</span> Official letter certifying active employment, roles, responsibilities, and tenure at Hertzsoft Technologies, signed by Saqib Ghatte.
+                <span className="font-bold">Confirmation of Employment:</span> Official letter certifying active employment, roles, responsibilities, and tenure at Hertzsoft Technologies, signed by CEO Tahseen S. Ghatte.
               </div>
             </div>
           ) : documentType === 'Internship Experience Letter' ? (
             <div className="p-3 bg-teal-50/80 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 rounded-lg flex items-start gap-2.5 text-xs text-teal-900 dark:text-teal-200">
               <Briefcase className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold">Internship Experience &amp; Relieving Certificate:</span> Authentic 2-page certificate (Page 1: Relieving Letter, Page 2: Experience Certificate) signed by Saqib Ghatte, CEO with authentic green seal.
+                <span className="font-bold">Internship Experience &amp; Relieving Certificate:</span> Authentic 2-page certificate (Page 1: Relieving Letter, Page 2: Experience Certificate) signed by CEO Tahseen S. Ghatte with official company stamp.
               </div>
             </div>
           ) : (
@@ -746,7 +785,7 @@ export default function CertificateModal({
                 </label>
                 <input
                   type="text"
-                  value={rolesResponsibilities === DEFAULT_ROLES ? 'HTML, CSS, JS, jQuery, PHP & MySQL' : rolesResponsibilities}
+                  value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="e.g. HTML, CSS, JS, jQuery, PHP & MySQL"
                   className="w-full px-3 py-2 bg-white dark:bg-[#1E293B] text-[#19324D] dark:text-[#F8FAFC] text-xs rounded border border-[#DFEAF2] dark:border-[#334155] focus:border-[#0072BC] outline-none"

@@ -379,56 +379,56 @@ tbody.table-striped-rows > tr:hover {
   background-color: #1E293B;
 }
 
-.dark .border-\[\#DFEAF2\] {
+.dark .border-\[\#DFEAF2\]:not(.printable-document):not(.printable-document *) {
   border-color: #334155;
 }
 
-.dark .border-slate-200,
-.dark .border-slate-300 {
+.dark .border-slate-200:not(.printable-document):not(.printable-document *),
+.dark .border-slate-300:not(.printable-document):not(.printable-document *) {
   border-color: #334155;
 }
 
-.dark .text-\[\#19324D\] {
+.dark .text-\[\#19324D\]:not(.printable-document):not(.printable-document *) {
   color: #F8FAFC;
 }
 
-.dark .text-\[\#71869B\] {
+.dark .text-\[\#71869B\]:not(.printable-document):not(.printable-document *) {
   color: #94A3B8;
 }
 
-.dark .text-slate-700,
-.dark .text-slate-800,
-.dark .text-slate-900 {
+.dark .text-slate-700:not(.printable-document):not(.printable-document *),
+.dark .text-slate-800:not(.printable-document):not(.printable-document *),
+.dark .text-slate-900:not(.printable-document):not(.printable-document *) {
   color: #F8FAFC;
 }
 
-.dark .text-slate-600 {
+.dark .text-slate-600:not(.printable-document):not(.printable-document *) {
   color: #CBD5E1;
 }
 
-.dark .text-slate-500 {
+.dark .text-slate-500:not(.printable-document):not(.printable-document *) {
   color: #94A3B8;
 }
 
-.dark .bg-\[\#F4F8FC\] {
+.dark .bg-\[\#F4F8FC\]:not(.printable-document):not(.printable-document *) {
   background-color: #0B132B;
 }
 
-.dark .bg-\[\#F8FAFD\],
-.dark .bg-\[\#F8FAFC\],
-.dark .bg-slate-50 {
+.dark .bg-\[\#F8FAFD\]:not(.printable-document):not(.printable-document *),
+.dark .bg-\[\#F8FAFC\]:not(.printable-document):not(.printable-document *),
+.dark .bg-slate-50:not(.printable-document):not(.printable-document *) {
   background-color: #0F172A;
 }
 
-.dark .bg-slate-100 {
+.dark .bg-slate-100:not(.printable-document):not(.printable-document *) {
   background-color: #1E293B;
 }
 
-.dark .divide-\[\#DFEAF2\] > :not([hidden]) ~ :not([hidden]) {
+.dark .divide-\[\#DFEAF2\]:not(.printable-document):not(.printable-document *) > :not([hidden]) ~ :not([hidden]) {
   border-color: #334155;
 }
 
-.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+.dark .divide-slate-200:not(.printable-document):not(.printable-document *) > :not([hidden]) ~ :not([hidden]) {
   border-color: #334155;
 }
 

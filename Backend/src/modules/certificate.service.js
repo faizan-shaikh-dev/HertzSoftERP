@@ -16,66 +16,40 @@ const getFinancialYearCode = (date = new Date()) => {
   return `${String(fyStart).slice(2)}${String(fyEnd).padStart(2, '0')}`;
 };
 
+// Helper to compute next sequence safely even when prior records were deleted
+const getNextSeqForPrefix = async (docType, prefixPattern) => {
+  const [rows] = await pool.query(
+    `SELECT certificate_number FROM certificates WHERE document_type = ? AND certificate_number LIKE ?`,
+    [docType, prefixPattern]
+  );
+  let maxSeq = 0;
+  for (const r of rows) {
+    const lastPart = String(r.certificate_number || '').split('/').pop();
+    const num = parseInt(lastPart, 10);
+    if (!isNaN(num) && num > maxSeq) {
+      maxSeq = num;
+    }
+  }
+  return String(maxSeq + 1).padStart(2, '0');
+};
+
 // Helper to generate unique serial code
 const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
-  if (docType === 'Offer Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Offer Letter' AND certificate_number LIKE ?`,
-      [`HRE${fyCode}/OFFER/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRE${fyCode}/OFFER/${nextSeq}`;
-  }
+  const fyCode = getFinancialYearCode(issueDate);
 
-  if (docType === 'Appraisal Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Appraisal Letter' AND certificate_number LIKE ?`,
-      [`HRE${fyCode}/APPRAISAL/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRE${fyCode}/APPRAISAL/${nextSeq}`;
-  }
+  const prefixMap = {
+    'Offer Letter': `HRE${fyCode}/OFFER/`,
+    'Appraisal Letter': `HRE${fyCode}/APPRAISAL/`,
+    'Experience Letter': `HRE${fyCode}/EXPERIENCE/`,
+    'Employment Letter': `HRE${fyCode}/EMPLOYMENT/`,
+    'Internship Offer Letter': `HRI${fyCode}/OFFER/`,
+    'Internship Experience Letter': `HRI${fyCode}/EXPERIENCE/`
+  };
 
-  if (docType === 'Experience Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Experience Letter' AND certificate_number LIKE ?`,
-      [`HRE${fyCode}/EXPERIENCE/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRE${fyCode}/EXPERIENCE/${nextSeq}`;
-  }
-
-  if (docType === 'Employment Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Employment Letter' AND certificate_number LIKE ?`,
-      [`HRE${fyCode}/EMPLOYMENT/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRE${fyCode}/EMPLOYMENT/${nextSeq}`;
-  }
-
-  if (docType === 'Internship Offer Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Internship Offer Letter' AND certificate_number LIKE ?`,
-      [`HRI${fyCode}/OFFER/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRI${fyCode}/OFFER/${nextSeq}`;
-  }
-
-  if (docType === 'Internship Experience Letter') {
-    const fyCode = getFinancialYearCode(issueDate);
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) as count FROM certificates WHERE document_type = 'Internship Experience Letter' AND certificate_number LIKE ?`,
-      [`HRI${fyCode}/EXPERIENCE/%`]
-    );
-    const nextSeq = String((rows[0]?.count || 0) + 1).padStart(2, '0');
-    return `HRI${fyCode}/EXPERIENCE/${nextSeq}`;
+  if (prefixMap[docType]) {
+    const prefix = prefixMap[docType];
+    const nextSeq = await getNextSeqForPrefix(docType, `${prefix}%`);
+    return `${prefix}${nextSeq}`;
   }
 
   const prefix = docType === 'Appointment Letter' 
@@ -727,6 +701,9 @@ export const getCertificateHtml = async (id) => {
         page-break-after: always !important;
         page-break-inside: avoid !important;
       }
+      .page:last-child {
+        page-break-after: auto !important;
+      }
       .letterhead-bg {
         width: 210mm !important;
         height: 297mm !important;
@@ -771,7 +748,7 @@ export const getCertificateHtml = async (id) => {
             </div>
 
             <div class="candidate-address-box">
-              <strong>MR. ${cert.candidate_name.toUpperCase()}</strong><br>
+              <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>
               ${addressHtml}
             </div>
 
@@ -779,7 +756,7 @@ export const getCertificateHtml = async (id) => {
               Sub: Offer cum Appointment as ${cert.course_or_domain}
             </div>
 
-            <p><strong>Mr. ${cert.candidate_name},</strong></p>
+            <p><strong>${genderHonorific} ${cleanCandidateName},</strong></p>
 
             <p class="p-indent">Congratulations! Following your application and the subsequent selection process, we are thrilled to extend an offer for the position of <strong>${cert.course_or_domain}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
@@ -806,7 +783,7 @@ export const getCertificateHtml = async (id) => {
               <p class="acceptance-note">I have read, understood, and accept the above-mentioned terms.</p>
               <div class="acceptance-sign-grid">
                 <div class="candidate-sign-col">
-                  <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                  <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
                 <div class="meta-sign-col">
@@ -825,7 +802,7 @@ export const getCertificateHtml = async (id) => {
           <div class="page-content">
             <div class="clause-heading">EMPLOYMENT AGREEMENT</div>
 
-            <p class="p-indent">This Employment Agreement ("Agreement") is hereby made, executed and entered into as of ${issueDateStr}, by and between <strong>M/S. HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong>, a company incorporated under the Companies Act, 2013, with its current working office located at Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009 (hereinafter referred to as "The Company"), and <strong>MR. ${cert.candidate_name.toUpperCase()}</strong>, residing at ${singleLineAddress} (hereinafter referred to as "The Employee").</p>
+            <p class="p-indent">This Employment Agreement ("Agreement") is hereby made, executed and entered into as of ${issueDateStr}, by and between <strong>M/S. HERTZSOFT TECHNOLOGIES PRIVATE LIMITED</strong>, a company incorporated under the Companies Act, 2013, with its current working office located at Office No. 105, 1st Floor, A-Wing, Al-Ameer Tower, Jail Road (S), Dongri, Mumbai: 400 009 (hereinafter referred to as "The Company"), and <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong>, residing at ${singleLineAddress} (hereinafter referred to as "The Employee").</p>
 
             <p class="p-indent">WHEREAS the Company desires to offer employment to the Employee, and the employee desires to accept such employment upon the terms and conditions set forth herein.</p>
 
@@ -978,7 +955,7 @@ export const getCertificateHtml = async (id) => {
               <div style="line-height: 1.5; font-size: 13px;">
                 SIGNED, SEALED AND DELIVERED by the )<br>
                 Within named the Employee )<br>
-                <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> )<br>
+                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> )<br>
                 )
               </div>
               <div style="text-align: center;">
@@ -1124,11 +1101,11 @@ export const getCertificateHtml = async (id) => {
                 <li>All documents should be self-attested Photocopy. Medical Certificate should be submitted Original.</li>
               </ol>
 
-              <p style="margin-top: 20px;">I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
+              <p style="margin-top: 20px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
               <div class="acceptance-sign-grid" style="margin-top: 18px;">
                 <div class="candidate-sign-col">
-                  <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                  <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
                 <div class="meta-sign-col">
@@ -1152,13 +1129,13 @@ export const getCertificateHtml = async (id) => {
 
             <p style="margin-bottom: 16px;">a. Any change in the joining date must be sent to HR at least 7 days prior to your original joining date.</p>
 
-            <p style="margin-bottom: 18px;">b. I <strong>MR. ${cert.candidate_name.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on <strong>${joiningDateStr}</strong>.</p>
+            <p style="margin-bottom: 18px;">b. I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> have read and understood thoroughly the rules of service and the above terms of my appointment of my service and I do hereby agree with all terms as above and I shall abide by all general rules of service which are now or may thereafter to be in force &amp; accordingly I accept my appointment of my service with you and shall be joining Hertzsoft Technologies Pvt. Ltd. on <strong>${joiningDateStr}</strong>.</p>
 
             <p style="margin-top: 18px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
 
             <div class="acceptance-sign-grid" style="margin-top: 24px;">
               <div class="candidate-sign-col">
-                <div class="candidate-sign-name">MR. ${cert.candidate_name.toUpperCase()}</div>
+                <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                 <div class="candidate-sign-label">Signature</div>
               </div>
               <div class="meta-sign-col">
@@ -1305,11 +1282,11 @@ export const getCertificateHtml = async (id) => {
                 SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
                 Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
                 <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
-                <strong>MR. SAQIB NISAR GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>MR. TAHSEEN S. GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
                 (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
               </div>
               <div style="text-align: center; min-width: 200px;">
-                ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 68px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp" />` : ''}
+                ${stampSrc ? `<img src="${stampSrc}" style="height: 68px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp & Signature" />` : ''}
                 <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
               </div>
             </div>
@@ -1477,9 +1454,9 @@ export const getCertificateHtml = async (id) => {
             </div>
 
             <div style="margin-top: 15px; font-size: 13px; line-height: 1.4; color: #000000;">
-              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 68px; display: block; margin-bottom: 4px;" alt="Official Seal" />` : ''}
-              <strong style="font-size: 13.5px; letter-spacing: 0.5px;">SAQIB GHATTE</strong><br>
-              Founder &amp; CEO<br>
+              ${stampSrc ? `<img src="${stampSrc}" style="height: 68px; display: block; margin-bottom: 4px;" alt="Official Stamp & Signature" />` : ''}
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px;">TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer<br>
               Hertzsoft Technologies Private Limited
             </div>
           </div>

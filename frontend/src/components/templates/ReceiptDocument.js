@@ -216,7 +216,7 @@ export default function ReceiptDocument({ payment, printable = false }) {
       </div>
 
       {/* 6. Footer: Disclaimer & FOR HERTZSOFT Signature Block */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end pt-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end pt-4 break-inside-avoid">
         {/* Disclaimer Note */}
         <div className="text-[11px] text-slate-600 leading-relaxed">
           <strong className="text-slate-800">Note:</strong> This receipt acknowledges only the amount actually received by Hertzsoft Technologies Private Limited. It is not a tax invoice. Any outstanding balance, if applicable, remains payable as per the agreed terms.
