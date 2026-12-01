@@ -94,6 +94,35 @@ const HR_ITEMS = [
 export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) {
   const pathname = usePathname();
   const { theme, toggleTheme, isDark, mounted } = useTheme();
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // Close mobile drawer on Escape key or when switching to desktop viewport
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isMobileViewport && isOpen) {
+      onClose?.();
+    }
+  }, [isMobileViewport, isOpen, onClose]);
+
+  // Collapse only applies to desktop (>= 1024px); mobile/tablet drawer is always expanded with labels
+  const effectiveCollapsed = isCollapsed && !isMobileViewport && !isOpen;
   
   const isFinanceActive = pathname.startsWith('/quotations') || pathname.startsWith('/invoices') || pathname.startsWith('/payments');
   const [isFinanceOpen, setIsFinanceOpen] = useState(isFinanceActive);
@@ -127,21 +156,22 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
       {/* Sidebar Container: w-64 when expanded, w-20 when collapsed on desktop */}
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 bg-white dark:bg-[#0F172A] border-r border-[#DFEAF2] dark:border-[#1E293B] flex flex-col transition-all duration-300 ease-in-out ${
-          isCollapsed ? 'lg:w-20' : 'lg:w-64'
+          effectiveCollapsed ? 'lg:w-20' : 'lg:w-64'
         } w-64 ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
         <div className={`h-16 sm:h-20 border-b border-[#DFEAF2] dark:border-[#1E293B] flex items-center bg-white dark:bg-[#0F172A] ${
-          isCollapsed ? 'justify-center px-2' : 'justify-between px-5 sm:px-6'
+          effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-5 sm:px-6'
         }`}>
           <Link 
             href="/" 
+            onClick={onClose}
             className="flex items-center gap-2"
             title="Hertzsoft ERP Portal"
           >
-            {isCollapsed ? (
+            {effectiveCollapsed ? (
               <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC] dark:bg-[#1E293B] p-1.5 flex-shrink-0 flex items-center justify-center shadow-2xs">
                 <Image
                   src="/logo-icon.svg"
@@ -183,9 +213,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
         {/* Navigation Menu Links */}
         <div className={`flex-1 py-5 space-y-2 overflow-y-auto no-scrollbar scrollbar-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-          isCollapsed ? 'px-2' : 'px-3.5'
+          effectiveCollapsed ? 'px-2' : 'px-3.5'
         }`}>
-          {!isCollapsed ? (
+          {!effectiveCollapsed ? (
             <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-[#71869B] dark:text-[#64748B]">
               Navigation
             </div>
@@ -208,9 +238,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                title={isCollapsed ? item.label : undefined}
+                title={effectiveCollapsed ? item.label : undefined}
                 className={`flex items-center text-xs sm:text-sm group relative rounded-lg transition-colors ${
-                  isCollapsed
+                  effectiveCollapsed
                     ? 'justify-center p-2.5 w-11 h-11 mx-auto'
                     : 'gap-3 px-3.5 py-2.5 mx-0.5'
                 } ${
@@ -223,14 +253,14 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   isActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8] group-hover:text-[#19324D] dark:group-hover:text-[#F8FAFC]'
                 }`} />
 
-                {!isCollapsed && (
+                {!effectiveCollapsed && (
                   <span className="truncate">
                     {item.label}
                   </span>
                 )}
 
                 {/* Floating Tooltip when sidebar is collapsed */}
-                {isCollapsed && (
+                {effectiveCollapsed && (
                   <span className="pointer-events-none absolute left-full ml-3 hidden group-hover:flex items-center px-2.5 py-1 text-xs font-semibold text-white bg-[#19324D] dark:bg-[#1E293B] dark:border dark:border-[#334155] rounded-md shadow-lg whitespace-nowrap z-50">
                     {item.label}
                   </span>
@@ -241,7 +271,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
           {/* Finance Dropdown Section */}
           <div className="pt-1">
-            {!isCollapsed ? (
+            {!effectiveCollapsed ? (
               <>
                 <button
                   type="button"
@@ -341,7 +371,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
           {/* HR Module Dropdown Section */}
           <div className="pt-1">
-            {!isCollapsed ? (
+            {!effectiveCollapsed ? (
               <>
                 <button
                   type="button"
@@ -447,25 +477,25 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             onClick={toggleTheme}
             type="button"
             className={`w-full flex items-center justify-center gap-2 py-1.5 rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-semibold text-[#19324D] dark:text-[#F8FAFC] hover:bg-slate-50 dark:hover:bg-[#253349] transition-colors cursor-pointer ${
-              isCollapsed ? 'px-1' : 'px-3'
+              effectiveCollapsed ? 'px-1' : 'px-3'
             }`}
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
             {mounted && isDark ? (
               <>
                 <Sun className="w-3.5 h-3.5 text-amber-400" />
-                {!isCollapsed && <span>Light Mode</span>}
+                {!effectiveCollapsed && <span>Light Mode</span>}
               </>
             ) : (
               <>
                 <Moon className="w-3.5 h-3.5 text-[#0077B6]" />
-                {!isCollapsed && <span>Dark Mode</span>}
+                {!effectiveCollapsed && <span>Dark Mode</span>}
               </>
             )}
           </button>
 
           <p className="text-[10px] font-semibold text-[#71869B] dark:text-[#64748B] uppercase tracking-wider truncate">
-            {!isCollapsed ? 'Hertzsoft ERP • v2.0' : 'v2.0'}
+            {!effectiveCollapsed ? 'Hertzsoft ERP • v2.0' : 'v2.0'}
           </p>
         </div>
 
