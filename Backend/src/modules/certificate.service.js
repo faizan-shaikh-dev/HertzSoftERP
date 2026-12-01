@@ -1548,8 +1548,8 @@ export const getCertificateHtml = async (id) => {
 
             <div style="margin-top: 6px;">
               Sincerely,<br>
-              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 52px; display: block; margin: 2px 0;" alt="Official Stamp" />` : '<div style="height: 50px;"></div>'}
-              <strong>SAQIB GHATTE</strong><br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
               Chief Executive Officer
             </div>
 
@@ -1718,12 +1718,12 @@ export const getCertificateHtml = async (id) => {
                 SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
                 Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
                 <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
-                <strong>MR. SAQIB NISAR GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
+                <strong>MR. TAHSEEN S. GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
                 (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
                 In the presence of ............. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
               </div>
               <div style="text-align: center; min-width: 200px;">
-                ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 65px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp" />` : ''}
+                ${stampSrc ? `<img src="${stampSrc}" style="height: 65px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp & Signature" />` : ''}
                 <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
               </div>
             </div>
@@ -1908,9 +1908,9 @@ export const getCertificateHtml = async (id) => {
             <p class="p-indent">We extend our best wishes to you for your future endeavors. May you continue to achieve success in your career.</p>
 
             <div style="margin-top: 15px; margin-left: auto; width: 220px; text-align: center;">
-              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              ${stampSrc ? `<img src="${stampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
               <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
-              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">SAQIB GHATTE</strong><br>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">TAHSEEN S. GHATTE</strong><br>
               <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
             </div>
           </div>
@@ -1939,9 +1939,9 @@ export const getCertificateHtml = async (id) => {
             <p class="p-indent">This is to inform you that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> has been relieved of all ${pronounPossessive} duties. We wish ${pronounObject} good luck and a great future ahead.</p>
 
             <div style="margin-top: 35px; margin-left: auto; width: 220px; text-align: center;">
-              ${saqibStampSrc ? `<img src="${saqibStampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
+              ${stampSrc ? `<img src="${stampSrc}" style="height: 62px; display: block; margin: 0 auto 2px auto;" alt="Official Stamp & Signature" />` : ''}
               <div style="border-top: 1.8px solid #000000; width: 100%; margin: 2px 0 4px 0;"></div>
-              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">SAQIB GHATTE</strong><br>
+              <strong style="font-size: 13.5px; letter-spacing: 0.5px; color: #000000;">TAHSEEN S. GHATTE</strong><br>
               <span style="font-size: 12.5px; color: #000000;">Chief Executive Officer</span>
             </div>
           </div>
