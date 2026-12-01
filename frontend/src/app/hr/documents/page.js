@@ -167,30 +167,30 @@ export default function DocumentIssuancePage() {
   const getDocTypeBadge = (type) => {
     const t = (type || '').toLowerCase();
     if (t.includes('internship offer')) {
-      return 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800';
+      return 'bg-cyan-50 text-cyan-700 border-cyan-200';
     }
     if (t.includes('internship experience')) {
-      return 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800';
+      return 'bg-teal-50 text-teal-700 border-teal-200';
     }
     if (t.includes('internship')) {
-      return 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800';
+      return 'bg-purple-50 text-purple-700 border-purple-200';
     }
     if (t.includes('offer')) {
-      return 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+      return 'bg-blue-50 text-blue-700 border-blue-200';
     }
     if (t.includes('appointment')) {
-      return 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800';
+      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
     }
     if (t.includes('experience')) {
-      return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
     if (t.includes('appraisal')) {
-      return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+      return 'bg-amber-50 text-amber-700 border-amber-200';
     }
     if (t.includes('employment')) {
-      return 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800';
+      return 'bg-sky-50 text-sky-700 border-sky-200';
     }
-    return 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+    return 'bg-slate-50 text-slate-700 border-slate-200';
   };
 
   return (
@@ -205,10 +205,10 @@ export default function DocumentIssuancePage() {
                 <FileText className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D] dark:text-[#F8FAFC]">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D]">
                   Document Issuance
                 </h1>
-                <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-xs sm:text-sm text-[#71869B] mt-0.5">
                   Generate authenticated offer letters, internship certificates, and experience letters with verifiable serial codes.
                 </p>
               </div>
@@ -219,7 +219,7 @@ export default function DocumentIssuancePage() {
             <button
               onClick={() => fetchDocuments(true)}
               disabled={loading}
-              className="p-2.5 rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] transition-colors cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#0077B6] transition-colors cursor-pointer shadow-2xs"
               title="Refresh Records"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0077B6]' : ''}`} />
@@ -236,11 +236,11 @@ export default function DocumentIssuancePage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {/* Search */}
             <div className="relative lg:col-span-2">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B] dark:text-[#64748B]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B]" />
               <input
                 type="text"
                 placeholder="Search by recipient name, serial code, domain, email..."
@@ -249,7 +249,7 @@ export default function DocumentIssuancePage() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#71869B] dark:placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] placeholder-[#71869B] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               />
             </div>
 
@@ -261,7 +261,7 @@ export default function DocumentIssuancePage() {
                   setSelectedType(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               >
                 {DOC_TYPES.map((dt) => (
                   <option key={dt} value={dt}>{dt}</option>
@@ -272,16 +272,16 @@ export default function DocumentIssuancePage() {
         </div>
 
         {/* Documents Table */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl overflow-hidden shadow-2xs">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[#71869B] dark:text-[#94A3B8]">
+            <div className="flex flex-col items-center justify-center py-20 text-[#71869B]">
               <Loader2 className="w-8 h-8 animate-spin text-[#0077B6] mb-3" />
               <p className="text-sm font-medium">Loading document registry...</p>
             </div>
           ) : error ? (
             <div className="p-8 text-center">
               <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>
+              <p className="text-sm font-semibold text-rose-600">{error}</p>
               <button
                 onClick={() => fetchDocuments(true)}
                 className="mt-3 text-xs font-semibold text-[#0077B6] hover:underline"
@@ -291,13 +291,13 @@ export default function DocumentIssuancePage() {
             </div>
           ) : paginatedDocs.length === 0 ? (
             <div className="py-16 px-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-[#EAF3FB] dark:bg-[#334155]/50 text-[#0077B6] dark:text-[#5FC8D6] flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 rounded-full bg-[#EAF3FB] text-[#0077B6] flex items-center justify-center mx-auto mb-4">
                 <Award className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-[#19324D] dark:text-[#F8FAFC]">
+              <h3 className="text-base font-bold text-[#19324D]">
                 No documents found
               </h3>
-              <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] max-w-md mx-auto mt-1">
+              <p className="text-xs sm:text-sm text-[#71869B] max-w-md mx-auto mt-1">
                 {searchQuery || selectedType !== 'All Documents'
                   ? 'No documents match the current search criteria.'
                   : 'Start issuing official offer letters or certificates to your employees and interns.'}
@@ -325,18 +325,18 @@ export default function DocumentIssuancePage() {
                   return (
                     <div
                       key={doc.id}
-                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 text-[#19324D] dark:text-[#F8FAFC] flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-slate-200 text-[#19324D] flex items-center justify-center font-bold text-xs shrink-0">
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                            <div className="font-bold text-sm text-[#19324D] truncate">
                               {doc.candidate_name}
                             </div>
-                            <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                            <div className="text-[11px] text-[#71869B] truncate">
                               {doc.course_or_domain}
                             </div>
                           </div>
@@ -346,9 +346,9 @@ export default function DocumentIssuancePage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                         <div className="min-w-0">
-                          <div className="font-mono text-[11px] font-bold text-[#0077B6] dark:text-[#5FC8D6] truncate">
+                          <div className="font-mono text-[11px] font-bold text-[#0077B6] truncate">
                             {doc.certificate_number}
                           </div>
                           <div className="text-[10px] text-[#71869B]">{formatDate(doc.issue_date)}</div>
@@ -365,7 +365,7 @@ export default function DocumentIssuancePage() {
                           </button>
                           <button
                             onClick={() => setDetailDoc(doc)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#EAF3FB] dark:bg-[#162C3D] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] bg-[#EAF3FB] border border-[#78A9D7]/40 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>
@@ -381,7 +381,7 @@ export default function DocumentIssuancePage() {
               <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1080px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
+                  <tr className="border-b border-[#DFEAF2] bg-[#F4F8FC]/70 text-[#19324D] font-bold text-[11px] uppercase tracking-wider">
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">Document Type</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[220px]">Recipient / Candidate</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[200px]">Contact Details</th>
@@ -391,7 +391,7 @@ export default function DocumentIssuancePage() {
                     <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DFEAF2] dark:divide-[#334155]">
+                <tbody className="divide-y divide-[#DFEAF2]">
                   {paginatedDocs.map((doc) => {
                     const initials = (doc.candidate_name || 'C')
                       .split(' ')
@@ -403,7 +403,7 @@ export default function DocumentIssuancePage() {
                     return (
                       <tr 
                         key={doc.id}
-                        className="hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/70 transition-colors"
+                        className="hover:bg-[#F8FAFC] transition-colors"
                       >
                         {/* Document Type */}
                         <td className="py-3.5 px-4 whitespace-nowrap min-w-[150px]">
@@ -415,12 +415,12 @@ export default function DocumentIssuancePage() {
                         {/* Candidate */}
                         <td className="py-3.5 px-4 min-w-[220px]">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-[#19324D] dark:text-[#F8FAFC] flex items-center justify-center font-bold text-xs flex-shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-slate-200 text-[#19324D] flex items-center justify-center font-bold text-xs flex-shrink-0">
                               {initials}
                             </div>
                             <div className="min-w-0">
                               <span 
-                                className="font-bold text-[#19324D] dark:text-[#F8FAFC] hover:text-[#0077B6] cursor-pointer whitespace-nowrap block"
+                                className="font-bold text-[#19324D] hover:text-[#0077B6] cursor-pointer whitespace-nowrap block"
                                 onClick={() => handlePreview(doc)}
                               >
                                 {doc.candidate_name}
@@ -446,13 +446,13 @@ export default function DocumentIssuancePage() {
                                 <span className="tabular-nums">{doc.candidate_phone}</span>
                               </a>
                             ) : (
-                              <span className="text-xs text-[#71869B] dark:text-[#64748B]">—</span>
+                              <span className="text-xs text-[#71869B]">—</span>
                             )}
 
                             {doc.candidate_email && (
                               <a
                                 href={`mailto:${doc.candidate_email}`}
-                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] truncate max-w-[200px] whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] hover:text-[#0077B6] truncate max-w-[200px] whitespace-nowrap transition-colors"
                                 title={doc.candidate_email}
                               >
                                 <Mail className="w-3 h-3 flex-shrink-0" />
@@ -464,11 +464,11 @@ export default function DocumentIssuancePage() {
 
                         {/* Role / Domain */}
                         <td className="py-3.5 px-4 min-w-[180px]">
-                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC] whitespace-nowrap">
+                          <div className="font-semibold text-[#19324D] whitespace-nowrap">
                             {doc.course_or_domain}
                           </div>
                           {doc.performance_rating && (
-                            <div className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5 whitespace-nowrap">
+                            <div className="text-[10px] text-emerald-600 mt-0.5 whitespace-nowrap">
                               ★ {doc.performance_rating}
                             </div>
                           )}
@@ -477,12 +477,12 @@ export default function DocumentIssuancePage() {
                         {/* Verification Code */}
                         <td className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#0077B6]/10 dark:bg-[#0077B6]/25 px-2 py-0.5 rounded">
+                            <span className="font-mono text-xs font-bold text-[#0077B6] bg-[#0077B6]/10 px-2 py-0.5 rounded">
                               {doc.certificate_number}
                             </span>
                             <button
                               onClick={() => handleCopyCode(doc.certificate_number)}
-                              className="p-1 rounded text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] transition-colors cursor-pointer"
+                              className="p-1 rounded text-[#71869B] hover:text-[#0077B6] transition-colors cursor-pointer"
                               title="Copy Verification Code"
                             >
                               {copiedId === doc.certificate_number ? (
@@ -495,7 +495,7 @@ export default function DocumentIssuancePage() {
                         </td>
 
                         {/* Issue Date */}
-                        <td className="py-3.5 px-4 whitespace-nowrap min-w-[120px] text-xs text-[#19324D] dark:text-[#F8FAFC]">
+                        <td className="py-3.5 px-4 whitespace-nowrap min-w-[120px] text-xs text-[#19324D]">
                           {formatDate(doc.issue_date)}
                         </td>
 
@@ -504,7 +504,7 @@ export default function DocumentIssuancePage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handlePreview(doc)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0077B6] dark:text-[#5FC8D6] bg-[#EAF3FB] dark:bg-[#1E293B] hover:bg-[#0077B6] hover:text-white transition-all cursor-pointer shadow-2xs"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0077B6] bg-[#EAF3FB] hover:bg-[#0077B6] hover:text-white transition-all cursor-pointer shadow-2xs"
                               title="Preview Document"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -513,7 +513,7 @@ export default function DocumentIssuancePage() {
 
                             <button
                               onClick={() => setDeleteTarget(doc)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#F5365C] dark:text-[#FF8080] bg-[#FDF2F2] dark:bg-[#1E293B] hover:bg-[#F5365C] hover:text-white transition-all cursor-pointer shadow-2xs"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#F5365C] bg-[#FDF2F2] hover:bg-[#F5365C] hover:text-white transition-all cursor-pointer shadow-2xs"
                               title="Delete Document"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -532,7 +532,7 @@ export default function DocumentIssuancePage() {
 
           {/* Pagination Controls */}
           {filteredDocuments.length > pageSize && (
-            <div className="py-3 px-4 border-t border-[#DFEAF2] dark:border-[#334155] flex items-center justify-between text-xs text-[#71869B] dark:text-[#94A3B8] bg-[#F8FAFC] dark:bg-[#0F172A]/50">
+            <div className="py-3 px-4 border-t border-[#DFEAF2] flex items-center justify-between text-xs text-[#71869B] bg-[#F8FAFC]">
               <div>
                 Showing {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, filteredDocuments.length)} of {filteredDocuments.length} documents
               </div>
@@ -540,17 +540,17 @@ export default function DocumentIssuancePage() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Prev
                 </button>
-                <span className="px-2 font-medium text-[#19324D] dark:text-[#F8FAFC]">
+                <span className="px-2 font-medium text-[#19324D]">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Next
                 </button>
@@ -606,7 +606,7 @@ export default function DocumentIssuancePage() {
             <button
               type="button"
               onClick={() => handleCopyCode(detailDoc.certificate_number)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
             >
               {copiedId === detailDoc.certificate_number ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               <span>Copy Code</span>
@@ -647,7 +647,7 @@ export default function DocumentIssuancePage() {
               <SheetField label="Email" value={detailDoc.candidate_email || '—'} />
             </SheetSection>
             <SheetSection title="Verification & Metadata">
-              <SheetField label="Verification Code" value={<span className="font-mono text-[#0077B6] dark:text-[#5FC8D6]">{detailDoc.certificate_number}</span>} />
+              <SheetField label="Verification Code" value={<span className="font-mono text-[#0077B6]">{detailDoc.certificate_number}</span>} />
               <SheetField label="Document Type" value={detailDoc.document_type} />
               <SheetField label="Issue Date" value={formatDate(detailDoc.issue_date)} />
               <SheetField label="Performance Rating" value={detailDoc.performance_rating || '—'} />

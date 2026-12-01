@@ -371,22 +371,22 @@ export default function QuotationsPage() {
                   paginatedQuotations.map((q) => (
                     <div
                       key={q.id}
-                      className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                      className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono font-bold text-xs text-[#0077B6] dark:text-[#5FC8D6]">
+                            <span className="font-mono font-bold text-xs text-[#0077B6]">
                               {q.quotation_number}
                             </span>
                             <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#4689C8] border border-[#4689C8]/30 font-mono">
                               v{q.version}
                             </span>
                           </div>
-                          <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate mt-1">
+                          <div className="font-bold text-sm text-[#19324D] truncate mt-1">
                             {q.client_name}
                           </div>
-                          <div className="text-xs text-[#71869B] dark:text-[#94A3B8] truncate">
+                          <div className="text-xs text-[#71869B] truncate">
                             {q.title}
                           </div>
                         </div>
@@ -407,9 +407,9 @@ export default function QuotationsPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                         <div>
-                          <div className="font-mono font-extrabold text-sm text-[#19324D] dark:text-[#F8FAFC]">
+                          <div className="font-mono font-extrabold text-sm text-[#19324D]">
                             {formatCurrency(q.total_amount)}
                           </div>
                           <div className="text-[10px] text-[#71869B]">{formatDate(q.quotation_date)}</div>
@@ -428,7 +428,7 @@ export default function QuotationsPage() {
                           <button
                             type="button"
                             onClick={() => setDetailQuotation(q)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#4689C8]/30 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>
@@ -809,7 +809,7 @@ export default function QuotationsPage() {
                   setDetailQuotation(null);
                   handleOpenEditOrRevise(target, 'edit');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
               >
                 <Edit className="w-3.5 h-3.5 text-[#4689C8]" />
                 <span>Edit</span>
@@ -865,7 +865,7 @@ export default function QuotationsPage() {
                       handleStatusChange(detailQuotation.id, val);
                       setDetailQuotation({ ...detailQuotation, status: val });
                     }}
-                    className="w-full px-3 py-2 text-xs font-bold rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC]"
+                    className="w-full px-3 py-2 text-xs font-bold rounded-lg border border-[#DFEAF2] bg-white text-[#19324D]"
                   >
                     <option value="Draft">Draft</option>
                     <option value="Sent">Sent</option>

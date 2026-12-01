@@ -280,7 +280,7 @@ export default function ClientsPage() {
                 return (
                   <div
                     key={item.id}
-                    className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                    className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -288,7 +288,7 @@ export default function ClientsPage() {
                           <Building2 className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[#19324D] dark:text-[#F8FAFC] truncate">
+                          <div className="text-sm font-bold text-[#19324D] truncate">
                             {companyName || item.name}
                           </div>
                           {companyName && item.name && (
@@ -301,7 +301,7 @@ export default function ClientsPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                       {item.phone ? (
                         <a
                           href={waPhone ? `https://wa.me/${waPhone}` : `tel:${item.phone}`}
@@ -319,7 +319,7 @@ export default function ClientsPage() {
                       <button
                         type="button"
                         onClick={() => setDetailClient(item)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#78A9D7]/40 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>

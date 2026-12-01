@@ -56,7 +56,7 @@ export default function BottomSheetModal({
       aria-modal="true"
     >
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-[#1E293B] rounded-t-2xl lg:rounded-2xl shadow-2xl border border-[#DFEAF2] dark:border-[#334155] flex flex-col max-h-[88dvh] overflow-hidden animate-slide-up"
+        className="relative w-full max-w-2xl bg-white rounded-t-2xl lg:rounded-2xl shadow-2xl border border-[#DFEAF2] flex flex-col max-h-[88dvh] overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Mobile Drag Pill + Gradient Header */}
@@ -98,13 +98,13 @@ export default function BottomSheetModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-xs text-[#19324D] dark:text-[#F8FAFC]">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-xs text-[#19324D]">
           {children}
         </div>
 
         {/* Sticky Bottom Action Bar */}
         {footer && (
-          <div className="px-4 sm:px-6 py-3.5 border-t border-[#DFEAF2] dark:border-[#334155] bg-[#F8FAFD] dark:bg-[#0F172A] flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 border-t border-[#DFEAF2] bg-[#F8FAFD] flex flex-wrap items-center justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}
@@ -120,9 +120,9 @@ export default function BottomSheetModal({
  */
 export function SheetSection({ title, children }) {
   return (
-    <div className="bg-[#F8FAFD] dark:bg-[#0F172A]/60 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-3.5 space-y-2.5">
+    <div className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-3.5 space-y-2.5">
       {title && (
-        <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#71869B] dark:text-[#94A3B8] border-b border-[#DFEAF2] dark:border-[#334155] pb-1.5 m-0">
+        <h4 className="text-[10px] font-bold uppercase tracking-wider text-[#71869B] border-b border-[#DFEAF2] pb-1.5 m-0">
           {title}
         </h4>
       )}
@@ -139,10 +139,10 @@ export function SheetSection({ title, children }) {
 export function SheetField({ label, value, fullWidth = false, className = '' }) {
   return (
     <div className={`${fullWidth ? 'sm:col-span-2' : ''} min-w-0 ${className}`}>
-      <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#71869B] dark:text-[#94A3B8] mb-0.5">
+      <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#71869B] mb-0.5">
         {label}
       </span>
-      <div className="text-xs font-semibold text-[#19324D] dark:text-[#F8FAFC] break-words">
+      <div className="text-xs font-semibold text-[#19324D] break-words">
         {value ?? '—'}
       </div>
     </div>

@@ -32,7 +32,7 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#1E293B] rounded-t-2xl lg:rounded-xl shadow-2xl border border-[#DFEAF2] dark:border-[#334155] w-full max-w-2xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up"
+        className="bg-white rounded-t-2xl lg:rounded-xl shadow-2xl border border-[#DFEAF2] w-full max-w-2xl overflow-hidden flex flex-col max-h-[88dvh] animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         
@@ -83,7 +83,7 @@ export default function EmployeeViewModal({ isOpen, onClose, employee }) {
         </div>
 
         {/* Content Details */}
-        <div className="p-4 sm:p-6 space-y-5 text-xs text-[#19324D] dark:text-[#F8FAFC] flex-1 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-5 text-xs text-[#19324D] flex-1 overflow-y-auto">
           
           {/* Contact Details */}
           <div>

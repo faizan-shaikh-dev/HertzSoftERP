@@ -379,17 +379,17 @@ export default function InvoicesPage() {
                     return (
                       <div
                         key={item.id}
-                        className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                        className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-mono font-bold text-xs text-[#0077B6] dark:text-[#5FC8D6]">
+                            <div className="font-mono font-bold text-xs text-[#0077B6]">
                               {invNumber || item.quotation_number}
                             </div>
-                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate mt-0.5">
+                            <div className="font-bold text-sm text-[#19324D] truncate mt-0.5">
                               {item.client_name}
                             </div>
-                            <div className="text-xs text-[#71869B] dark:text-[#94A3B8] truncate">
+                            <div className="text-xs text-[#71869B] truncate">
                               {item.title}
                             </div>
                           </div>
@@ -407,9 +407,9 @@ export default function InvoicesPage() {
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                           <div>
-                            <div className="font-mono font-extrabold text-sm text-[#19324D] dark:text-[#F8FAFC]">
+                            <div className="font-mono font-extrabold text-sm text-[#19324D]">
                               {formatCurrency(item.total_amount)}
                             </div>
                             <div className="text-[10px] text-[#71869B]">{formatDate(item.quotation_date)}</div>
@@ -439,7 +439,7 @@ export default function InvoicesPage() {
                             <button
                               type="button"
                               onClick={() => setDetailInvoice(item)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#4689C8]/30 dark:border-[#334155] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#4689C8]/30 cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>View</span>
@@ -799,7 +799,7 @@ export default function InvoicesPage() {
                 <SheetField label="Estimate Ref" value={detailInvoice.quotation_number} />
                 <SheetField label="Issue Date" value={formatDate(detailInvoice.quotation_date)} />
                 <SheetField label="Line Items" value={`${detailInvoice.items_count || 1} item(s)`} />
-                <SheetField label="Total Amount" value={<span className="font-mono font-extrabold text-[#19324D] dark:text-[#F8FAFC]">{formatCurrency(detailInvoice.total_amount)}</span>} />
+                <SheetField label="Total Amount" value={<span className="font-mono font-extrabold text-[#19324D]">{formatCurrency(detailInvoice.total_amount)}</span>} />
                 <SheetField label="Tax / GST" value={<span className="font-mono">{formatCurrency(detailInvoice.tax_amount)}</span>} />
                 {invNo && <SheetField label="Amount Paid" value={<span className="font-mono text-[#20A36B]">{formatCurrency(paid)}</span>} />}
               </SheetSection>

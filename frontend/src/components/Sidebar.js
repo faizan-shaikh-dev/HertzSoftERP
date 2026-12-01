@@ -16,15 +16,12 @@ import {
   ChevronDown,
   CreditCard,
   FileSpreadsheet,
-  Sun,
-  Moon,
   UserCog,
   GraduationCap,
   FileText,
   Wallet,
   Receipt
 } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
 
 const NAV_ITEMS = [
   {
@@ -93,7 +90,6 @@ const HR_ITEMS = [
 
 export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) {
   const pathname = usePathname();
-  const { theme, toggleTheme, isDark, mounted } = useTheme();
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   useEffect(() => {
@@ -155,14 +151,14 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
       {/* Sidebar Container: w-64 when expanded, w-20 when collapsed on desktop */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-white dark:bg-[#0F172A] border-r border-[#DFEAF2] dark:border-[#1E293B] flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed top-0 bottom-0 left-0 z-50 bg-white border-r border-[#DFEAF2] flex flex-col transition-all duration-300 ease-in-out ${
           effectiveCollapsed ? 'lg:w-20' : 'lg:w-64'
         } w-64 ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className={`h-16 sm:h-20 border-b border-[#DFEAF2] dark:border-[#1E293B] flex items-center bg-white dark:bg-[#0F172A] ${
+        <div className={`h-16 sm:h-20 border-b border-[#DFEAF2] flex items-center bg-white ${
           effectiveCollapsed ? 'justify-center px-2' : 'justify-between px-5 sm:px-6'
         }`}>
           <Link 
@@ -172,7 +168,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             title="Hertzsoft ERP Portal"
           >
             {effectiveCollapsed ? (
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC] dark:bg-[#1E293B] p-1.5 flex-shrink-0 flex items-center justify-center shadow-2xs">
+              <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#DFEAF2] bg-[#F4F8FC] p-1.5 flex-shrink-0 flex items-center justify-center shadow-2xs">
                 <Image
                   src="/logo-icon.svg"
                   alt="Hertzsoft Logo"
@@ -184,7 +180,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               </div>
             ) : (
               <div className="flex flex-col items-start py-1">
-                <div className="dark:bg-white/10 dark:px-2.5 dark:py-1 dark:rounded-md transition-colors">
+                <div className="transition-colors">
                   <Image
                     src="/logo.svg"
                     alt="Hertzsoft Technologies"
@@ -203,7 +199,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
             {/* Close button on mobile */}
             <button
               onClick={onClose}
-              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#EAF3FB] dark:hover:bg-[#1E293B] lg:hidden cursor-pointer"
+              className="p-1.5 rounded-md text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] lg:hidden cursor-pointer"
               aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
@@ -216,11 +212,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           effectiveCollapsed ? 'px-2' : 'px-3.5'
         }`}>
           {!effectiveCollapsed ? (
-            <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-[#71869B] dark:text-[#64748B]">
+            <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-[#71869B]">
               Navigation
             </div>
           ) : (
-            <div className="w-8 h-[1px] bg-[#DFEAF2] dark:bg-[#1E293B] mx-auto my-2" />
+            <div className="w-8 h-[1px] bg-[#DFEAF2] mx-auto my-2" />
           )}
 
           {NAV_ITEMS.map((item) => {
@@ -245,12 +241,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                     : 'gap-3 px-3.5 py-2.5 mx-0.5'
                 } ${
                   isActive
-                    ? 'bg-[#EAF3FB] dark:bg-[#1E293B] text-[#0077B6] dark:text-[#5FC8D6] font-bold shadow-2xs border border-[#0077B6]/20 dark:border-[#5FC8D6]/30'
-                    : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B] font-medium'
+                    ? 'bg-[#EAF3FB] text-[#0077B6] font-bold shadow-2xs border border-[#0077B6]/20'
+                    : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                 }`}
               >
                 <Icon className={`w-5 h-5 flex-shrink-0 ${
-                  isActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8] group-hover:text-[#19324D] dark:group-hover:text-[#F8FAFC]'
+                  isActive ? 'text-[#0077B6]' : 'text-[#71869B] group-hover:text-[#19324D]'
                 }`} />
 
                 {!effectiveCollapsed && (
@@ -261,7 +257,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
                 {/* Floating Tooltip when sidebar is collapsed */}
                 {effectiveCollapsed && (
-                  <span className="pointer-events-none absolute left-full ml-3 hidden group-hover:flex items-center px-2.5 py-1 text-xs font-semibold text-white bg-[#19324D] dark:bg-[#1E293B] dark:border dark:border-[#334155] rounded-md shadow-lg whitespace-nowrap z-50">
+                  <span className="pointer-events-none absolute left-full ml-3 hidden group-hover:flex items-center px-2.5 py-1 text-xs font-semibold text-white bg-[#19324D] rounded-md shadow-lg whitespace-nowrap z-50">
                     {item.label}
                   </span>
                 )}
@@ -278,24 +274,24 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   onClick={() => setIsFinanceOpen(!isFinanceOpen)}
                   className={`w-full flex items-center justify-between text-xs sm:text-sm rounded-lg transition-colors px-3.5 py-2.5 mx-0.5 cursor-pointer ${
                     isFinanceActive
-                      ? 'bg-[#EAF3FB]/70 dark:bg-[#1E293B]/70 text-[#0077B6] dark:text-[#5FC8D6] font-bold'
-                      : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B] font-medium'
+                      ? 'bg-[#EAF3FB]/70 text-[#0077B6] font-bold'
+                      : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <Wallet className={`w-5 h-5 flex-shrink-0 ${
-                      isFinanceActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8]'
+                      isFinanceActive ? 'text-[#0077B6]' : 'text-[#71869B]'
                     }`} />
                     <span className="truncate">Finance</span>
                   </div>
                   <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
-                    isFinanceOpen ? 'rotate-180 text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#64748B]'
+                    isFinanceOpen ? 'rotate-180 text-[#0077B6]' : 'text-[#71869B]'
                   }`} />
                 </button>
 
                 {/* Sub-items */}
                 {isFinanceOpen && (
-                  <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-[#0077B6]/25 dark:border-[#5FC8D6]/25 ml-5 my-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-[#0077B6]/25 ml-5 my-1 animate-in fade-in slide-in-from-top-1 duration-150">
                     {FINANCE_ITEMS.map((subItem) => {
                       const SubIcon = subItem.icon;
                       const isSubActive = pathname === subItem.href || (subItem.href !== '/' && pathname.startsWith(subItem.href + '/'));
@@ -308,11 +304,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                           className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors ${
                             isSubActive
                               ? 'bg-[#0077B6] text-white font-bold shadow-xs'
-                              : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B] font-medium'
+                              : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                           }`}
                         >
                           <SubIcon className={`w-4 h-4 flex-shrink-0 ${
-                            isSubActive ? 'text-white' : 'text-[#71869B] dark:text-[#94A3B8]'
+                            isSubActive ? 'text-white' : 'text-[#71869B]'
                           }`} />
                           <span className="truncate">{subItem.label}</span>
                         </Link>
@@ -330,18 +326,18 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   title="Finance"
                   className={`flex items-center justify-center p-2.5 w-11 h-11 mx-auto rounded-lg transition-colors ${
                     isFinanceActive
-                      ? 'bg-[#EAF3FB] dark:bg-[#1E293B] text-[#0077B6] dark:text-[#5FC8D6] font-bold shadow-2xs border border-[#0077B6]/20 dark:border-[#5FC8D6]/30'
-                      : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B]'
+                      ? 'bg-[#EAF3FB] text-[#0077B6] font-bold shadow-2xs border border-[#0077B6]/20'
+                      : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC]'
                   }`}
                 >
                   <Wallet className={`w-5 h-5 flex-shrink-0 ${
-                    isFinanceActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8]'
+                    isFinanceActive ? 'text-[#0077B6]' : 'text-[#71869B]'
                   }`} />
                 </Link>
 
                 {/* Collapsed Hover Flyout */}
-                <div className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity absolute left-full ml-3 top-0 w-52 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl shadow-xl p-2 z-50 space-y-1">
-                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71869B] dark:text-[#64748B] border-b border-[#DFEAF2] dark:border-[#334155]/60 mb-1">
+                <div className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity absolute left-full ml-3 top-0 w-52 bg-white border border-[#DFEAF2] rounded-xl shadow-xl p-2 z-50 space-y-1">
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71869B] border-b border-[#DFEAF2] mb-1">
                     Finance
                   </div>
                   {FINANCE_ITEMS.map((subItem) => {
@@ -356,7 +352,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                         className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
                           isSubActive
                             ? 'bg-[#0077B6] text-white font-bold'
-                            : 'text-[#19324D] dark:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#334155]/50 font-medium'
+                            : 'text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                         }`}
                       >
                         <SubIcon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -378,24 +374,24 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   onClick={() => setIsHrOpen(!isHrOpen)}
                   className={`w-full flex items-center justify-between text-xs sm:text-sm rounded-lg transition-colors px-3.5 py-2.5 mx-0.5 cursor-pointer ${
                     isHrActive
-                      ? 'bg-[#EAF3FB]/70 dark:bg-[#1E293B]/70 text-[#0077B6] dark:text-[#5FC8D6] font-bold'
-                      : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B] font-medium'
+                      ? 'bg-[#EAF3FB]/70 text-[#0077B6] font-bold'
+                      : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <UserCog className={`w-5 h-5 flex-shrink-0 ${
-                      isHrActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8]'
+                      isHrActive ? 'text-[#0077B6]' : 'text-[#71869B]'
                     }`} />
                     <span className="truncate">Human Resources</span>
                   </div>
                   <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${
-                    isHrOpen ? 'rotate-180 text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#64748B]'
+                    isHrOpen ? 'rotate-180 text-[#0077B6]' : 'text-[#71869B]'
                   }`} />
                 </button>
 
                 {/* Sub-items */}
                 {isHrOpen && (
-                  <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-[#0077B6]/25 dark:border-[#5FC8D6]/25 ml-5 my-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-[#0077B6]/25 ml-5 my-1 animate-in fade-in slide-in-from-top-1 duration-150">
                     {HR_ITEMS.map((subItem) => {
                       const SubIcon = subItem.icon;
                       const isSubActive = pathname === subItem.href || (subItem.href === '/hr/documents' && pathname === '/certificates');
@@ -408,11 +404,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                           className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors ${
                             isSubActive
                               ? 'bg-[#0077B6] text-white font-bold shadow-xs'
-                              : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B] font-medium'
+                              : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                           }`}
                         >
                           <SubIcon className={`w-4 h-4 flex-shrink-0 ${
-                            isSubActive ? 'text-white' : 'text-[#71869B] dark:text-[#94A3B8]'
+                            isSubActive ? 'text-white' : 'text-[#71869B]'
                           }`} />
                           <span className="truncate">{subItem.label}</span>
                         </Link>
@@ -430,18 +426,18 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                   title="Human Resources"
                   className={`flex items-center justify-center p-2.5 w-11 h-11 mx-auto rounded-lg transition-colors ${
                     isHrActive
-                      ? 'bg-[#EAF3FB] dark:bg-[#1E293B] text-[#0077B6] dark:text-[#5FC8D6] font-bold shadow-2xs border border-[#0077B6]/20 dark:border-[#5FC8D6]/30'
-                      : 'text-[#71869B] dark:text-[#94A3B8] hover:text-[#19324D] dark:hover:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#1E293B]'
+                      ? 'bg-[#EAF3FB] text-[#0077B6] font-bold shadow-2xs border border-[#0077B6]/20'
+                      : 'text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC]'
                   }`}
                 >
                   <UserCog className={`w-5 h-5 flex-shrink-0 ${
-                    isHrActive ? 'text-[#0077B6] dark:text-[#5FC8D6]' : 'text-[#71869B] dark:text-[#94A3B8]'
+                    isHrActive ? 'text-[#0077B6]' : 'text-[#71869B]'
                   }`} />
                 </Link>
 
                 {/* Collapsed Hover Flyout */}
-                <div className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity absolute left-full ml-3 top-0 w-52 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl shadow-xl p-2 z-50 space-y-1">
-                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71869B] dark:text-[#64748B] border-b border-[#DFEAF2] dark:border-[#334155]/60 mb-1">
+                <div className="pointer-events-none group-hover:pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity absolute left-full ml-3 top-0 w-52 bg-white border border-[#DFEAF2] rounded-xl shadow-xl p-2 z-50 space-y-1">
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71869B] border-b border-[#DFEAF2] mb-1">
                     Human Resources
                   </div>
                   {HR_ITEMS.map((subItem) => {
@@ -456,7 +452,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
                         className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
                           isSubActive
                             ? 'bg-[#0077B6] text-white font-bold'
-                            : 'text-[#19324D] dark:text-[#F8FAFC] hover:bg-[#F4F8FC] dark:hover:bg-[#334155]/50 font-medium'
+                            : 'text-[#19324D] hover:bg-[#F4F8FC] font-medium'
                         }`}
                       >
                         <SubIcon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -470,31 +466,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           </div>
         </div>
 
-        {/* Clean Footer with Theme Switcher & Version */}
-        <div className="py-3 px-3 border-t border-[#DFEAF2] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B132B] text-center space-y-2">
-          {/* Quick theme toggle */}
-          <button
-            onClick={toggleTheme}
-            type="button"
-            className={`w-full flex items-center justify-center gap-2 py-1.5 rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-semibold text-[#19324D] dark:text-[#F8FAFC] hover:bg-slate-50 dark:hover:bg-[#253349] transition-colors cursor-pointer ${
-              effectiveCollapsed ? 'px-1' : 'px-3'
-            }`}
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          >
-            {mounted && isDark ? (
-              <>
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-                {!effectiveCollapsed && <span>Light Mode</span>}
-              </>
-            ) : (
-              <>
-                <Moon className="w-3.5 h-3.5 text-[#0077B6]" />
-                {!effectiveCollapsed && <span>Dark Mode</span>}
-              </>
-            )}
-          </button>
-
-          <p className="text-[10px] font-semibold text-[#71869B] dark:text-[#64748B] uppercase tracking-wider truncate">
+        {/* Clean Footer with Version */}
+        <div className="py-3 px-3 border-t border-[#DFEAF2] bg-[#F8FAFC] text-center">
+          <p className="text-[10px] font-semibold text-[#71869B] uppercase tracking-wider truncate">
             {!effectiveCollapsed ? 'Hertzsoft ERP • v2.0' : 'v2.0'}
           </p>
         </div>
@@ -504,14 +478,14 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
           <button
             onClick={onToggleCollapse}
             type="button"
-            className="hidden lg:flex items-center justify-center absolute -right-3.5 top-1/2 -translate-y-1/2 z-50 w-7 h-7 rounded-full bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] hover:border-[#0077B6] dark:hover:border-[#5FC8D6] shadow-xs hover:shadow-sm cursor-pointer group"
+            className="hidden lg:flex items-center justify-center absolute -right-3.5 top-1/2 -translate-y-1/2 z-50 w-7 h-7 rounded-full bg-white border border-[#DFEAF2] text-[#71869B] hover:text-[#0077B6] hover:border-[#0077B6] shadow-xs hover:shadow-sm cursor-pointer group"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? (
-              <ChevronRight className="w-4 h-4 text-[#0077B6] dark:text-[#5FC8D6]" />
+              <ChevronRight className="w-4 h-4 text-[#0077B6]" />
             ) : (
-              <ChevronLeft className="w-4 h-4 text-[#71869B] dark:text-[#94A3B8] group-hover:text-[#0077B6] dark:group-hover:text-[#5FC8D6]" />
+              <ChevronLeft className="w-4 h-4 text-[#71869B] group-hover:text-[#0077B6]" />
             )}
           </button>
         )}

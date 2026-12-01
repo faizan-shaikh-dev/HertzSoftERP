@@ -651,14 +651,14 @@ export default function LeadsPage() {
                 return (
                   <div
                     key={lead.id}
-                    className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
+                    className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                        <div className="font-bold text-sm text-[#19324D] truncate">
                           {lead.name}
                         </div>
-                        <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] flex items-center gap-1 mt-0.5 truncate">
+                        <div className="text-[11px] text-[#71869B] flex items-center gap-1 mt-0.5 truncate">
                           <Building2 className="w-3 h-3 text-[#4689C8] shrink-0" />
                           <span className="truncate">{lead.company_name || 'Individual Client'}</span>
                         </div>
@@ -669,11 +669,11 @@ export default function LeadsPage() {
                       </span>
                     </div>
 
-                    <div className="text-xs font-medium text-[#19324D] dark:text-[#CBD5E1] line-clamp-1">
+                    <div className="text-xs font-medium text-[#19324D] line-clamp-1">
                       {lead.service_interest || 'Custom Software Solution'}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                    <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                       {targetWhatsapp ? (
                         <a
                           href={`https://wa.me/${waPhone}`}
@@ -695,7 +695,7 @@ export default function LeadsPage() {
                             setEditingLead(lead);
                             setIsLeadModalOpen(true);
                           }}
-                          className="p-1.5 rounded-lg text-[#4689C8] bg-[#F4F8FC] dark:bg-[#0F172A] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                          className="p-1.5 rounded-lg text-[#4689C8] bg-[#F4F8FC] border border-[#DFEAF2] cursor-pointer"
                           title="Edit Inquiry"
                         >
                           <Edit className="w-3.5 h-3.5" />
@@ -703,7 +703,7 @@ export default function LeadsPage() {
                         <button
                           type="button"
                           onClick={() => setDetailLead(lead)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] dark:bg-[#162C3D] dark:text-[#5FC8D6] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#78A9D7]/40 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>View</span>
@@ -1122,7 +1122,7 @@ export default function LeadsPage() {
                 setEditingLead(target);
                 setIsLeadModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] dark:text-[#F8FAFC] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
             >
               <Edit className="w-3.5 h-3.5 text-[#4689C8]" />
               <span>Edit</span>

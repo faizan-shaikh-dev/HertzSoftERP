@@ -201,15 +201,15 @@ export default function FullTimeEmployeesPage() {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Active':
-        return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'Probation':
-        return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        return 'bg-amber-50 text-amber-700 border-amber-200';
       case 'Exited':
-        return 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+        return 'bg-rose-50 text-rose-700 border-rose-200';
       case 'On Leave':
-        return 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+        return 'bg-blue-50 text-blue-700 border-blue-200';
       default:
-        return 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+        return 'bg-slate-50 text-slate-700 border-slate-200';
     }
   };
 
@@ -221,14 +221,14 @@ export default function FullTimeEmployeesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#0077B6]/10 dark:bg-[#0077B6]/20 text-[#0077B6] dark:text-[#5FC8D6] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#0077B6]/10 text-[#0077B6] flex items-center justify-center">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D] dark:text-[#F8FAFC]">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D]">
                   Staff & Core Team
                 </h1>
-                <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-xs sm:text-sm text-[#71869B] mt-0.5">
                   Manage full-time employees, designations, compensation, and active service records.
                 </p>
               </div>
@@ -239,7 +239,7 @@ export default function FullTimeEmployeesPage() {
             <button
               onClick={() => fetchEmployees(true)}
               disabled={loading}
-              className="p-2.5 rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] transition-colors cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#0077B6] transition-colors cursor-pointer shadow-2xs"
               title="Refresh Directory"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0077B6]' : ''}`} />
@@ -250,7 +250,7 @@ export default function FullTimeEmployeesPage() {
                 setOfferLetterCandidate(null);
                 setIsOfferLetterModalOpen(true);
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-[#0072BC]/30 bg-blue-50/80 dark:bg-blue-950/40 text-[#0072BC] dark:text-[#5FC8D6] text-xs sm:text-sm font-semibold hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-[#0072BC]/30 bg-blue-50/80 text-[#0072BC] text-xs sm:text-sm font-semibold hover:bg-blue-100 transition-all cursor-pointer shadow-2xs"
               title="Issue Official Document"
             >
               <FileText className="w-4 h-4" />
@@ -268,11 +268,11 @@ export default function FullTimeEmployeesPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Search */}
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B] dark:text-[#64748B]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B]" />
               <input
                 type="text"
                 placeholder="Search by name, code, phone, role..."
@@ -281,7 +281,7 @@ export default function FullTimeEmployeesPage() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#71869B] dark:placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] placeholder-[#71869B] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               />
             </div>
 
@@ -293,7 +293,7 @@ export default function FullTimeEmployeesPage() {
                   setSelectedDept(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               >
                 {DEPARTMENTS.map((dept) => (
                   <option key={dept} value={dept}>{dept}</option>
@@ -309,7 +309,7 @@ export default function FullTimeEmployeesPage() {
                   setSelectedStatus(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               >
                 {STATUS_OPTIONS.map((st) => (
                   <option key={st} value={st}>{st}</option>
@@ -325,7 +325,7 @@ export default function FullTimeEmployeesPage() {
                   setSelectedWorkMode(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-[#0077B6]"
               >
                 {WORK_MODES.map((wm) => (
                   <option key={wm} value={wm}>{wm}</option>
@@ -336,16 +336,16 @@ export default function FullTimeEmployeesPage() {
         </div>
 
         {/* Directory Table */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl overflow-hidden shadow-2xs">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[#71869B] dark:text-[#94A3B8]">
+            <div className="flex flex-col items-center justify-center py-20 text-[#71869B]">
               <Loader2 className="w-8 h-8 animate-spin text-[#0077B6] mb-3" />
               <p className="text-sm font-medium">Loading staff records...</p>
             </div>
           ) : error ? (
             <div className="p-8 text-center">
               <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>
+              <p className="text-sm font-semibold text-rose-600">{error}</p>
               <button
                 onClick={() => fetchEmployees(true)}
                 className="mt-3 text-xs font-semibold text-[#0077B6] hover:underline"
@@ -355,13 +355,13 @@ export default function FullTimeEmployeesPage() {
             </div>
           ) : paginatedEmployees.length === 0 ? (
             <div className="py-16 px-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-[#EAF3FB] dark:bg-[#334155]/50 text-[#0077B6] dark:text-[#5FC8D6] flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 rounded-full bg-[#EAF3FB] text-[#0077B6] flex items-center justify-center mx-auto mb-4">
                 <Users className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-[#19324D] dark:text-[#F8FAFC]">
+              <h3 className="text-base font-bold text-[#19324D]">
                 No full-time employees found
               </h3>
-              <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] max-w-md mx-auto mt-1">
+              <p className="text-xs sm:text-sm text-[#71869B] max-w-md mx-auto mt-1">
                 {searchQuery || selectedDept !== 'All Departments' || selectedStatus !== 'All Statuses' || selectedWorkMode !== 'All Modes'
                   ? 'No employees match the applied filter criteria. Try resetting filters.'
                   : 'Start onboarding your core team by adding your first full-time employee record.'}
@@ -389,7 +389,7 @@ export default function FullTimeEmployeesPage() {
                   return (
                     <div
                       key={emp.id}
-                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
@@ -397,14 +397,14 @@ export default function FullTimeEmployeesPage() {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                            <div className="font-bold text-sm text-[#19324D] truncate">
                               {emp.name}
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                              <span className="font-mono text-[10px] font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#0077B6]/10 dark:bg-[#0077B6]/25 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-[10px] font-bold text-[#0077B6] bg-[#0077B6]/10 px-1.5 py-0.5 rounded">
                                 {emp.employee_code || 'HE-EMP'}
                               </span>
-                              <span className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                              <span className="text-[11px] text-[#71869B] truncate">
                                 {emp.designation || 'Specialist'}
                               </span>
                             </div>
@@ -415,9 +415,9 @@ export default function FullTimeEmployeesPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                         <div>
-                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="font-mono text-xs font-bold text-emerald-600">
                             {formatCurrency(emp.salary_monthly)}
                           </span>
                           <span className="text-[10px] text-[#71869B] ml-1">/mo</span>
@@ -426,21 +426,21 @@ export default function FullTimeEmployeesPage() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => handleOpenOfferLetter(emp)}
-                            className="p-1.5 rounded-lg text-[#0072BC] dark:text-[#5FC8D6] bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#0072BC] bg-white border border-[#DFEAF2] cursor-pointer"
                             title="Issue Official Document"
                           >
                             <FileText className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleOpenEdit(emp)}
-                            className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            className="p-1.5 rounded-lg text-amber-600 bg-white border border-[#DFEAF2] cursor-pointer"
                             title="Edit Employee"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleOpenView(emp)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#EAF3FB] dark:bg-[#162C3D] border border-[#78A9D7]/40 dark:border-[#334155] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-[#0077B6] bg-[#EAF3FB] border border-[#78A9D7]/40 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>
@@ -456,7 +456,7 @@ export default function FullTimeEmployeesPage() {
               <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1100px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
+                  <tr className="border-b border-[#DFEAF2] bg-[#F4F8FC]/70 text-[#19324D] font-bold text-[11px] uppercase tracking-wider">
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px]">Employee Profile</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[200px]">Contact Details</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[190px]">Department & Role</th>
@@ -466,7 +466,7 @@ export default function FullTimeEmployeesPage() {
                     <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DFEAF2] dark:divide-[#334155]">
+                <tbody className="divide-y divide-[#DFEAF2]">
                   {paginatedEmployees.map((emp) => {
                     const initials = (emp.name || 'E')
                       .split(' ')
@@ -478,7 +478,7 @@ export default function FullTimeEmployeesPage() {
                     return (
                       <tr 
                         key={emp.id}
-                        className="hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/70 transition-colors"
+                        className="hover:bg-[#F8FAFC] transition-colors"
                       >
                         {/* Profile & Code */}
                         <td className="py-3.5 px-4 min-w-[240px]">
@@ -488,15 +488,15 @@ export default function FullTimeEmployeesPage() {
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-nowrap">
-                                <span className="font-bold text-[#19324D] dark:text-[#F8FAFC] hover:text-[#0077B6] cursor-pointer whitespace-nowrap" onClick={() => handleOpenView(emp)}>
+                                <span className="font-bold text-[#19324D] hover:text-[#0077B6] cursor-pointer whitespace-nowrap" onClick={() => handleOpenView(emp)}>
                                   {emp.name}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap">
-                                <span className="font-mono text-[10px] font-bold text-[#0077B6] dark:text-[#5FC8D6] bg-[#0077B6]/10 dark:bg-[#0077B6]/25 px-1.5 py-0.5 rounded whitespace-nowrap">
+                                <span className="font-mono text-[10px] font-bold text-[#0077B6] bg-[#0077B6]/10 px-1.5 py-0.5 rounded whitespace-nowrap">
                                   {emp.employee_code || 'HE-EMP'}
                                 </span>
-                                <span className="text-[10px] text-[#71869B] dark:text-[#64748B] border border-[#DFEAF2] dark:border-[#334155] px-1 rounded whitespace-nowrap">
+                                <span className="text-[10px] text-[#71869B] border border-[#DFEAF2] px-1 rounded whitespace-nowrap">
                                   {emp.work_mode || 'On-site'}
                                 </span>
                               </div>
@@ -521,13 +521,13 @@ export default function FullTimeEmployeesPage() {
                                 <span className="tabular-nums">{emp.phone}</span>
                               </a>
                             ) : (
-                              <span className="text-xs text-[#71869B] dark:text-[#64748B]">—</span>
+                              <span className="text-xs text-[#71869B]">—</span>
                             )}
 
                             {emp.email && (
                               <a
                                 href={`mailto:${emp.email}`}
-                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] truncate max-w-[200px] whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] hover:text-[#0077B6] truncate max-w-[200px] whitespace-nowrap transition-colors"
                                 title={emp.email}
                               >
                                 <Mail className="w-3 h-3 flex-shrink-0" />
@@ -539,30 +539,30 @@ export default function FullTimeEmployeesPage() {
 
                         {/* Department & Role */}
                         <td className="py-3.5 px-4 min-w-[190px]">
-                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC] whitespace-nowrap">
+                          <div className="font-semibold text-[#19324D] whitespace-nowrap">
                             {emp.designation || 'Specialist'}
                           </div>
-                          <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] whitespace-nowrap">
+                          <div className="text-[11px] text-[#71869B] whitespace-nowrap">
                             {emp.department}
                           </div>
                         </td>
 
                         {/* Joining & Probation */}
                         <td className="py-3.5 px-4 min-w-[160px] whitespace-nowrap">
-                          <div className="text-xs font-medium text-[#19324D] dark:text-[#F8FAFC]">
+                          <div className="text-xs font-medium text-[#19324D]">
                             {formatDate(emp.joining_date)}
                           </div>
-                          <div className="text-[10px] text-[#71869B] dark:text-[#64748B] mt-0.5">
+                          <div className="text-[10px] text-[#71869B] mt-0.5">
                             {emp.probation_period_months ? `${emp.probation_period_months} Mo Probation` : 'Regular'}
                           </div>
                         </td>
 
                         {/* Monthly CTC */}
                         <td className="py-3.5 px-4 min-w-[120px] whitespace-nowrap">
-                          <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="font-mono text-xs font-bold text-emerald-600">
                             {formatCurrency(emp.salary_monthly)}
                           </span>
-                          <span className="text-[10px] text-[#71869B] dark:text-[#64748B] ml-1">/mo</span>
+                          <span className="text-[10px] text-[#71869B] ml-1">/mo</span>
                         </td>
 
                         {/* Status */}
@@ -577,28 +577,28 @@ export default function FullTimeEmployeesPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleOpenOfferLetter(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-[#0072BC] dark:hover:text-[#5FC8D6] hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-[#0072BC] hover:bg-blue-50 transition-colors cursor-pointer"
                               title="Issue Official Document"
                             >
                               <FileText className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleOpenView(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] hover:bg-[#EAF3FB] dark:hover:bg-[#334155] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-[#0077B6] hover:bg-[#EAF3FB] transition-colors cursor-pointer"
                               title="View Full Profile"
                             >
                               <Eye className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleOpenEdit(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
                               title="Edit Employee"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => setDeleteTarget(emp)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                               title="Delete Record"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -616,7 +616,7 @@ export default function FullTimeEmployeesPage() {
 
           {/* Pagination Controls */}
           {filteredEmployees.length > pageSize && (
-            <div className="py-3 px-4 border-t border-[#DFEAF2] dark:border-[#334155] flex items-center justify-between text-xs text-[#71869B] dark:text-[#94A3B8] bg-[#F8FAFC] dark:bg-[#0F172A]/50">
+            <div className="py-3 px-4 border-t border-[#DFEAF2] flex items-center justify-between text-xs text-[#71869B] bg-[#F8FAFC]">
               <div>
                 Showing {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, filteredEmployees.length)} of {filteredEmployees.length} employees
               </div>
@@ -624,17 +624,17 @@ export default function FullTimeEmployeesPage() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Prev
                 </button>
-                <span className="px-2 font-medium text-[#19324D] dark:text-[#F8FAFC]">
+                <span className="px-2 font-medium text-[#19324D]">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Next
                 </button>

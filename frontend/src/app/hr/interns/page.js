@@ -198,13 +198,13 @@ export default function TraineesAndInternsPage() {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'Active':
-        return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       case 'Completed':
-        return 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800';
+        return 'bg-purple-50 text-purple-700 border-purple-200';
       case 'Exited':
-        return 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+        return 'bg-rose-50 text-rose-700 border-rose-200';
       default:
-        return 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+        return 'bg-slate-50 text-slate-700 border-slate-200';
     }
   };
 
@@ -216,14 +216,14 @@ export default function TraineesAndInternsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D] dark:text-[#F8FAFC]">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#19324D]">
                   Trainees & Interns
                 </h1>
-                <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] mt-0.5">
+                <p className="text-xs sm:text-sm text-[#71869B] mt-0.5">
                   Manage internship tenures, college affiliations, mentor allocations, and stipend records.
                 </p>
               </div>
@@ -234,7 +234,7 @@ export default function TraineesAndInternsPage() {
             <button
               onClick={() => fetchInterns(true)}
               disabled={loading}
-              className="p-2.5 rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] transition-colors cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#0077B6] transition-colors cursor-pointer shadow-2xs"
               title="Refresh Registry"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#0077B6]' : ''}`} />
@@ -245,7 +245,7 @@ export default function TraineesAndInternsPage() {
                 setInternDocCandidate(null);
                 setIsInternDocModalOpen(true);
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-purple-500/30 bg-purple-50/80 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-xs sm:text-sm font-semibold hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-all cursor-pointer shadow-2xs"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-purple-500/30 bg-purple-50/80 text-purple-700 text-xs sm:text-sm font-semibold hover:bg-purple-100 transition-all cursor-pointer shadow-2xs"
               title="Issue Intern Document (Offer / Experience)"
             >
               <FileText className="w-4 h-4" />
@@ -263,11 +263,11 @@ export default function TraineesAndInternsPage() {
         </div>
 
         {/* Filter Bar */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Search */}
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B] dark:text-[#64748B]" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71869B]" />
               <input
                 type="text"
                 placeholder="Search by name, code, college, mentor..."
@@ -276,7 +276,7 @@ export default function TraineesAndInternsPage() {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] placeholder-[#71869B] dark:placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] placeholder-[#71869B] focus:outline-none focus:ring-2 focus:ring-purple-500"
               />
             </div>
 
@@ -288,7 +288,7 @@ export default function TraineesAndInternsPage() {
                   setSelectedDomain(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-purple-500"
               >
                 {DOMAINS.map((dom) => (
                   <option key={dom} value={dom}>{dom}</option>
@@ -304,7 +304,7 @@ export default function TraineesAndInternsPage() {
                   setSelectedStatus(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-purple-500"
               >
                 {STATUS_OPTIONS.map((st) => (
                   <option key={st} value={st}>{st}</option>
@@ -320,7 +320,7 @@ export default function TraineesAndInternsPage() {
                   setSelectedStipend(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#0F172A] text-[#19324D] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-[#DFEAF2] bg-white text-[#19324D] focus:outline-none focus:ring-2 focus:ring-purple-500"
               >
                 {STIPEND_OPTIONS.map((sp) => (
                   <option key={sp} value={sp}>{sp}</option>
@@ -331,16 +331,16 @@ export default function TraineesAndInternsPage() {
         </div>
 
         {/* Directory Table */}
-        <div className="bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#DFEAF2] rounded-xl overflow-hidden shadow-2xs">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[#71869B] dark:text-[#94A3B8]">
+            <div className="flex flex-col items-center justify-center py-20 text-[#71869B]">
               <Loader2 className="w-8 h-8 animate-spin text-purple-600 mb-3" />
               <p className="text-sm font-medium">Loading trainee directory...</p>
             </div>
           ) : error ? (
             <div className="p-8 text-center">
               <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>
+              <p className="text-sm font-semibold text-rose-600">{error}</p>
               <button
                 onClick={() => fetchInterns(true)}
                 className="mt-3 text-xs font-semibold text-purple-600 hover:underline"
@@ -350,13 +350,13 @@ export default function TraineesAndInternsPage() {
             </div>
           ) : paginatedInterns.length === 0 ? (
             <div className="py-16 px-4 text-center">
-              <div className="w-16 h-16 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mx-auto mb-4">
                 <GraduationCap className="w-8 h-8" />
               </div>
-              <h3 className="text-base font-bold text-[#19324D] dark:text-[#F8FAFC]">
+              <h3 className="text-base font-bold text-[#19324D]">
                 No trainee or intern records found
               </h3>
-              <p className="text-xs sm:text-sm text-[#71869B] dark:text-[#94A3B8] max-w-md mx-auto mt-1">
+              <p className="text-xs sm:text-sm text-[#71869B] max-w-md mx-auto mt-1">
                 {searchQuery || selectedDomain !== 'All Domains' || selectedStatus !== 'All Statuses' || selectedStipend !== 'All Stipends'
                   ? 'No trainees match the current filters. Try resetting search criteria.'
                   : 'Start tracking your internships, college candidates, and mentorship allocations by adding a record.'}
@@ -384,7 +384,7 @@ export default function TraineesAndInternsPage() {
                   return (
                     <div
                       key={intern.id}
-                      className="bg-[#F8FAFD] dark:bg-[#0F172A]/70 border border-[#DFEAF2] dark:border-[#334155] rounded-xl p-4 flex flex-col justify-between gap-3"
+                      className="bg-[#F8FAFD] border border-[#DFEAF2] rounded-xl p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
@@ -392,14 +392,14 @@ export default function TraineesAndInternsPage() {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-sm text-[#19324D] dark:text-[#F8FAFC] truncate">
+                            <div className="font-bold text-sm text-[#19324D] truncate">
                               {intern.name}
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                              <span className="font-mono text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-1.5 py-0.5 rounded">
+                              <span className="font-mono text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">
                                 {intern.employee_code || 'HE-INT'}
                               </span>
-                              <span className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                              <span className="text-[11px] text-[#71869B] truncate">
                                 {intern.designation || intern.department}
                               </span>
                             </div>
@@ -410,17 +410,17 @@ export default function TraineesAndInternsPage() {
                         </span>
                       </div>
 
-                      <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate">
+                      <div className="text-[11px] text-[#71869B] truncate">
                         {intern.college_name || intern.university_name || 'Affiliated College'}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2] dark:border-[#334155]">
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#DFEAF2]">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                             {intern.internship_duration || '3 Months'}
                           </span>
                           {intern.is_paid && intern.stipend_monthly ? (
-                            <span className="font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-mono text-[11px] font-bold text-emerald-600">
                               {formatCurrency(intern.stipend_monthly)}/mo
                             </span>
                           ) : (
@@ -431,21 +431,21 @@ export default function TraineesAndInternsPage() {
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => handleOpenIssueDoc(intern)}
-                            className="p-1.5 rounded-lg text-purple-600 dark:text-purple-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            className="p-1.5 rounded-lg text-purple-600 bg-white border border-[#DFEAF2] cursor-pointer"
                             title="Issue Intern Document"
                           >
                             <FileText className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleOpenEdit(intern)}
-                            className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 bg-white dark:bg-[#1E293B] border border-[#DFEAF2] dark:border-[#334155] cursor-pointer"
+                            className="p-1.5 rounded-lg text-amber-600 bg-white border border-[#DFEAF2] cursor-pointer"
                             title="Edit Intern"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleOpenView(intern)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-700 bg-purple-50 border border-purple-200 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>View</span>
@@ -461,7 +461,7 @@ export default function TraineesAndInternsPage() {
               <div className="hidden lg:block overflow-x-auto rounded-xl">
               <table className="w-full min-w-[1240px] text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-[#DFEAF2] dark:border-[#334155] bg-[#F4F8FC]/70 dark:bg-[#0F172A]/70 text-[#19324D] dark:text-[#94A3B8] font-bold text-[11px] uppercase tracking-wider">
+                  <tr className="border-b border-[#DFEAF2] bg-[#F4F8FC]/70 text-[#19324D] font-bold text-[11px] uppercase tracking-wider">
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px]">Trainee Profile</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[200px]">Contact Details</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[230px]">College & Degree</th>
@@ -472,7 +472,7 @@ export default function TraineesAndInternsPage() {
                     <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[160px]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DFEAF2] dark:divide-[#334155]">
+                <tbody className="divide-y divide-[#DFEAF2]">
                   {paginatedInterns.map((intern) => {
                     const initials = (intern.name || 'I')
                       .split(' ')
@@ -484,7 +484,7 @@ export default function TraineesAndInternsPage() {
                     return (
                       <tr 
                         key={intern.id}
-                        className="hover:bg-[#F8FAFC] dark:hover:bg-[#1E293B]/70 transition-colors"
+                        className="hover:bg-[#F8FAFC] transition-colors"
                       >
                         {/* Profile & Code */}
                         <td className="py-3.5 px-4 min-w-[240px]">
@@ -494,15 +494,15 @@ export default function TraineesAndInternsPage() {
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-nowrap">
-                                <span className="font-bold text-[#19324D] dark:text-[#F8FAFC] hover:text-purple-600 cursor-pointer whitespace-nowrap" onClick={() => handleOpenView(intern)}>
+                                <span className="font-bold text-[#19324D] hover:text-purple-600 cursor-pointer whitespace-nowrap" onClick={() => handleOpenView(intern)}>
                                   {intern.name}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap">
-                                <span className="font-mono text-[10px] font-bold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/50 px-1.5 py-0.5 rounded whitespace-nowrap">
+                                <span className="font-mono text-[10px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded whitespace-nowrap">
                                   {intern.employee_code || 'HE-INT'}
                                 </span>
-                                <span className="text-[10px] text-[#71869B] dark:text-[#64748B] border border-[#DFEAF2] dark:border-[#334155] px-1 rounded whitespace-nowrap">
+                                <span className="text-[10px] text-[#71869B] border border-[#DFEAF2] px-1 rounded whitespace-nowrap">
                                   {intern.work_mode || 'On-site'}
                                 </span>
                               </div>
@@ -527,13 +527,13 @@ export default function TraineesAndInternsPage() {
                                 <span className="tabular-nums">{intern.phone}</span>
                               </a>
                             ) : (
-                              <span className="text-xs text-[#71869B] dark:text-[#64748B]">—</span>
+                              <span className="text-xs text-[#71869B]">—</span>
                             )}
 
                             {intern.email && (
                               <a
                                 href={`mailto:${intern.email}`}
-                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] dark:text-[#94A3B8] hover:text-[#0077B6] dark:hover:text-[#5FC8D6] truncate max-w-[200px] whitespace-nowrap transition-colors"
+                                className="inline-flex items-center gap-1.5 text-xs text-[#71869B] hover:text-[#0077B6] truncate max-w-[200px] whitespace-nowrap transition-colors"
                                 title={intern.email}
                               >
                                 <Mail className="w-3 h-3 flex-shrink-0" />
@@ -545,13 +545,13 @@ export default function TraineesAndInternsPage() {
 
                         {/* College & Degree */}
                         <td className="py-3.5 px-4 min-w-[230px]">
-                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC] truncate max-w-[230px]" title={intern.college_name || intern.university_name || 'Affiliated College'}>
+                          <div className="font-semibold text-[#19324D] truncate max-w-[230px]" title={intern.college_name || intern.university_name || 'Affiliated College'}>
                             {intern.college_name || intern.university_name || 'Affiliated College'}
                           </div>
-                          <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] truncate max-w-[230px] flex items-center gap-1.5 mt-0.5" title={intern.degree || 'Degree Program'}>
+                          <div className="text-[11px] text-[#71869B] truncate max-w-[230px] flex items-center gap-1.5 mt-0.5" title={intern.degree || 'Degree Program'}>
                             <span>{intern.degree || 'Degree Program'}</span>
                             {intern.passing_year && (
-                              <span className="font-mono text-[10px] bg-slate-100 dark:bg-slate-800 px-1 rounded whitespace-nowrap">
+                              <span className="font-mono text-[10px] bg-slate-100 px-1 rounded whitespace-nowrap">
                                 ({intern.passing_year})
                               </span>
                             )}
@@ -560,10 +560,10 @@ export default function TraineesAndInternsPage() {
 
                         {/* Tenure & Duration */}
                         <td className="py-3.5 px-4 min-w-[170px] whitespace-nowrap">
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                             {intern.internship_duration || '3 Months'}
                           </span>
-                          <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] mt-1">
+                          <div className="text-[11px] text-[#71869B] mt-1">
                             {formatDate(intern.joining_date)}
                             {intern.internship_end_date && ` → ${formatDate(intern.internship_end_date)}`}
                           </div>
@@ -571,10 +571,10 @@ export default function TraineesAndInternsPage() {
 
                         {/* Domain & Mentor */}
                         <td className="py-3.5 px-4 min-w-[190px]">
-                          <div className="font-semibold text-[#19324D] dark:text-[#F8FAFC] whitespace-nowrap">
+                          <div className="font-semibold text-[#19324D] whitespace-nowrap">
                             {intern.designation || intern.department}
                           </div>
-                          <div className="text-[11px] text-[#71869B] dark:text-[#94A3B8] mt-0.5 whitespace-nowrap">
+                          <div className="text-[11px] text-[#71869B] mt-0.5 whitespace-nowrap">
                             {intern.mentor_name ? `Mentor: ${intern.mentor_name}` : 'Unassigned Mentor'}
                           </div>
                         </td>
@@ -583,13 +583,13 @@ export default function TraineesAndInternsPage() {
                         <td className="py-3.5 px-4 min-w-[110px] whitespace-nowrap">
                           {intern.is_paid && intern.stipend_monthly ? (
                             <div>
-                              <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                              <span className="font-mono text-xs font-bold text-emerald-600">
                                 {formatCurrency(intern.stipend_monthly)}
                               </span>
-                              <span className="text-[10px] text-[#71869B] dark:text-[#64748B] ml-0.5">/mo</span>
+                              <span className="text-[10px] text-[#71869B] ml-0.5">/mo</span>
                             </div>
                           ) : (
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
+                            <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                               Academic
                             </span>
                           )}
@@ -607,28 +607,28 @@ export default function TraineesAndInternsPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleOpenIssueDoc(intern)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
                               title="Issue Official Intern Document (Offer / Experience)"
                             >
                               <FileText className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleOpenView(intern)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
                               title="View Profile"
                             >
                               <Eye className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleOpenEdit(intern)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer"
                               title="Edit Intern"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => setDeleteTarget(intern)}
-                              className="p-1.5 rounded-md text-[#71869B] dark:text-[#94A3B8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md text-[#71869B] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                               title="Delete Record"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -646,7 +646,7 @@ export default function TraineesAndInternsPage() {
 
           {/* Pagination Controls */}
           {filteredInterns.length > pageSize && (
-            <div className="py-3 px-4 border-t border-[#DFEAF2] dark:border-[#334155] flex items-center justify-between text-xs text-[#71869B] dark:text-[#94A3B8] bg-[#F8FAFC] dark:bg-[#0F172A]/50">
+            <div className="py-3 px-4 border-t border-[#DFEAF2] flex items-center justify-between text-xs text-[#71869B] bg-[#F8FAFC]">
               <div>
                 Showing {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, filteredInterns.length)} of {filteredInterns.length} interns
               </div>
@@ -654,17 +654,17 @@ export default function TraineesAndInternsPage() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Prev
                 </button>
-                <span className="px-2 font-medium text-[#19324D] dark:text-[#F8FAFC]">
+                <span className="px-2 font-medium text-[#19324D]">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded border border-[#DFEAF2] dark:border-[#334155] bg-white dark:bg-[#1E293B] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-[#334155] transition-colors"
+                  className="px-2.5 py-1 rounded border border-[#DFEAF2] bg-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
                 >
                   Next
                 </button>
