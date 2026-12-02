@@ -230,30 +230,44 @@ export default function QuotationModal({
     const clientObj = clients.find((c) => String(c.id) === String(selectedClientId));
     const clientProjects = projects.filter((p) => String(p.client_id) === String(selectedClientId));
 
-    // If client has projects, automatically link the first project and fetch all details!
-    if (clientProjects.length === 1) {
+    // If client has projects, automatically link the latest project and populate scope + sub-project pricing!
+    if (clientProjects.length > 0) {
       handleProjectChange(clientProjects[0].id, clientProjects[0]);
       return;
     }
 
-    // If currently selected project doesn't belong to this client, clear it
-    if (projectId) {
-      const currentProj = projects.find((p) => String(p.id) === String(projectId));
-      if (currentProj && String(currentProj.client_id) !== String(selectedClientId)) {
-        setProjectId('');
-      }
-    }
+    setProjectId('');
 
-    // Auto-fetch title from client requirement or company if title is blank
-    if ((!title || title.trim() === '') && clientObj) {
-      if (clientObj.internal_notes) {
-        const match = clientObj.internal_notes.match(/(?:Requirement|Service|Project):\s*([^\n\r]+)/i);
-        if (match && match[1]) {
-          setTitle(match[1].trim());
-        }
+    // Otherwise auto-populate directly from Client & Origin Lead profile
+    if (clientObj) {
+      const autoTitle = clientObj.service_interest
+        ? (clientObj.company_name ? `${clientObj.company_name} — ${clientObj.service_interest}` : clientObj.service_interest)
+        : (clientObj.company_name ? `${clientObj.company_name} Software & Web Portal` : `${clientObj.name} Project Proposal`);
+      setTitle(autoTitle);
+
+      if (clientObj.service_interest) {
+        setProjectType(clientObj.service_interest);
       }
-      if (!title && clientObj.company_name) {
-        setTitle(`${clientObj.company_name} Software & Web Portal`);
+
+      if (!timeline || timeline.trim() === '') {
+        setTimeline('45 Days');
+      }
+
+      const leadNotes = clientObj.lead_requirement || clientObj.internal_notes || '';
+      if (leadNotes && (!notes || notes.trim() === '')) {
+        setNotes(leadNotes);
+      }
+
+      if (Number(clientObj.lead_estimated_budget || 0) > 0) {
+        setItems([
+          {
+            description: clientObj.service_interest || autoTitle,
+            quantity: 1,
+            rate: String(clientObj.lead_estimated_budget),
+            discount_percent: 0,
+            tax_percent: 0
+          }
+        ]);
       }
     }
   };
@@ -756,6 +770,23 @@ export default function QuotationModal({
                   )}
                 </div>
               </div>
+
+              {clientId && (() => {
+                const cObj = clients.find((c) => String(c.id) === String(clientId));
+                if (!cObj) return null;
+                return (
+                  <div className="px-3.5 py-2 rounded-lg bg-[#F4F8FC] border border-[#DFEAF2] text-[11px] text-[#71869B] flex items-center justify-between gap-2 flex-wrap">
+                    <span>
+                      Billing Profile: <strong className="text-[#19324D]">{cObj.company_name || cObj.name}</strong>
+                      {cObj.phone ? ` • ${cObj.phone}` : ''}
+                      {cObj.email ? ` • ${cObj.email}` : ''}
+                    </span>
+                    {cObj.billing_address && (
+                      <span className="truncate max-w-xs">{cObj.billing_address}</span>
+                    )}
+                  </div>
+                );
+              })()}
 
               {/* Title & Project Type */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

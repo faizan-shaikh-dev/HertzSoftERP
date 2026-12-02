@@ -158,15 +158,26 @@ export const createClient = async (clientData, userId) => {
   return row[0];
 };
 
-// 2. Get All Clients (with project, sub-project, module & domain/hosting counts)
+// 2. Get All Clients (with origin lead details, project/sub-project/module/domain counts for auto-fill)
 export const getClients = async ({ search }) => {
   let query = `
     SELECT c.*,
+           l.lead_number,
+           l.service_interest,
+           l.requirement AS lead_requirement,
+           l.estimated_budget AS lead_estimated_budget,
+           l.expected_decision_date AS lead_expected_decision_date,
+           l.website AS lead_website,
+           l.domain_available,
+           l.hosting_available,
+           l.city AS lead_city,
+           (SELECT dh.domain_name FROM domain_hosting_records dh WHERE dh.client_id = c.id ORDER BY dh.created_at DESC LIMIT 1) AS latest_domain,
            (SELECT COUNT(*) FROM projects p WHERE p.client_id = c.id) AS project_count,
            (SELECT COUNT(*) FROM project_subprojects ps WHERE ps.client_id = c.id) AS sub_project_count,
            (SELECT COUNT(*) FROM project_modules pm WHERE pm.client_id = c.id) AS module_count,
            (SELECT COUNT(*) FROM domain_hosting_records dh WHERE dh.client_id = c.id) AS hosting_count
     FROM clients c
+    LEFT JOIN leads l ON c.converted_from_lead_id = l.id
     WHERE c.archived_at IS NULL
   `;
   const params = [];
@@ -466,7 +477,7 @@ export const getProjects = async ({ status, client_id, category, search }) => {
   const [rows] = await pool.query(query, params);
   if (rows.length === 0) return rows;
 
-  // Batch fetch sub-projects and modules for returned projects
+  // Batch fetch sub-projects, modules, and latest linked invoice number for returned projects
   const projectIds = rows.map((r) => r.id);
   const placeholders = projectIds.map(() => '?').join(',');
   const [subRows] = await pool.query(
@@ -477,8 +488,27 @@ export const getProjects = async ({ status, client_id, category, search }) => {
     `SELECT * FROM project_modules WHERE project_id IN (${placeholders}) ORDER BY created_at ASC`,
     projectIds
   );
+  const [invRows] = await pool.query(
+    `SELECT project_id, invoice_number FROM quotations
+     WHERE project_id IN (${placeholders}) AND invoice_number IS NOT NULL
+     ORDER BY created_at DESC`,
+    projectIds
+  );
+  const latestInvoiceByProj = new Map();
+  for (const inv of invRows) {
+    if (!latestInvoiceByProj.has(inv.project_id)) {
+      latestInvoiceByProj.set(inv.project_id, inv.invoice_number);
+    }
+  }
 
-  return attachHierarchyToProjects(rows, subRows, modRows);
+  return attachHierarchyToProjects(
+    rows.map((p) => ({
+      ...p,
+      latest_invoice_number: latestInvoiceByProj.get(p.id) || null
+    })),
+    subRows,
+    modRows
+  );
 };
 
 // 6. Get Single Project with Origin Lead, Client Details, Modules, Domain/Hosting, Activities & Payment History

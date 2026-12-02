@@ -74,6 +74,43 @@ export default function DomainHostingModal({
     return dt.toISOString().slice(0, 10);
   };
 
+  const cleanDomainString = (raw) => {
+    if (!raw) return '';
+    return String(raw)
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/.*$/, '');
+  };
+
+  const applyClientAndProjectDefaults = (targetClientId, cList, pList, explicitProjId = '') => {
+    const cObj = cList.find((c) => String(c.id) === String(targetClientId));
+    const matchingProjs = pList.filter((p) => String(p.client_id) === String(targetClientId));
+    const targetProj = explicitProjId
+      ? matchingProjs.find((p) => String(p.id) === String(explicitProjId)) || matchingProjs[0] || null
+      : matchingProjs[0] || null;
+
+    setProjectId(targetProj ? String(targetProj.id) : '');
+
+    if (cObj) {
+      const autoDomain = cleanDomainString(cObj.website || cObj.lead_website || cObj.latest_domain || '');
+      if (autoDomain) setDomainName(autoDomain);
+
+      setDomainOwnership(cObj.domain_available === 'Yes' ? 'Client Owned' : 'Hertzsoft Managed');
+      setHostingOwnership(cObj.hosting_available === 'Yes' ? 'Client Owned' : 'Hertzsoft Managed');
+
+      const baseStart = targetProj?.start_date ? String(targetProj.start_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      setPurchaseDate(baseStart);
+      const nextExp = addOneYear(baseStart);
+      setDomainExpiryDate(nextExp);
+      setHostingExpiryDate(nextExp);
+
+      const noteParts = [];
+      if (targetProj?.title) noteParts.push(`Project: ${targetProj.title}`);
+      if (cObj.service_interest) noteParts.push(`Scope: ${cObj.service_interest}`);
+      setNotes(noteParts.join(' • '));
+    }
+  };
+
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
@@ -92,13 +129,18 @@ export default function DomainHostingModal({
         setProjects(pList);
 
         if (!record) {
+          let resolvedClientId = '';
           if (defaultClientId) {
             const matched = cList.find(
               (c) => String(c.id) === String(defaultClientId) || String(c.converted_from_lead_id) === String(defaultClientId)
             );
-            setClientId(matched ? String(matched.id) : String(defaultClientId));
+            resolvedClientId = matched ? String(matched.id) : String(defaultClientId);
           } else if (cList.length > 0) {
-            setClientId(String(cList[0].id));
+            resolvedClientId = String(cList[0].id);
+          }
+          if (resolvedClientId) {
+            setClientId(resolvedClientId);
+            applyClientAndProjectDefaults(resolvedClientId, cList, pList, defaultProjectId);
           }
         }
       } catch (err) {
@@ -162,6 +204,7 @@ export default function DomainHostingModal({
 
   if (!isOpen || !mounted) return null;
 
+  const selectedClient = clients.find((c) => String(c.id) === String(clientId)) || null;
   const clientProjects = projects.filter(
     (p) => !clientId || String(p.client_id) === String(clientId)
   );
@@ -279,8 +322,13 @@ export default function DomainHostingModal({
               <select
                 value={clientId}
                 onChange={(e) => {
-                  setClientId(e.target.value);
-                  setProjectId('');
+                  const newCid = e.target.value;
+                  setClientId(newCid);
+                  if (!isEdit) {
+                    applyClientAndProjectDefaults(newCid, clients, projects, '');
+                  } else {
+                    setProjectId('');
+                  }
                 }}
                 disabled={loadingLists}
                 required
@@ -300,7 +348,23 @@ export default function DomainHostingModal({
               </label>
               <select
                 value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setProjectId(pid);
+                  if (!isEdit && pid) {
+                    const pObj = projects.find((p) => String(p.id) === String(pid));
+                    if (pObj?.start_date) {
+                      const sDate = String(pObj.start_date).slice(0, 10);
+                      setPurchaseDate(sDate);
+                      const nextExp = addOneYear(sDate);
+                      setDomainExpiryDate(nextExp);
+                      setHostingExpiryDate(nextExp);
+                    }
+                    if (pObj?.title && !notes) {
+                      setNotes(`Project: ${pObj.title}`);
+                    }
+                  }
+                }}
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none cursor-pointer"
               >
                 <option value="">All / General Client Asset</option>
@@ -312,6 +376,21 @@ export default function DomainHostingModal({
               </select>
             </div>
           </div>
+
+          {selectedClient && (
+            <div className="px-3.5 py-2 rounded-lg bg-[#F4F8FC] border border-[#DFEAF2] text-[11px] text-[#71869B] flex items-center justify-between gap-2 flex-wrap">
+              <span>
+                Contact: <strong className="text-[#19324D]">{selectedClient.name}</strong>
+                {selectedClient.phone ? ` • ${selectedClient.phone}` : ''}
+                {selectedClient.email ? ` • ${selectedClient.email}` : ''}
+              </span>
+              {(selectedClient.domain_available || selectedClient.hosting_available) && (
+                <span className="font-semibold text-[#0077B6]">
+                  Lead Status — Domain: {selectedClient.domain_available || 'Unknown'} · Hosting: {selectedClient.hosting_available || 'Unknown'}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Domain Name & Record Type */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

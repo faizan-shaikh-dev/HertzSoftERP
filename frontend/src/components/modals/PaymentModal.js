@@ -31,7 +31,9 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
   const isEdit = !!payment;
   const projectData = project || prefilledProject;
 
-  // Projects list for dropdown when project is not pre-selected
+  // Clients & Projects lists for dropdown when project is not pre-selected
+  const [clientsList, setClientsList] = useState([]);
+  const [selectedClientId, setSelectedClientId] = useState('');
   const [projectsList, setProjectsList] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
@@ -51,13 +53,17 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
     setMounted(true);
   }, []);
 
-  // Fetch available projects if no specific project is provided
+  // Fetch available clients & projects if no specific project is provided
   useEffect(() => {
     if (isOpen && !projectData && !payment) {
       setLoadingProjects(true);
-      projectService.getProjects()
-        .then((res) => {
-          setProjectsList(res.data || []);
+      Promise.all([
+        projectService.getClients().catch(() => ({ data: [] })),
+        projectService.getProjects().catch(() => ({ data: [] }))
+      ])
+        .then(([cRes, pRes]) => {
+          setClientsList(cRes.data || []);
+          setProjectsList(pRes.data || []);
         })
         .catch((err) => {
           console.error('Failed to load projects for payment modal:', err);
@@ -84,15 +90,18 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
         setPaymentStatus(payment.payment_status || 'Part Payment');
         setNotes(payment.notes || '');
       } else if (projectData) {
+        setSelectedClientId(String(projectData.client_id || ''));
         setSelectedProjectId(String(projectData.id));
-        setAmount(projectData.due_balance > 0 ? String(projectData.due_balance) : '');
+        const due = Number(projectData.due_balance || 0);
+        setAmount(due > 0 ? String(due) : '');
         setPaymentDate(new Date().toISOString().slice(0, 10));
         setPaymentMethod(PAYMENT_METHODS[0]);
         setTransactionRef('');
-        setInvoiceNumber(projectData.invoice_number || '');
-        setPaymentStatus('Part Payment');
-        setNotes('');
+        setInvoiceNumber(projectData.invoice_number || projectData.latest_invoice_number || '');
+        setPaymentStatus(due > 0 ? 'Full Payment' : 'Part Payment');
+        setNotes(projectData.title ? `Payment for ${projectData.title}` : '');
       } else {
+        setSelectedClientId('');
         setSelectedProjectId('');
         setAmount('');
         setPaymentDate(new Date().toISOString().slice(0, 10));
@@ -118,25 +127,48 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
     }).format(Number(val));
   };
 
+  const filteredProjects = selectedClientId
+    ? projectsList.filter((p) => String(p.client_id) === String(selectedClientId))
+    : projectsList;
+
+  const applyProjectFields = (chosen) => {
+    if (!chosen) {
+      setAmount('');
+      setInvoiceNumber('');
+      setPaymentStatus('Part Payment');
+      return;
+    }
+    const due = Number(chosen.due_balance || 0);
+    setAmount(due > 0 ? String(due) : '');
+    setInvoiceNumber(chosen.invoice_number || chosen.latest_invoice_number || '');
+    setPaymentStatus(due > 0 ? 'Full Payment' : 'Part Payment');
+    if (chosen.title) {
+      setNotes(`Payment received for ${chosen.title}`);
+    }
+  };
+
+  const handleClientSelect = (e) => {
+    const cid = e.target.value;
+    setSelectedClientId(cid);
+    if (!cid) {
+      setSelectedProjectId('');
+      applyProjectFields(null);
+      return;
+    }
+    const cProjs = projectsList.filter((p) => String(p.client_id) === String(cid));
+    const preferred = cProjs.find((p) => Number(p.due_balance || 0) > 0) || cProjs[0] || null;
+    setSelectedProjectId(preferred ? String(preferred.id) : '');
+    applyProjectFields(preferred);
+  };
+
   const handleProjectSelect = (e) => {
     const projId = e.target.value;
     setSelectedProjectId(projId);
     const chosen = projectsList.find((p) => String(p.id) === String(projId));
-    if (chosen) {
-      if (chosen.due_balance > 0) {
-        setAmount(String(chosen.due_balance));
-      } else {
-        setAmount('');
-      }
-      if (chosen.invoice_number) {
-        setInvoiceNumber(chosen.invoice_number);
-      } else {
-        setInvoiceNumber('');
-      }
-    } else {
-      setAmount('');
-      setInvoiceNumber('');
+    if (chosen?.client_id) {
+      setSelectedClientId(String(chosen.client_id));
     }
+    applyProjectFields(chosen || null);
   };
 
   const handleSubmit = async (e) => {
@@ -224,38 +256,59 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
           </button>
         </div>
 
-        {/* Project Selector */}
+        {/* Client & Project Selectors */}
         {!projectData && !isEdit && (
-          <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200">
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-              <FolderKanban className="w-3.5 h-3.5 text-[#0077B6]" />
-              <span>Select Target Project <span className="text-red-500 font-bold">*</span></span>
-            </label>
+          <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 space-y-3">
             {loadingProjects ? (
               <div className="flex items-center gap-2 text-xs text-slate-500 py-1">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0077B6]" />
-                <span>Loading active client projects...</span>
+                <span>Loading active clients &amp; projects...</span>
               </div>
             ) : (
-              <div className="relative">
-                <select
-                  value={selectedProjectId}
-                  onChange={handleProjectSelect}
-                  required
-                  className="w-full max-w-full px-3.5 py-2.5 bg-white text-slate-900 text-xs sm:text-sm rounded-md border border-slate-300 focus:border-[#0077B6] focus:ring-1 focus:ring-[#0077B6] outline-none cursor-pointer truncate"
-                >
-                  <option value="">-- Choose a Project to credit --</option>
-                  {projectsList.map((p) => {
-                    const shortTitle = p.title.length > 36 ? p.title.slice(0, 36) + '...' : p.title;
-                    const client = p.client_company || p.client_name || 'Client';
-                    const shortClient = client.length > 24 ? client.slice(0, 24) + '...' : client;
-                    return (
-                      <option key={p.id} value={p.id} title={`${p.title} (${client})`}>
-                        {shortTitle} ({shortClient}) — Due: {formatCurrency(p.due_balance)}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-[#0077B6]" />
+                    <span>Select Client (Auto-fill)</span>
+                  </label>
+                  <select
+                    value={selectedClientId}
+                    onChange={handleClientSelect}
+                    className="w-full px-3 py-2 bg-white text-slate-900 text-xs sm:text-sm rounded-md border border-slate-300 focus:border-[#0077B6] outline-none cursor-pointer truncate"
+                  >
+                    <option value="">-- All Clients --</option>
+                    {clientsList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.company_name ? `${c.company_name} (${c.name})` : c.name}
                       </option>
-                    );
-                  })}
-                </select>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                    <FolderKanban className="w-3.5 h-3.5 text-[#0077B6]" />
+                    <span>Target Project <span className="text-red-500 font-bold">*</span></span>
+                  </label>
+                  <select
+                    value={selectedProjectId}
+                    onChange={handleProjectSelect}
+                    required
+                    className="w-full max-w-full px-3 py-2 bg-white text-slate-900 text-xs sm:text-sm rounded-md border border-slate-300 focus:border-[#0077B6] outline-none cursor-pointer truncate"
+                  >
+                    <option value="">-- Choose a Project to credit --</option>
+                    {filteredProjects.map((p) => {
+                      const shortTitle = p.title.length > 32 ? p.title.slice(0, 32) + '...' : p.title;
+                      const client = p.client_company || p.client_name || 'Client';
+                      const shortClient = client.length > 20 ? client.slice(0, 20) + '...' : client;
+                      return (
+                        <option key={p.id} value={p.id} title={`${p.title} (${client})`}>
+                          {shortTitle} ({shortClient}) — Due: {formatCurrency(p.due_balance)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               </div>
             )}
           </div>

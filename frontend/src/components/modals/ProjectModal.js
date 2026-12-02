@@ -87,6 +87,71 @@ export default function ProjectModal({
     setMounted(true);
   }, []);
 
+  const detectProjectCategory = (text = '') => {
+    const t = String(text).toLowerCase();
+    const hasWeb = t.includes('web') || t.includes('portal') || t.includes('site');
+    const hasAppOrErp = t.includes('erp') || t.includes('crm') || t.includes('mobile') || t.includes('app');
+    if (hasWeb && hasAppOrErp) return 'Full Digital Brand Suite';
+    if (t.includes('mobile') || t.includes('android') || t.includes('ios') || t.includes('app')) return 'Mobile Application';
+    if (t.includes('erp') || t.includes('crm') || t.includes('saas')) return 'Custom ERP / CRM / SaaS';
+    if (t.includes('e-commerce') || t.includes('ecommerce') || t.includes('store') || t.includes('shop')) return 'E-Commerce Store';
+    if (t.includes('brochure')) return 'Brochure Design';
+    if (t.includes('visiting card') || t.includes('print')) return 'Visiting Card & Print';
+    if (t.includes('logo') || t.includes('brand')) return 'Logo & Branding';
+    if (t.includes('seo') || t.includes('marketing')) return 'SEO & Digital Marketing';
+    return 'Website';
+  };
+
+  const applyClientDefaults = (cObj) => {
+    if (!cObj || isEdit) return;
+    const companyOrName = cObj.company_name || cObj.name || '';
+    const interest = (cObj.service_interest || '').trim();
+    const reqText = (cObj.lead_requirement || '').trim();
+
+    if (interest) {
+      setTitle(companyOrName ? `${companyOrName} — ${interest}` : interest);
+    } else if (companyOrName) {
+      setTitle(`${companyOrName} Project`);
+    }
+
+    const detectedCat = detectProjectCategory(`${interest} ${reqText}`);
+    setCategory(detectedCat);
+
+    if (Number(cObj.lead_estimated_budget || 0) > 0) {
+      setTotalCost(String(cObj.lead_estimated_budget));
+    } else {
+      setTotalCost('');
+    }
+
+    const decDate = cObj.lead_expected_decision_date ? String(cObj.lead_expected_decision_date).slice(0, 10) : '';
+    setDeadline(decDate);
+
+    if (reqText) {
+      setDescription(reqText);
+    } else if (cObj.internal_notes) {
+      setDescription(cObj.internal_notes);
+    } else {
+      setDescription('');
+    }
+
+    // Auto-build Sub-Projects if service_interest has multiple deliverables (e.g. "Website + ERP")
+    const parts = interest
+      .split(/[+,&/]/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2);
+    if (parts.length >= 2) {
+      setSubProjectsList(
+        parts.map((part) => ({
+          title: part,
+          category: detectProjectCategory(part),
+          status: 'Planning',
+          deadline: decDate,
+          cost: ''
+        }))
+      );
+    }
+  };
+
   // Fetch clients for dropdown
   const loadClients = async () => {
     try {
@@ -94,13 +159,19 @@ export default function ProjectModal({
       const res = await projectService.getClients();
       const loaded = res.data || [];
       setClients(loaded);
-      if (!project && defaultClientId) {
-        const matched = loaded.find(
-          (c) => String(c.id) === String(defaultClientId) || String(c.converted_from_lead_id) === String(defaultClientId)
-        );
-        if (matched) setClientId(String(matched.id));
-      } else if (!project && !clientId && loaded.length > 0) {
-        setClientId(String(loaded[0].id));
+      if (!project) {
+        let initialClient = null;
+        if (defaultClientId) {
+          initialClient = loaded.find(
+            (c) => String(c.id) === String(defaultClientId) || String(c.converted_from_lead_id) === String(defaultClientId)
+          );
+        } else if (loaded.length > 0) {
+          initialClient = loaded[0];
+        }
+        if (initialClient) {
+          setClientId(String(initialClient.id));
+          applyClientDefaults(initialClient);
+        }
       }
     } catch (err) {
       console.error('Failed to load clients:', err);
@@ -348,7 +419,12 @@ export default function ProjectModal({
             ) : (
               <select
                 value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
+                onChange={(e) => {
+                  const newCid = e.target.value;
+                  setClientId(newCid);
+                  const chosen = clients.find((c) => String(c.id) === String(newCid));
+                  if (chosen && !isEdit) applyClientDefaults(chosen);
+                }}
                 disabled={loadingClients}
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition cursor-pointer"
               >
@@ -359,6 +435,24 @@ export default function ProjectModal({
                 ))}
               </select>
             )}
+            {!isCreatingNewClient && (() => {
+              const sc = clients.find((c) => String(c.id) === String(clientId));
+              if (!sc) return null;
+              return (
+                <div className="mt-2 px-3 py-1.5 rounded-lg bg-[#F4F8FC] border border-[#DFEAF2] text-[11px] text-[#71869B] flex items-center justify-between gap-2 flex-wrap">
+                  <span>
+                    Contact: <strong className="text-[#19324D]">{sc.name}</strong>
+                    {sc.phone ? ` • ${sc.phone}` : ''}
+                    {sc.email ? ` • ${sc.email}` : ''}
+                  </span>
+                  {sc.lead_number && (
+                    <span className="font-bold text-[#0077B6]">
+                      Auto-filled from Lead #{sc.lead_number}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Project Title & Category */}
