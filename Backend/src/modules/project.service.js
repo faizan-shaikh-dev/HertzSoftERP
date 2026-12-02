@@ -255,8 +255,8 @@ export const getClientById = async (id) => {
         `SELECT fu.*, u.full_name AS created_by_name
          FROM follow_ups fu
          LEFT JOIN users u ON fu.created_by = u.id
-         WHERE fu.lead_id = ?
-         ORDER BY fu.scheduled_at DESC, fu.created_at DESC`,
+        WHERE fu.lead_id = ?
+        ORDER BY fu.follow_up_at DESC, fu.created_at DESC`,
         [client.converted_from_lead_id]
       );
       client.lead.follow_ups = followUps;

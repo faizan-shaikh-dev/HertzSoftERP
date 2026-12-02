@@ -334,8 +334,8 @@ function LeadViewContent() {
           follow_up_type: 'Other',
           notes: `Pipeline stage transitioned from "${lead.status}" to "${newStatus}"`,
           outcome: newStatus,
-          status: 'Completed',
-          scheduled_at: new Date().toISOString()
+          follow_up_at: new Date().toISOString(),
+          completed_at: new Date().toISOString()
         });
       } catch (logErr) {
         console.warn('Could not auto-log status transition:', logErr);

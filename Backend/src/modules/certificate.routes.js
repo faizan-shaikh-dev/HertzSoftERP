@@ -11,7 +11,7 @@ router.get('/verify/:serial_no', certController.verifyCertificate);
 router.post('/', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.issueCertificate);
 router.get('/', authenticateToken, certController.getCertificates);
 router.get('/:id', authenticateToken, certController.getCertificateById);
-router.delete('/:id', authenticateToken, certController.deleteCertificate);
+router.delete('/:id', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.deleteCertificate);
 
 //Browser HTML preview route (Direct print/PDF view)
 router.get('/:id/preview', certController.previewCertificateHtml);
