@@ -18,21 +18,36 @@ function cleanDate(val) {
   return String(val).slice(0, 10);
 }
 
+// Helper: Parse YYYY-MM-DD or Date into local midnight without UTC day shift
+function parseDateLocal(d) {
+  if (!d) return null;
+  const s = typeof d === 'string' ? d.trim() : null;
+  if (s && /^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const [y, m, day] = s.slice(0, 10).split('-').map(Number);
+    return new Date(y, m - 1, day, 0, 0, 0, 0);
+  }
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return null;
+  dt.setHours(0, 0, 0, 0);
+  return dt;
+}
+
+// Helper: Format local Date into YYYY-MM-DD without UTC conversion shift
+function formatYmdLocal(dt) {
+  if (!dt || Number.isNaN(dt.getTime())) return null;
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 // Helper: Compute nearest expiry & alert flags dynamically
 function enrichRecord(row) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const parseDate = (d) => {
-    if (!d) return null;
-    const dt = new Date(d);
-    if (Number.isNaN(dt.getTime())) return null;
-    dt.setHours(0, 0, 0, 0);
-    return dt;
-  };
-
-  const domExp = parseDate(row.domain_expiry_date);
-  const hostExp = parseDate(row.hosting_expiry_date);
+  const domExp = parseDateLocal(row.domain_expiry_date);
+  const hostExp = parseDateLocal(row.hosting_expiry_date);
 
   let nearestExp = null;
   let nearestType = null;
@@ -91,7 +106,7 @@ function enrichRecord(row) {
 
   return {
     ...row,
-    nearest_expiry_date: nearestExp ? nearestExp.toISOString().slice(0, 10) : null,
+    nearest_expiry_date: nearestExp ? formatYmdLocal(nearestExp) : null,
     nearest_expiry_type: nearestType,
     days_until_expiry: diffDays,
     domain_days_left: domDays,
@@ -415,11 +430,12 @@ export const renewDomainHostingRecord = async (
   const yrCount = Math.max(1, Number(years) || 1);
 
   const advanceDate = (curr) => {
-    const base = curr ? new Date(curr) : new Date();
+    const base = curr ? parseDateLocal(curr) : new Date();
     const today = new Date();
-    const startFrom = base < today ? today : base;
+    today.setHours(0, 0, 0, 0);
+    const startFrom = base && base >= today ? new Date(base) : today;
     startFrom.setFullYear(startFrom.getFullYear() + yrCount);
-    return startFrom.toISOString().slice(0, 10);
+    return formatYmdLocal(startFrom);
   };
 
   let newDomExp = rec.domain_expiry_date ? String(rec.domain_expiry_date).slice(0, 10) : null;

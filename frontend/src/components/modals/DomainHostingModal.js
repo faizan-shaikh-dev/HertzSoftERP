@@ -68,10 +68,23 @@ export default function DomainHostingModal({
     setMounted(true);
   }, []);
 
+  const formatYmdLocal = (dt) => {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const day = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
   const addOneYear = (baseDateStr) => {
-    const dt = baseDateStr ? new Date(baseDateStr) : new Date();
+    let dt;
+    if (baseDateStr && /^\d{4}-\d{2}-\d{2}/.test(baseDateStr)) {
+      const [y, m, d] = baseDateStr.slice(0, 10).split('-').map(Number);
+      dt = new Date(y, m - 1, d);
+    } else {
+      dt = baseDateStr ? new Date(baseDateStr) : new Date();
+    }
     dt.setFullYear(dt.getFullYear() + 1);
-    return dt.toISOString().slice(0, 10);
+    return formatYmdLocal(dt);
   };
 
   const cleanDomainString = (raw) => {
@@ -258,6 +271,9 @@ export default function DomainHostingModal({
         toast.success(`Added yearly tracking for "${domainName}"!`);
       }
 
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('hertzsoft:refresh-alerts'));
+      }
       onSuccess?.();
       onClose();
     } catch (err) {

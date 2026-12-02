@@ -39,8 +39,13 @@ export default function Navbar({
     if (user) {
       loadAlerts();
     }
+    const handleRefreshAlerts = () => {
+      if (user) loadAlerts();
+    };
+    window.addEventListener('hertzsoft:refresh-alerts', handleRefreshAlerts);
     return () => {
       active = false;
+      window.removeEventListener('hertzsoft:refresh-alerts', handleRefreshAlerts);
     };
   }, [user]);
 

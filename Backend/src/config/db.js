@@ -9,6 +9,7 @@ const pool = mysql.createPool({
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'hertzsoft_crm',
     port: Number(process.env.DB_PORT) || 3306,
+    dateStrings: ['DATE'],
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0

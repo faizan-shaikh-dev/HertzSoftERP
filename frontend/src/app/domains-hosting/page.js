@@ -95,6 +95,7 @@ function DomainsHostingContent() {
       setActionBusyId(item.id);
       await domainHostingService.renewRecord(item.id, { target: 'both', years: 1 });
       toast.success(`Renewed "${item.domain_name}" for +1 Year!`);
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('hertzsoft:refresh-alerts'));
       fetchRecords(false);
       if (detailRecord?.id === item.id) openDetails(item);
     } catch (err) {
@@ -139,6 +140,7 @@ function DomainsHostingContent() {
       toast.success(`Deleted "${recordToDelete.domain_name}" record.`);
       setIsDeleteModalOpen(false);
       setRecordToDelete(null);
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('hertzsoft:refresh-alerts'));
       fetchRecords(false);
     } catch (err) {
       toast.error(err?.message || 'Failed to delete record.');

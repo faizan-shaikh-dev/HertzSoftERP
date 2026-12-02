@@ -24,6 +24,11 @@ const router = Router();
 // Protect with Token
 router.use(authenticateToken);
 
+// Sub-Project Endpoints (place static subpaths before /:id)
+router.put('/sub-projects/:subProjectId', updateProjectSubProject);
+router.patch('/sub-projects/:subProjectId', updateProjectSubProject);
+router.delete('/sub-projects/:subProjectId', authorizeRoles('Administrator'), deleteProjectSubProject);
+
 // Individual Module Endpoints (place static subpaths before /:id)
 router.put('/modules/:moduleId', updateProjectModule);
 router.patch('/modules/:moduleId', updateProjectModule);
@@ -33,6 +38,8 @@ router.delete('/activities/:activityId', authorizeRoles('Administrator'), delete
 // Project Endpoints
 router.post('/', createProject);
 router.get('/', getProjects);
+router.get('/:id/sub-projects', getProjectSubProjects);
+router.post('/:id/sub-projects', addProjectSubProject);
 router.get('/:id/modules', getProjectModules);
 router.post('/:id/modules', addProjectModule);
 router.get('/:id/activities', getProjectActivities);
