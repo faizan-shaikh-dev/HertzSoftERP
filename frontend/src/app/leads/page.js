@@ -479,7 +479,7 @@ export default function LeadsPage() {
   return (
     <AppLayout title="Client Leads & Business Inquiries">
       {/* Unified .mainCard Container */}
-      <div className="card shadow-sm mb-4 bg-white border border-[#DFEAF2] rounded-xl overflow-hidden min-h-[82vh]">
+      <div className="card mainCard mb-4 bg-white border border-[#DFEAF2] rounded-xl overflow-hidden">
         {/* CARD HEADER */}
         <div className="card-header px-6 py-4 bg-white border-b border-[#DFEAF2] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -724,15 +724,15 @@ export default function LeadsPage() {
 
           {/* TABLE (Desktop >= lg) */}
           <div className="hidden lg:block table-responsive overflow-x-auto border border-[#DFEAF2] rounded-lg">
-            <table className="w-full min-w-[800px] text-left text-xs text-[#19324D] border-collapse">
+            <table className="w-full min-w-[960px] text-left text-xs text-[#19324D] border-collapse">
               <thead className="thead-light bg-[#EAF3FB] border-b border-[#DFEAF2] text-[#19324D] text-[11px] font-bold uppercase tracking-wider">
                 <tr>
                   <th 
                     onClick={() => handleSort('name')}
-                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[200px]"
+                    className="py-2.5 px-3 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[210px]"
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span>Client & Contact</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Client &amp; Contact</span>
                       {sortField === 'name' ? (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-[#4689C8]" /> : <ArrowDown className="w-3 h-3 text-[#4689C8]" />
                       ) : (
@@ -740,12 +740,14 @@ export default function LeadsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-3.5 border-r border-[#DFEAF2] whitespace-nowrap min-w-[240px]">Lead Inquiry</th>
+                  <th className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap min-w-[220px]">Inquiry &amp; Source</th>
+                  <th className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap min-w-[140px]">Priority &amp; Date</th>
+                  <th className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap min-w-[155px]">Owner &amp; Follow-Up</th>
                   <th 
                     onClick={() => handleSort('status')}
-                    className="py-3 px-3.5 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[150px]"
+                    className="py-2.5 px-3 border-r border-[#DFEAF2] cursor-pointer select-none hover:text-[#4689C8] whitespace-nowrap min-w-[140px]"
                   >
-                    <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center justify-between gap-2">
                       <span>Pipeline Status</span>
                       {sortField === 'status' ? (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-[#4689C8]" /> : <ArrowDown className="w-3 h-3 text-[#4689C8]" />
@@ -754,13 +756,13 @@ export default function LeadsPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-3.5 text-center whitespace-nowrap w-20">Actions</th>
+                  <th className="py-2.5 px-3 text-center whitespace-nowrap w-20">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFEAF2]">
                 {loading ? (
                   <tr>
-                    <td colSpan="4" className="py-16 text-center text-[#71869B]">
+                    <td colSpan="6" className="py-12 text-center text-[#71869B]">
                       <Loader2 className="w-7 h-7 animate-spin text-[#4689C8] mx-auto mb-2" />
                       <span className="text-xs font-medium">Loading inquiries from database...</span>
                     </td>
@@ -773,16 +775,21 @@ export default function LeadsPage() {
                         idx % 2 === 1 ? 'bg-[#F8FAFD]' : 'bg-white'
                       } hover:bg-[#EAF3FB]`}
                     >
-                      {/* Client & Contact */}
-                      <td className="py-2.5 px-3.5 border-r border-[#DFEAF2]">
-                        <div className="font-bold text-[#19324D] text-xs">
+                      {/* 1. Client & Contact */}
+                      <td className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
                           <Link 
                             href={`/leads/view?id=${lead.id}`}
-                            className="hover:text-[#4689C8] hover:underline transition"
+                            className="font-bold text-[#19324D] text-xs hover:text-[#4689C8] hover:underline transition"
                             title="View Lead Pipeline & Activity History"
                           >
                             {lead.name}
                           </Link>
+                          {lead.lead_number && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#4689C8]">
+                              #{lead.lead_number}
+                            </span>
+                          )}
                         </div>
                         {lead.company_name && (
                           <div className="text-[11px] text-[#71869B] font-medium flex items-center gap-1 mt-0.5">
@@ -790,14 +797,14 @@ export default function LeadsPage() {
                             <span>{lead.company_name}</span>
                           </div>
                         )}
-                        <div className="flex flex-col gap-1 mt-1 text-[11px]">
+                        <div className="flex flex-col gap-0.5 mt-1 text-[11px]">
                           {(() => {
                             const targetWhatsapp = lead.whatsapp_no || lead.alternate_phone || lead.phone;
                             if (!targetWhatsapp) return null;
                             const cleanDigits = String(targetWhatsapp).replace(/\D/g, '');
                             const waPhone = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
                             return (
-                              <div className="flex items-center gap-1.5 flex-wrap">
+                              <div className="flex items-center gap-1.5">
                                 <a
                                   href={`https://wa.me/${waPhone}`}
                                   target="_blank"
@@ -819,30 +826,70 @@ export default function LeadsPage() {
                           {lead.email && (
                             <a
                               href={`mailto:${lead.email}`}
-                              className="inline-flex items-center gap-1 text-[11px] text-[#71869B] hover:text-[#4689C8] hover:underline truncate max-w-[200px]"
+                              className="inline-flex items-center gap-1 text-[11px] text-[#71869B] hover:text-[#4689C8] hover:underline"
                               title={lead.email}
                             >
                               <Mail className="w-3 h-3 text-[#71869B] shrink-0" />
-                              <span className="truncate">{lead.email}</span>
+                              <span>{lead.email}</span>
                             </a>
                           )}
                         </div>
                       </td>
 
-                      {/* 3. Service & Requirement */}
-                      <td className="py-2.5 px-3 border-r border-[#DFEAF2] max-w-[260px]">
-                        <div className="text-xs font-semibold text-[#19324D] truncate">
+                      {/* 2. Inquiry & Source */}
+                      <td className="py-2.5 px-3 border-r border-[#DFEAF2]">
+                        <div className="text-xs font-semibold text-[#19324D]">
                           {lead.service_interest || 'Custom Software Solution'}
                         </div>
-                        {lead.requirement && (
-                          <div className="text-[11px] text-[#71869B] truncate max-w-[240px] mt-0.5" title={lead.requirement}>
+                        {lead.requirement && lead.requirement.trim() !== (lead.service_interest || '').trim() && (
+                          <div className="text-[11px] text-[#71869B] mt-0.5 line-clamp-1" title={lead.requirement}>
                             {lead.requirement}
                           </div>
                         )}
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F4F8FC] text-[#71869B] border border-[#DFEAF2]">
+                            {lead.source || 'Direct'}
+                          </span>
+                          {lead.city && (
+                            <span className="text-[10px] text-[#71869B]">{lead.city}</span>
+                          )}
+                        </div>
                       </td>
 
-                      {/* 4. Pipeline Status (Read-Only Status Badge) */}
-                      <td className="py-2.5 px-3 border-r border-[#DFEAF2]">
+                      {/* 3. Priority & Date */}
+                      <td className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap">
+                        <div>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
+                            lead.priority === 'Urgent'
+                              ? 'bg-[#FDF2F2] text-[#F5365C] border-[#F5365C]/30'
+                              : lead.priority === 'High'
+                              ? 'bg-[#FFF5F2] text-[#FB6340] border-[#FB6340]/30'
+                              : lead.priority === 'Low'
+                              ? 'bg-[#F4F8FC] text-[#71869B] border-[#DFEAF2]'
+                              : 'bg-[#EAF3FB] text-[#4689C8] border-[#78A9D7]/40'
+                          }`}>
+                            {lead.priority || 'Normal'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#71869B] mt-1">
+                          {formatDate(lead.created_at)}
+                        </div>
+                      </td>
+
+                      {/* 4. Owner & Follow-Up */}
+                      <td className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap">
+                        <div className="text-xs font-semibold text-[#19324D]">
+                          {lead.assigned_to_name || 'Unassigned'}
+                        </div>
+                        <div className="text-[11px] text-[#71869B] mt-0.5">
+                          {lead.next_follow_up_at
+                            ? `Next: ${formatDate(lead.next_follow_up_at)}`
+                            : `${Number(lead.follow_ups_count || 0)} follow-up(s)`}
+                        </div>
+                      </td>
+
+                      {/* 5. Pipeline Status */}
+                      <td className="py-2.5 px-3 border-r border-[#DFEAF2] whitespace-nowrap">
                         <div className="flex flex-col items-start gap-1.5">
                           {(() => {
                             const style = getStatusBadgeStyle(lead.status);
@@ -855,12 +902,12 @@ export default function LeadsPage() {
                           })()}
 
                           {lead.status === 'Lost' && lead.lost_reason && (
-                            <p className="text-[10px] text-[#F5365C] truncate max-w-[140px]" title={lead.lost_reason}>
+                            <p className="text-[10px] text-[#F5365C] truncate max-w-[180px]" title={lead.lost_reason}>
                               {lead.lost_reason}
                             </p>
                           )}
                           {lead.status === 'On Hold' && lead.on_hold_reason && (
-                            <p className="text-[10px] text-[#71869B] truncate max-w-[140px]" title={lead.on_hold_reason}>
+                            <p className="text-[10px] text-[#71869B] truncate max-w-[180px]" title={lead.on_hold_reason}>
                               Hold: {lead.on_hold_reason}
                             </p>
                           )}
@@ -891,8 +938,8 @@ export default function LeadsPage() {
                         </div>
                       </td>
 
-                      {/* 5. Action Buttons (Three-Dots Menu) */}
-                      <td className="py-2.5 px-3 text-center">
+                      {/* 5. Action Buttons (Three-Dots Menu, content-fitted) */}
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
                         <TableActionMenu
                           label={`Actions for ${lead.name}`}
                           items={[
@@ -928,7 +975,7 @@ export default function LeadsPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="4" className="py-16 text-center text-[#71869B]">
+                    <td colSpan="6" className="py-12 text-center text-[#71869B]">
                       <Users className="w-8 h-8 mx-auto text-[#71869B]/40 mb-2" />
                       <p className="text-xs font-bold text-[#19324D]">No client inquiries found</p>
                       <p className="text-[11px] text-[#71869B] mt-0.5">

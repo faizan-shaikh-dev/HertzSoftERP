@@ -166,7 +166,7 @@ export default function ClientsPage() {
   return (
     <AppLayout title="Clients">
       {/* MASTER CONTAINER CARD */}
-      <div className="card shadow-sm mb-4 bg-white border border-[#DFEAF2] rounded-xl overflow-hidden min-h-[82vh]">
+      <div className="card mainCard mb-4 bg-white border border-[#DFEAF2] rounded-xl overflow-hidden">
         {/* Card Header */}
         <div className="card-header px-4 sm:px-6 py-4 bg-white border-b border-[#DFEAF2] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">

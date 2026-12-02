@@ -35,12 +35,12 @@ export default function AppLayout({ children, title, allowedRoles, requiredRoles
 
           {/* Dynamic Page Content */}
           <main className="flex-1 p-4 sm:p-5 lg:p-6 flex flex-col justify-between">
-            <div className="max-w-7xl mx-auto w-full space-y-5">
+            <div className="max-w-[1600px] mx-auto w-full space-y-5">
               {children}
             </div>
 
             {/* OJT Standard Portal Footer */}
-            <footer className="max-w-7xl mx-auto w-full mt-10 pt-4 pb-2 text-center text-xs text-[#71869B]">
+            <footer className="max-w-[1600px] mx-auto w-full mt-8 pt-4 pb-2 text-center text-xs text-[#71869B]">
               © 2026 | All rights reserved | Designed & Developed by{' '}
               <a
                 href="https://www.hertzsoft.com"
