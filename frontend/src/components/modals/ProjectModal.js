@@ -38,13 +38,13 @@ export const PROJECT_CATEGORIES = [
   'Other'
 ];
 
-const QUICK_MODULE_PRESETS = [
-  { module_name: 'Business Website', category: 'Website' },
-  { module_name: 'Mobile Application (Android/iOS)', category: 'Mobile Application' },
-  { module_name: 'Company Brochure', category: 'Brochure Design' },
-  { module_name: 'Visiting Card Design', category: 'Visiting Card & Print' },
-  { module_name: 'Logo & Brand Identity', category: 'Logo & Branding' },
-  { module_name: 'Admin Dashboard / Panel', category: 'Custom ERP / CRM / SaaS' }
+const QUICK_SUBPROJECT_PRESETS = [
+  { title: 'Business Website', category: 'Website' },
+  { title: 'Enterprise ERP System', category: 'Custom ERP / CRM / SaaS' },
+  { title: 'Mobile Application (Android/iOS)', category: 'Mobile Application' },
+  { title: 'Company Brochure', category: 'Brochure Design' },
+  { title: 'Visiting Card Design', category: 'Visiting Card & Print' },
+  { title: 'Logo & Brand Identity', category: 'Logo & Branding' }
 ];
 
 export default function ProjectModal({
@@ -77,8 +77,8 @@ export default function ProjectModal({
   const [startDate, setStartDate] = useState('');
   const [deadline, setDeadline] = useState('');
 
-  // Individual Modules builder (Website, Mobile App, Brochure, Visiting Card, etc.)
-  const [modulesList, setModulesList] = useState([]);
+  // Sub-Projects builder (Website, Enterprise ERP, Mobile App, Brochure grouped under 1 Project for single Estimate/Invoice)
+  const [subProjectsList, setSubProjectsList] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -128,7 +128,7 @@ export default function ProjectModal({
         setStatus(project.status || 'In Progress');
         setStartDate(project.start_date ? project.start_date.slice(0, 10) : '');
         setDeadline(project.deadline ? project.deadline.slice(0, 10) : '');
-        setModulesList([]);
+        setSubProjectsList([]);
       } else {
         setClientId(defaultClientId ? String(defaultClientId) : '');
         setTitle('');
@@ -138,18 +138,18 @@ export default function ProjectModal({
         setStatus('In Progress');
         setStartDate(new Date().toISOString().slice(0, 10));
         setDeadline('');
-        setModulesList([]);
+        setSubProjectsList([]);
       }
     }
   }, [project, defaultClientId, isOpen]);
 
   if (!isOpen || !mounted) return null;
 
-  const addModuleRow = (preset = null) => {
-    setModulesList((prev) => [
+  const addSubProjectRow = (preset = null) => {
+    setSubProjectsList((prev) => [
       ...prev,
       {
-        module_name: preset ? preset.module_name : '',
+        title: preset ? preset.title : '',
         category: preset ? preset.category : category || 'Website',
         status: 'Planning',
         deadline: deadline || '',
@@ -158,15 +158,17 @@ export default function ProjectModal({
     ]);
   };
 
-  const updateModuleRow = (idx, key, val) => {
-    setModulesList((prev) =>
+  const updateSubProjectRow = (idx, key, val) => {
+    setSubProjectsList((prev) =>
       prev.map((row, i) => (i === idx ? { ...row, [key]: val } : row))
     );
   };
 
-  const removeModuleRow = (idx) => {
-    setModulesList((prev) => prev.filter((_, i) => i !== idx));
+  const removeSubProjectRow = (idx) => {
+    setSubProjectsList((prev) => prev.filter((_, i) => i !== idx));
   };
+
+  const subProjectsCostSum = subProjectsList.reduce((sum, sp) => sum + Number(sp.cost || 0), 0);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -204,14 +206,14 @@ export default function ProjectModal({
         return;
       }
 
-      const validModules = modulesList
-        .filter((m) => m.module_name && m.module_name.trim() !== '')
-        .map((m) => ({
-          module_name: m.module_name.trim(),
-          category: m.category || category,
-          status: m.status || 'Planning',
-          deadline: m.deadline || null,
-          cost: m.cost ? Number(m.cost) : 0
+      const validSubProjects = subProjectsList
+        .filter((sp) => sp.title && sp.title.trim() !== '')
+        .map((sp) => ({
+          title: sp.title.trim(),
+          category: sp.category || category,
+          status: sp.status || 'Planning',
+          deadline: sp.deadline || null,
+          cost: sp.cost ? Number(sp.cost) : 0
         }));
 
       const payload = {
@@ -219,11 +221,11 @@ export default function ProjectModal({
         title: title.trim(),
         category: category || 'Website',
         description: description.trim() || null,
-        total_cost: totalCost ? Number(totalCost) : (project?.total_cost || 0),
+        total_cost: totalCost ? Number(totalCost) : (project?.total_cost || subProjectsCostSum || 0),
         status,
         start_date: startDate || null,
         deadline: deadline || null,
-        ...(!isEdit && validModules.length > 0 ? { modules: validModules } : {})
+        ...(!isEdit && validSubProjects.length > 0 ? { sub_projects: validSubProjects } : {})
       };
 
       if (isEdit) {
@@ -466,61 +468,61 @@ export default function ProjectModal({
             />
           </div>
 
-          {/* Individual Modules / Deliverables Builder (Create Mode) */}
+          {/* Sub-Projects Builder (Create Mode) */}
           {!isEdit && (
             <div className="p-4 erp-modal-section space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-bold text-[#19324D] flex items-center gap-1.5">
                     <Layers className="w-4 h-4 text-[#0077B6]" />
-                    <span>Individual Modules / Deliverables to Track</span>
+                    <span>Sub-Projects under this Contract (Optional)</span>
                   </span>
                   <p className="text-[11px] text-[#71869B] mt-0.5">
-                    Add Website, Mobile App, Brochure, Visiting Card, etc. to track each deliverable separately.
+                    Add Website, ERP, Mobile App, Brochure etc. under one Project so you create only 1 Estimate &amp; 1 Invoice.
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => addModuleRow(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0077B6] hover:bg-[#005f92] text-white transition cursor-pointer shrink-0"
+                  onClick={() => addSubProjectRow(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#0077B6] hover:bg-[#005f92] text-white transition cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Custom Module</span>
+                  <span>Add Sub-Project</span>
                 </button>
               </div>
 
               {/* 1-Click Quick Preset Chips */}
               <div className="flex items-center gap-1.5 flex-wrap">
-                {QUICK_MODULE_PRESETS.map((preset) => (
+                {QUICK_SUBPROJECT_PRESETS.map((preset) => (
                   <button
-                    key={preset.module_name}
+                    key={preset.title}
                     type="button"
-                    onClick={() => addModuleRow(preset)}
+                    onClick={() => addSubProjectRow(preset)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/25 transition cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>{preset.module_name}</span>
+                    <span>{preset.title}</span>
                   </button>
                 ))}
               </div>
 
-              {modulesList.length > 0 && (
+              {subProjectsList.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  {modulesList.map((mod, idx) => (
+                  {subProjectsList.map((sp, idx) => (
                     <div
                       key={idx}
                       className="p-2.5 bg-white border border-[#DFEAF2] rounded-lg grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
                     >
                       <input
                         type="text"
-                        value={mod.module_name}
-                        onChange={(e) => updateModuleRow(idx, 'module_name', e.target.value)}
-                        placeholder="Module Name (e.g. Company Website)"
-                        className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none focus:border-[#0077B6]"
+                        value={sp.title}
+                        onChange={(e) => updateSubProjectRow(idx, 'title', e.target.value)}
+                        placeholder="Sub-Project (e.g. Corporate Website)"
+                        className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none focus:border-[#0077B6]"
                       />
                       <select
-                        value={mod.category}
-                        onChange={(e) => updateModuleRow(idx, 'category', e.target.value)}
+                        value={sp.category}
+                        onChange={(e) => updateSubProjectRow(idx, 'category', e.target.value)}
                         className="sm:col-span-3 px-2 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none cursor-pointer"
                       >
                         {PROJECT_CATEGORIES.map((cat) => (
@@ -528,22 +530,39 @@ export default function ProjectModal({
                         ))}
                       </select>
                       <input
+                        type="number"
+                        min="0"
+                        value={sp.cost}
+                        onChange={(e) => updateSubProjectRow(idx, 'cost', e.target.value)}
+                        placeholder="Cost (₹)"
+                        className="sm:col-span-2 px-2.5 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none font-mono"
+                        title="Sub-Project Allocation (INR)"
+                      />
+                      <input
                         type="date"
-                        value={mod.deadline}
-                        onChange={(e) => updateModuleRow(idx, 'deadline', e.target.value)}
-                        className="sm:col-span-3 px-2 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none"
-                        title="Module Deadline"
+                        value={sp.deadline}
+                        onChange={(e) => updateSubProjectRow(idx, 'deadline', e.target.value)}
+                        className="sm:col-span-2 px-2 py-1.5 text-xs bg-white text-[#19324D] border border-[#DFEAF2] rounded-md outline-none"
+                        title="Sub-Project Deadline"
                       />
                       <button
                         type="button"
-                        onClick={() => removeModuleRow(idx)}
+                        onClick={() => removeSubProjectRow(idx)}
                         className="sm:col-span-1 p-1.5 rounded-md text-[#F5365C] hover:bg-[#FDF2F2] flex items-center justify-center cursor-pointer"
-                        title="Remove module"
+                        title="Remove sub-project"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ))}
+                  {subProjectsCostSum > 0 && (
+                    <div className="flex items-center justify-between text-[11px] text-[#71869B] pt-1 px-1">
+                      <span>Combined Sub-Project Value: <strong className="text-[#19324D] font-mono">₹{subProjectsCostSum.toLocaleString('en-IN')}</strong></span>
+                      {!totalCost && (
+                        <span className="text-[#20A36B] font-semibold">Auto-applied if Total Cost left blank</span>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

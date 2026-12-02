@@ -14,11 +14,36 @@ export async function migrateProjectsHostingSchema() {
       console.log('✅ Added category column to projects table.');
     }
 
-    // 2. Create project_modules table for tracking individual deliverables (Website, Mobile App, Brochure, Visiting Card, etc.) under a project/client
+    // 2. Create project_subprojects table (e.g. Website, Enterprise ERP, Mobile App under one Main Project contract)
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS project_subprojects (
+        id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+        project_id CHAR(36) NOT NULL,
+        client_id CHAR(36) NOT NULL,
+        title VARCHAR(180) NOT NULL,
+        category VARCHAR(100) NOT NULL DEFAULT 'Website',
+        status ENUM('Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled') NOT NULL DEFAULT 'Planning',
+        progress_percent TINYINT UNSIGNED NOT NULL DEFAULT 0,
+        cost DECIMAL(12, 2) NULL DEFAULT 0.00,
+        start_date DATE NULL,
+        deadline DATE NULL,
+        description TEXT NULL,
+        created_by CHAR(36) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_psp_project (project_id),
+        INDEX idx_psp_client (client_id),
+        INDEX idx_psp_status (status)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+    console.log('✅ Verified project_subprojects table.');
+
+    // 2b. Create project_modules table for tracking individual deliverables/modules inside a Sub-Project or direct Project
     await conn.query(`
       CREATE TABLE IF NOT EXISTS project_modules (
         id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
         project_id CHAR(36) NOT NULL,
+        sub_project_id CHAR(36) NULL,
         client_id CHAR(36) NOT NULL,
         module_name VARCHAR(180) NOT NULL,
         category VARCHAR(100) NOT NULL DEFAULT 'Website',
@@ -34,10 +59,20 @@ export async function migrateProjectsHostingSchema() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_pm_project (project_id),
+        INDEX idx_pm_sub_project (sub_project_id),
         INDEX idx_pm_client (client_id),
         INDEX idx_pm_status (status)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
+
+    const [pmCols] = await conn.query('DESCRIBE project_modules');
+    const existingPmCols = pmCols.map((c) => c.Field);
+    if (!existingPmCols.includes('sub_project_id')) {
+      await conn.query(
+        'ALTER TABLE project_modules ADD COLUMN sub_project_id CHAR(36) NULL AFTER project_id, ADD INDEX idx_pm_sub_project (sub_project_id)'
+      );
+      console.log('✅ Added sub_project_id column to project_modules table.');
+    }
     console.log('✅ Verified project_modules table.');
 
     // 3. Create domain_hosting_records table for yearly Domain & Hosting tracking + 1-month maintenance reminders

@@ -482,12 +482,17 @@ function ProjectsContent() {
                                 {project.category}
                               </span>
                             )}
-                            {(project.module_count || 0) > 0 && (
+                            {(project.sub_project_count || 0) > 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8F8FA] text-[#0077B6] border border-[#91DCE5]">
+                                <Layers className="w-2.5 h-2.5" />
+                                <span>{project.sub_project_count} Sub-Projects · {project.module_count || 0} Modules</span>
+                              </span>
+                            ) : (project.module_count || 0) > 0 ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8F8FA] text-[#39AFC0] border border-[#91DCE5]">
                                 <Layers className="w-2.5 h-2.5" />
                                 <span>{project.completed_module_count || 0}/{project.module_count} Modules</span>
                               </span>
-                            )}
+                            ) : null}
                           </div>
                           <div className="text-[11px] text-[#71869B] flex items-center gap-1 mt-1 truncate">
                             <Building2 className="w-3 h-3 shrink-0" />
@@ -649,9 +654,34 @@ function ProjectsContent() {
                               </span>
                             </td>
 
-                            {/* 3. Deliverables & Individual Modules */}
+                            {/* 3. Deliverables, Sub-Projects & Individual Modules */}
                             <td className="py-3 px-3.5 border-r border-[#DFEAF2]">
-                              {(project.modules || []).length > 0 ? (
+                              {(project.sub_projects || []).length > 0 ? (
+                                <div className="space-y-1">
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#0077B6]">
+                                    {project.completed_sub_project_count || 0}/{project.sub_project_count} Sub-Projects · {project.module_count || 0} Modules
+                                  </div>
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {project.sub_projects.slice(0, 4).map((sp) => (
+                                      <span
+                                        key={sp.id}
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                          sp.status === 'Completed'
+                                            ? 'bg-[#EAF8F1] text-[#20A36B] border-[#20A36B]/30'
+                                            : 'bg-white text-[#19324D] border-[#DFEAF2]'
+                                        }`}
+                                      >
+                                        {sp.title}
+                                      </span>
+                                    ))}
+                                    {project.sub_projects.length > 4 && (
+                                      <span className="text-[10px] font-bold text-[#71869B]">
+                                        +{project.sub_projects.length - 4} more
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              ) : (project.modules || []).length > 0 ? (
                                 <div className="space-y-1">
                                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#0077B6]">
                                     {project.completed_module_count || 0}/{project.module_count} Modules Delivered

@@ -34,6 +34,7 @@ import {
   Moon,
   XCircle,
   Check,
+  ChevronDown,
   ChevronRight,
   Globe,
   MessageCircle,
@@ -195,6 +196,10 @@ function ProjectViewContent() {
   const [activityToDelete, setActivityToDelete] = useState(null);
   const [deletingActivity, setDeletingActivity] = useState(false);
 
+  // Delete Sub-Project Modal state
+  const [subProjectToDelete, setSubProjectToDelete] = useState(null);
+  const [deletingSubProject, setDeletingSubProject] = useState(false);
+
   // Activity Logging form state
   const [isAddingActivity, setIsAddingActivity] = useState(false);
   const [newActivityStatus, setNewActivityStatus] = useState('In Progress');
@@ -202,8 +207,18 @@ function ProjectViewContent() {
   const [syncProjectStatus, setSyncProjectStatus] = useState(true);
   const [submittingActivity, setSubmittingActivity] = useState(false);
 
-  // Individual Project Modules state
-  const [isAddingModule, setIsAddingModule] = useState(false);
+  // Sub-Projects & Modules state
+  const [isAddingSubProject, setIsAddingSubProject] = useState(false);
+  const [subTitle, setSubTitle] = useState('');
+  const [subCategory, setSubCategory] = useState('Website');
+  const [subCost, setSubCost] = useState('');
+  const [subDeadline, setSubDeadline] = useState('');
+  const [subDescription, setSubDescription] = useState('');
+  const [savingSubProject, setSavingSubProject] = useState(false);
+  const [expandedSubIds, setExpandedSubIds] = useState({});
+
+  // Individual Modules state (inside a specific Sub-Project or Direct)
+  const [addingModuleTarget, setAddingModuleTarget] = useState(null); // subProject.id or 'direct' or null
   const [modName, setModName] = useState('');
   const [modCategory, setModCategory] = useState('Website');
   const [modDeadline, setModDeadline] = useState('');
@@ -334,16 +349,99 @@ function ProjectViewContent() {
     }
   };
 
-  // Individual Module Handlers (Website, Mobile App, Brochure, Visiting Card, etc.)
-  const handleAddModule = async (e) => {
+  // Sub-Project Handlers (Website, Enterprise ERP, Mobile App, Brochure grouped under 1 Project)
+  const toggleSubProjectExpand = (subId) => {
+    setExpandedSubIds((prev) => ({
+      ...prev,
+      [subId]: prev[subId] === undefined ? false : !prev[subId]
+    }));
+  };
+
+  const handleAddSubProject = async (e) => {
+    e.preventDefault();
+    if (!subTitle.trim()) {
+      toast.warning('Please enter a Sub-Project title (e.g. Corporate Website, Enterprise ERP).');
+      return;
+    }
+    try {
+      setSavingSubProject(true);
+      const res = await projectService.addProjectSubProject(project.id, {
+        title: subTitle.trim(),
+        category: subCategory,
+        cost: subCost ? Number(subCost) : 0,
+        deadline: subDeadline || null,
+        description: subDescription.trim() || null,
+        status: 'Planning'
+      });
+      toast.success(`Added Sub-Project "${subTitle.trim()}"!`);
+      if (res?.data?.id) {
+        setExpandedSubIds((prev) => ({ ...prev, [res.data.id]: true }));
+      }
+      setSubTitle('');
+      setSubCost('');
+      setSubDeadline('');
+      setSubDescription('');
+      setIsAddingSubProject(false);
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to add sub-project.');
+    } finally {
+      setSavingSubProject(false);
+    }
+  };
+
+  const handleUpdateSubProject = async (subProjectId, payload) => {
+    try {
+      await projectService.updateProjectSubProject(subProjectId, payload);
+      toast.success('Sub-Project updated!');
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to update sub-project.');
+    }
+  };
+
+  const confirmDeleteSubProject = async () => {
+    if (!subProjectToDelete) return;
+    try {
+      setDeletingSubProject(true);
+      await projectService.deleteProjectSubProject(subProjectToDelete.id);
+      toast.success(`Sub-Project "${subProjectToDelete.title}" removed.`);
+      setSubProjectToDelete(null);
+      await fetchProjectDetails();
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to delete sub-project.');
+    } finally {
+      setDeletingSubProject(false);
+    }
+  };
+
+  // Individual Module Handlers (Inside a Sub-Project or Direct)
+  const openAddModuleForTarget = (targetId, defaultCat = 'Website') => {
+    if (addingModuleTarget === targetId) {
+      setAddingModuleTarget(null);
+      return;
+    }
+    setAddingModuleTarget(targetId);
+    setModName('');
+    setModCategory(defaultCat);
+    setModDeadline('');
+    setModCost('');
+    setModDescription('');
+    if (targetId && targetId !== 'direct') {
+      setExpandedSubIds((prev) => ({ ...prev, [targetId]: true }));
+    }
+  };
+
+  const handleAddModule = async (e, subProjectId = null) => {
     e.preventDefault();
     if (!modName.trim()) {
-      toast.warning('Please enter a module / deliverable name.');
+      toast.warning('Please enter a module name.');
       return;
     }
     try {
       setSavingModule(true);
       await projectService.addProjectModule(project.id, {
+        sub_project_id: subProjectId && subProjectId !== 'direct' ? subProjectId : null,
         module_name: modName.trim(),
         category: modCategory,
         deadline: modDeadline || null,
@@ -357,7 +455,7 @@ function ProjectViewContent() {
       setModDeadline('');
       setModCost('');
       setModDescription('');
-      setIsAddingModule(false);
+      setAddingModuleTarget(null);
       await fetchProjectDetails();
     } catch (err) {
       toast.error(err?.response?.data?.error?.message || 'Failed to add module.');
@@ -830,50 +928,53 @@ function ProjectViewContent() {
                   </div>
                 </div>
 
-                {/* 1B. INDIVIDUAL MODULES / DELIVERABLES TRACKER (Website, Mobile App, Brochure, Visiting Card, etc.) */}
+                {/* 1B. SUB-PROJECTS & MODULES WORKSPACE (1 Main Project -> Multiple Sub-Projects -> Modules -> Single Estimate/Invoice & Activity Log) */}
                 <div className="card shadow-sm border border-[#DFEAF2] rounded-xl overflow-hidden bg-white">
                   <div className="bg-gradient-to-r from-[#0077B6] to-[#3475B2] text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h5 className="text-sm sm:text-base font-bold flex items-center gap-2 m-0 text-white">
-                        <Layers className="w-4 h-4 text-white" />
-                        <span>Individual Modules &amp; Deliverables ({(project.modules || []).length})</span>
+                        <Layers className="w-4 h-4 text-white shrink-0" />
+                        <span>
+                          Sub-Projects &amp; Modules ({(project.sub_projects || []).length} Sub-Projects · {(project.modules || []).length} Modules)
+                        </span>
                       </h5>
                       <p className="text-xs text-[#E8F8FA] mt-0.5 m-0">
-                        Track Website, Mobile Application, Brochure, Visiting Card &amp; custom modules independently.
+                        Keep Website, ERP, Mobile App &amp; Print sub-projects under one contract for a single Estimate, Invoice &amp; unified Activity Log.
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsAddingModule(!isAddingModule)}
-                      className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#0077B6] bg-white hover:bg-[#EAF3FB] rounded-lg shadow-xs transition cursor-pointer shrink-0"
+                      onClick={() => setIsAddingSubProject(!isAddingSubProject)}
+                      className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#0077B6] bg-white hover:bg-[#EAF3FB] rounded-lg shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>{isAddingModule ? 'Close Form' : 'Add Module'}</span>
+                      <span>{isAddingSubProject ? 'Close Form' : 'Add Sub-Project'}</span>
                     </button>
                   </div>
 
-                  <div className="p-4 sm:p-5 space-y-4">
-                    {isAddingModule && (
-                      <form onSubmit={handleAddModule} className="p-4 bg-[#F4F8FC] border border-[#DFEAF2] rounded-xl space-y-3">
+                  <div className="p-4 sm:p-5 space-y-3.5">
+                    {/* Quick Add Sub-Project Collapsible Form */}
+                    {isAddingSubProject && (
+                      <form onSubmit={handleAddSubProject} className="p-4 bg-[#F4F8FC] border border-[#DFEAF2] rounded-xl space-y-3">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-[11px] font-bold text-[#19324D] mr-1">Quick Add:</span>
-                          {['Website', 'Mobile Application', 'Brochure', 'Visiting Card', 'Logo & Branding', 'Admin Panel'].map((preset) => (
+                          <span className="text-[11px] font-bold text-[#19324D] mr-1">Quick Presets:</span>
+                          {[
+                            { title: 'Corporate Website', cat: 'Website' },
+                            { title: 'Enterprise ERP', cat: 'Custom ERP / CRM / SaaS' },
+                            { title: 'Mobile Application', cat: 'Mobile Application' },
+                            { title: 'Company Brochure', cat: 'Brochure Design' },
+                            { title: 'Visiting Card', cat: 'Visiting Card & Print' }
+                          ].map((preset) => (
                             <button
-                              key={preset}
+                              key={preset.title}
                               type="button"
                               onClick={() => {
-                                setModName(preset);
-                                setModCategory(
-                                  preset === 'Brochure'
-                                    ? 'Brochure Design'
-                                    : preset === 'Visiting Card'
-                                    ? 'Visiting Card & Print'
-                                    : preset
-                                );
+                                setSubTitle(preset.title);
+                                setSubCategory(preset.cat);
                               }}
                               className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-[#0077B6] border border-[#0077B6]/30 hover:bg-[#0077B6] hover:text-white transition cursor-pointer"
                             >
-                              + {preset}
+                              + {preset.title}
                             </button>
                           ))}
                         </div>
@@ -882,24 +983,24 @@ function ProjectViewContent() {
                           <input
                             type="text"
                             required
-                            value={modName}
-                            onChange={(e) => setModName(e.target.value)}
-                            placeholder="Module / Deliverable Name *"
-                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                            value={subTitle}
+                            onChange={(e) => setSubTitle(e.target.value)}
+                            placeholder="Sub-Project Name (e.g. Website) *"
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none focus:border-[#0077B6]"
                           />
                           <select
-                            value={modCategory}
-                            onChange={(e) => setModCategory(e.target.value)}
+                            value={subCategory}
+                            onChange={(e) => setSubCategory(e.target.value)}
                             className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none cursor-pointer"
                           >
                             {[
                               'Website',
+                              'Custom ERP / CRM / SaaS',
                               'Mobile Application',
                               'Brochure Design',
                               'Visiting Card & Print',
                               'Logo & Branding',
                               'E-Commerce Store',
-                              'Custom ERP / CRM / SaaS',
                               'SEO & Digital Marketing',
                               'Other'
                             ].map((cat) => (
@@ -907,113 +1008,327 @@ function ProjectViewContent() {
                             ))}
                           </select>
                           <input
-                            type="date"
-                            value={modDeadline}
-                            onChange={(e) => setModDeadline(e.target.value)}
-                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
-                            title="Module Deadline"
-                          />
-                          <input
                             type="number"
                             min="0"
-                            value={modCost}
-                            onChange={(e) => setModCost(e.target.value)}
-                            placeholder="Module Cost (INR)"
+                            value={subCost}
+                            onChange={(e) => setSubCost(e.target.value)}
+                            placeholder="Allocated Cost (₹)"
+                            className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none font-mono"
+                          />
+                          <input
+                            type="date"
+                            value={subDeadline}
+                            onChange={(e) => setSubDeadline(e.target.value)}
                             className="px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
+                            title="Target Deadline"
                           />
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-2.5">
                           <input
                             type="text"
-                            value={modDescription}
-                            onChange={(e) => setModDescription(e.target.value)}
-                            placeholder="Deliverable details / scope notes (optional)..."
+                            value={subDescription}
+                            onChange={(e) => setSubDescription(e.target.value)}
+                            placeholder="Scope summary for this sub-project (optional)..."
                             className="flex-1 px-3 py-2 text-xs bg-white border border-[#DFEAF2] rounded-lg text-[#19324D] outline-none"
                           />
                           <button
                             type="submit"
-                            disabled={savingModule}
+                            disabled={savingSubProject}
                             className="px-4 py-2 rounded-lg text-xs font-bold bg-[#20A36B] hover:bg-[#178553] text-white cursor-pointer shrink-0"
                           >
-                            {savingModule ? 'Saving...' : 'Save Module'}
+                            {savingSubProject ? 'Saving...' : 'Save Sub-Project'}
                           </button>
                         </div>
                       </form>
                     )}
 
-                    {(project.modules || []).length === 0 ? (
+                    {/* Empty State when no Sub-Projects and no direct Modules */}
+                    {(project.sub_projects || []).length === 0 && (project.direct_modules || []).length === 0 ? (
                       <div className="py-8 text-center text-[#71869B] border border-dashed border-[#DFEAF2] rounded-xl bg-[#F8FAFD]">
                         <Layers className="w-7 h-7 mx-auto mb-1.5 opacity-50" />
                         <p className="text-xs font-semibold text-[#19324D] m-0">
-                          No individual modules attached yet
+                          No Sub-Projects added yet
                         </p>
                         <p className="text-[11px] text-[#71869B] mt-0.5 mb-0">
-                          Add Website, Mobile Application, Brochure, or Visiting Card modules above to track each one separately.
+                          Click <strong>&ldquo;Add Sub-Project&rdquo;</strong> (e.g. Website, Enterprise ERP) and add modules inside each so everything stays under one Estimate &amp; Invoice.
                         </p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {project.modules.map((mod) => (
-                          <div key={mod.id} className="p-4 rounded-xl border border-[#DFEAF2] bg-[#F8FAFD] shadow-xs space-y-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-sm font-bold text-[#19324D]">{mod.module_name}</span>
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/20">
-                                    {mod.category}
-                                  </span>
-                                </div>
-                                <div className="text-[11px] text-[#71869B] mt-0.5 flex items-center gap-2 flex-wrap">
-                                  {mod.deadline && <span>Target: {formatDate(mod.deadline)}</span>}
-                                  {Number(mod.cost || 0) > 0 && <span>• {formatCurrency(mod.cost)}</span>}
-                                </div>
-                              </div>
+                      <div className="space-y-3">
+                        {/* Sub-Project Accordion Cards */}
+                        {(project.sub_projects || []).map((sub) => {
+                          const isExpanded = expandedSubIds[sub.id] !== false;
+                          const subMods = sub.modules || [];
+                          const progressVal = sub.computed_progress ?? sub.progress_percent ?? 0;
 
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <select
-                                  value={mod.status}
-                                  onChange={(e) => handleUpdateModule(mod.id, { status: e.target.value })}
-                                  className="px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-[#DFEAF2] text-[#19324D] cursor-pointer"
-                                >
-                                  {['Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled'].map((st) => (
-                                    <option key={st} value={st}>{st}</option>
-                                  ))}
-                                </select>
-                                {isAdmin && (
+                          return (
+                            <div key={sub.id} className="border border-[#DFEAF2] rounded-xl overflow-hidden bg-white shadow-2xs">
+                              {/* Slim Single-Line Sub-Project Header */}
+                              <div className="px-4 py-3 bg-[#F8FAFD] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                                <div className="flex items-center gap-2.5 min-w-0">
                                   <button
                                     type="button"
-                                    onClick={() => handleDeleteModule(mod.id)}
-                                    className="p-1.5 rounded-md text-[#F5365C] hover:bg-[#FDF2F2] cursor-pointer"
-                                    title="Remove Module"
+                                    onClick={() => toggleSubProjectExpand(sub.id)}
+                                    className="w-6 h-6 rounded-md bg-white border border-[#DFEAF2] hover:border-[#0077B6] text-[#19324D] flex items-center justify-center shrink-0 cursor-pointer transition"
+                                    title={isExpanded ? 'Collapse Modules' : 'Expand Modules'}
                                   >
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                                   </button>
-                                )}
+
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleSubProjectExpand(sub.id)}
+                                        className="text-sm font-bold text-[#19324D] hover:text-[#0077B6] text-left cursor-pointer"
+                                      >
+                                        {sub.title}
+                                      </button>
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/20 whitespace-nowrap">
+                                        {sub.category}
+                                      </span>
+                                      <span className="text-[11px] font-semibold text-[#71869B] whitespace-nowrap">
+                                        {sub.completed_module_count || 0}/{subMods.length} Modules
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {/* Right Controls (Single Line) */}
+                                <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap shrink-0">
+                                  {Number(sub.cost || 0) > 0 && (
+                                    <span className="px-2.5 py-1 rounded-md bg-white border border-[#DFEAF2] text-[11px] font-bold font-mono text-[#19324D] whitespace-nowrap">
+                                      {formatCurrency(sub.cost)}
+                                    </span>
+                                  )}
+
+                                  <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-md bg-white border border-[#DFEAF2] whitespace-nowrap">
+                                    <div className="w-12 h-1.5 bg-[#DFEAF2] rounded-full overflow-hidden">
+                                      <div
+                                        className={`h-full rounded-full ${progressVal === 100 ? 'bg-[#20A36B]' : 'bg-[#0077B6]'}`}
+                                        style={{ width: `${progressVal}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-[11px] font-bold text-[#19324D] tabular-nums">{progressVal}%</span>
+                                  </div>
+
+                                  <select
+                                    value={sub.status}
+                                    onChange={(e) => handleUpdateSubProject(sub.id, { status: e.target.value })}
+                                    className="px-2.5 py-1 text-[11px] font-bold rounded-md bg-white border border-[#DFEAF2] text-[#19324D] cursor-pointer outline-none"
+                                  >
+                                    {['Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled'].map((st) => (
+                                      <option key={st} value={st}>{st}</option>
+                                    ))}
+                                  </select>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => openAddModuleForTarget(sub.id, sub.category || 'Website')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#EAF3FB] hover:bg-[#0077B6] text-[#0077B6] hover:text-white border border-[#0077B6]/25 transition cursor-pointer whitespace-nowrap"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                    <span>Module</span>
+                                  </button>
+
+                                  {isAdmin && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSubProjectToDelete(sub)}
+                                      className="p-1.5 rounded-md text-[#71869B] hover:text-[#F5365C] hover:bg-[#FDF2F2] cursor-pointer transition"
+                                      title="Delete Sub-Project"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
+
+                              {/* Expanded Modules Area */}
+                              {isExpanded && (
+                                <div className="p-3.5 sm:p-4 border-t border-[#DFEAF2] space-y-3 bg-white">
+                                  {/* Inline Module Form for this Sub-Project */}
+                                  {addingModuleTarget === sub.id && (
+                                    <form onSubmit={(e) => handleAddModule(e, sub.id)} className="p-3 bg-[#F4F8FC] border border-[#DFEAF2] rounded-lg flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                      <input
+                                        type="text"
+                                        required
+                                        value={modName}
+                                        onChange={(e) => setModName(e.target.value)}
+                                        placeholder={`New module inside ${sub.title} (e.g. Auth, Billing, UI) *`}
+                                        className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-md text-[#19324D] outline-none focus:border-[#0077B6]"
+                                      />
+                                      <input
+                                        type="date"
+                                        value={modDeadline}
+                                        onChange={(e) => setModDeadline(e.target.value)}
+                                        className="px-2.5 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-md text-[#19324D] outline-none"
+                                        title="Module Deadline"
+                                      />
+                                      <input
+                                        type="number"
+                                        min="0"
+                                        value={modCost}
+                                        onChange={(e) => setModCost(e.target.value)}
+                                        placeholder="Cost (₹)"
+                                        className="w-full sm:w-24 px-2.5 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-md text-[#19324D] outline-none font-mono"
+                                      />
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <button
+                                          type="submit"
+                                          disabled={savingModule}
+                                          className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#20A36B] hover:bg-[#178553] text-white cursor-pointer"
+                                        >
+                                          {savingModule ? 'Adding...' : 'Add'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setAddingModuleTarget(null)}
+                                          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#DFEAF2] text-[#71869B] cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </form>
+                                  )}
+
+                                  {subMods.length === 0 ? (
+                                    <div className="py-3 px-3 text-center text-[11px] text-[#71869B] bg-[#F8FAFD] rounded-lg border border-dashed border-[#DFEAF2]">
+                                      No modules added under <strong>{sub.title}</strong> yet. Click <strong>&ldquo;+ Module&rdquo;</strong> to track features separately.
+                                    </div>
+                                  ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                      {subMods.map((mod) => (
+                                        <div key={mod.id} className="p-3 rounded-lg border border-[#DFEAF2] bg-[#F8FAFD] space-y-2">
+                                          <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                              <div className="text-xs font-bold text-[#19324D] truncate">{mod.module_name}</div>
+                                              {(mod.deadline || Number(mod.cost || 0) > 0) && (
+                                                <div className="text-[10px] text-[#71869B] mt-0.5 flex items-center gap-2">
+                                                  {mod.deadline && <span>Target: {formatDate(mod.deadline)}</span>}
+                                                  {Number(mod.cost || 0) > 0 && <span>• {formatCurrency(mod.cost)}</span>}
+                                                </div>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-1 shrink-0">
+                                              <select
+                                                value={mod.status}
+                                                onChange={(e) => handleUpdateModule(mod.id, { status: e.target.value })}
+                                                className="px-2 py-0.5 text-[11px] font-bold rounded bg-white border border-[#DFEAF2] text-[#19324D] cursor-pointer outline-none"
+                                              >
+                                                {['Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled'].map((st) => (
+                                                  <option key={st} value={st}>{st}</option>
+                                                ))}
+                                              </select>
+                                              {isAdmin && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteModule(mod.id)}
+                                                  className="p-1 rounded text-[#71869B] hover:text-[#F5365C] hover:bg-[#FDF2F2] cursor-pointer"
+                                                  title="Remove Module"
+                                                >
+                                                  <Trash2 className="w-3 h-3" />
+                                                </button>
+                                              )}
+                                            </div>
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <input
+                                              type="range"
+                                              min="0"
+                                              max="100"
+                                              step="5"
+                                              value={mod.progress_percent || 0}
+                                              onChange={(e) => handleUpdateModule(mod.id, { progress_percent: Number(e.target.value) })}
+                                              className="flex-1 accent-[#0077B6] cursor-pointer h-1.5"
+                                            />
+                                            <span className="text-[11px] font-bold text-[#19324D] tabular-nums w-8 text-right">
+                                              {mod.progress_percent || 0}%
+                                            </span>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                             </div>
+                          );
+                        })}
 
-                            {mod.description && (
-                              <p className="text-xs text-[#71869B] m-0">{mod.description}</p>
-                            )}
-
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-[#19324D]">
-                                <span>Completion Progress</span>
-                                <span className="tabular-nums">{mod.progress_percent || 0}%</span>
+                        {/* Legacy / Direct Modules (only displayed if any modules exist without a sub_project_id) */}
+                        {(project.direct_modules || []).length > 0 && (
+                          <div className="border border-[#DFEAF2] rounded-xl overflow-hidden bg-white">
+                            <div className="px-4 py-2.5 bg-[#F4F8FC] border-b border-[#DFEAF2] flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#19324D]">
+                                Direct Project Modules ({project.direct_modules.length})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openAddModuleForTarget('direct', project.category || 'Website')}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-[#0077B6] border border-[#DFEAF2] hover:bg-[#EAF3FB] cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Add Module</span>
+                              </button>
+                            </div>
+                            <div className="p-3.5 space-y-2.5">
+                              {addingModuleTarget === 'direct' && (
+                                <form onSubmit={(e) => handleAddModule(e, null)} className="p-3 bg-[#F4F8FC] border border-[#DFEAF2] rounded-lg flex flex-col sm:flex-row gap-2">
+                                  <input
+                                    type="text"
+                                    required
+                                    value={modName}
+                                    onChange={(e) => setModName(e.target.value)}
+                                    placeholder="Module Name *"
+                                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#DFEAF2] rounded-md outline-none"
+                                  />
+                                  <button type="submit" disabled={savingModule} className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#20A36B] text-white cursor-pointer">
+                                    {savingModule ? 'Adding...' : 'Add'}
+                                  </button>
+                                </form>
+                              )}
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                {project.direct_modules.map((mod) => (
+                                  <div key={mod.id} className="p-3 rounded-lg border border-[#DFEAF2] bg-[#F8FAFD] space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-bold text-[#19324D] truncate">{mod.module_name}</span>
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        <select
+                                          value={mod.status}
+                                          onChange={(e) => handleUpdateModule(mod.id, { status: e.target.value })}
+                                          className="px-2 py-0.5 text-[11px] font-bold rounded bg-white border border-[#DFEAF2] cursor-pointer"
+                                        >
+                                          {['Planning', 'In Progress', 'Testing & Review', 'Completed', 'On Hold', 'Cancelled'].map((st) => (
+                                            <option key={st} value={st}>{st}</option>
+                                          ))}
+                                        </select>
+                                        {isAdmin && (
+                                          <button type="button" onClick={() => handleDeleteModule(mod.id)} className="p-1 text-[#71869B] hover:text-[#F5365C] cursor-pointer">
+                                            <Trash2 className="w-3 h-3" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <input
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        step="5"
+                                        value={mod.progress_percent || 0}
+                                        onChange={(e) => handleUpdateModule(mod.id, { progress_percent: Number(e.target.value) })}
+                                        className="flex-1 accent-[#0077B6] cursor-pointer h-1.5"
+                                      />
+                                      <span className="text-[11px] font-bold text-[#19324D] tabular-nums w-8 text-right">{mod.progress_percent || 0}%</span>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
-                              <input
-                                type="range"
-                                min="0"
-                                max="100"
-                                step="5"
-                                value={mod.progress_percent || 0}
-                                onChange={(e) => handleUpdateModule(mod.id, { progress_percent: Number(e.target.value) })}
-                                className="w-full accent-[#0077B6] cursor-pointer h-1.5"
-                              />
                             </div>
                           </div>
-                        ))}
+                        )}
                       </div>
                     )}
                   </div>
@@ -1249,9 +1564,25 @@ function ProjectViewContent() {
 
                                     {/* Remark Card */}
                                     <div className={`flex-1 bg-[#F8FAFD] border border-[#DFEAF2] border-l-4 ${meta.borderColor} rounded-r-xl p-3.5 shadow-2xs relative hover:bg-white hover:border-[#CBDCEB] transition duration-150`}>
-                                      <div className="text-xs sm:text-sm text-[#19324D] leading-relaxed pr-8 whitespace-pre-wrap">
-                                        {item.notes || 'Activity milestone logged without additional notes.'}
-                                      </div>
+                                      {(() => {
+                                        const rawNote = item.notes || 'Activity milestone logged without additional notes.';
+                                        const tagMatch = rawNote.match(/^\[Sub-Project:\s*([^\]]+)\]\s*(.*)$/s);
+                                        if (tagMatch) {
+                                          return (
+                                            <div className="text-xs sm:text-sm text-[#19324D] leading-relaxed pr-8 whitespace-pre-wrap">
+                                              <span className="inline-flex items-center px-2 py-0.5 mr-2 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6] border border-[#0077B6]/25 align-middle">
+                                                {tagMatch[1]}
+                                              </span>
+                                              <span>{tagMatch[2]}</span>
+                                            </div>
+                                          );
+                                        }
+                                        return (
+                                          <div className="text-xs sm:text-sm text-[#19324D] leading-relaxed pr-8 whitespace-pre-wrap">
+                                            {rawNote}
+                                          </div>
+                                        );
+                                      })()}
 
                                       {/* Hover Delete Action Button */}
                                       {isAdmin && (
@@ -1438,6 +1769,16 @@ function ProjectViewContent() {
         loading={deletingActivity}
         title="Delete Milestone / Activity"
         message="Are you sure you want to delete this activity milestone? This entry will be permanently removed from the project timeline."
+      />
+
+      {/* Delete Sub-Project Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={!!subProjectToDelete}
+        onClose={() => setSubProjectToDelete(null)}
+        onConfirm={confirmDeleteSubProject}
+        loading={deletingSubProject}
+        title="Delete Sub-Project"
+        message={`Are you sure you want to remove sub-project "${subProjectToDelete?.title || ''}" and its modules? Existing invoice/payment records on the main project remain safe.`}
       />
     </AppLayout>
   );

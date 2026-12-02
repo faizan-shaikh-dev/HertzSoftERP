@@ -150,6 +150,53 @@ export const deleteProjectActivity = async (req, res, next) => {
   }
 };
 
+// ==================== SUB-PROJECTS CONTROLLERS ====================
+
+export const getProjectSubProjects = async (req, res, next) => {
+  try {
+    const subProjects = await projectService.getProjectSubProjects(req.params.id);
+    res.status(200).json({ success: true, count: subProjects.length, data: subProjects });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addProjectSubProject = async (req, res, next) => {
+  try {
+    const { title } = req.body;
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Sub-project title is required'
+        }
+      });
+    }
+    const created = await projectService.addProjectSubProject(req.params.id, req.body, req.user?.id);
+    res.status(201).json({ success: true, data: created });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProjectSubProject = async (req, res, next) => {
+  try {
+    const updated = await projectService.updateProjectSubProject(req.params.subProjectId, req.body, req.user?.id);
+    res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteProjectSubProject = async (req, res, next) => {
+  try {
+    const result = await projectService.deleteProjectSubProject(req.params.subProjectId, req.user?.id);
+    res.status(200).json({ success: true, message: result.message });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ==================== PROJECT MODULES CONTROLLERS ====================
 
 export const getProjectModules = async (req, res, next) => {

@@ -258,6 +258,50 @@ export default function QuotationModal({
     }
   };
 
+  const selectedProjectObj = useMemo(
+    () => projects.find((p) => String(p.id) === String(projectId)) || null,
+    [projects, projectId]
+  );
+
+  const loadFromSubProjects = (projObj = selectedProjectObj, force = false) => {
+    const subs = projObj?.sub_projects || [];
+    if (subs.length === 0) return;
+
+    // 1. Populate line items cleanly (each Sub-Project becomes a row in one unified Estimate/Invoice)
+    const generatedItems = subs.map((sp) => ({
+      description: `${sp.title}${sp.category ? ` (${sp.category})` : ''}`,
+      quantity: 1,
+      rate: Number(sp.cost || 0) > 0 ? String(sp.cost) : '',
+      discount_percent: 0,
+      tax_percent: 0
+    }));
+
+    if (force || (items.length <= 1 && (!items[0]?.description || !items[0]?.rate))) {
+      setItems(generatedItems);
+    }
+
+    // 2. Populate scope modules cleanly (each Sub-Project + its modules)
+    const generatedScope = subs.map((sp) => ({
+      module: sp.title,
+      deliverables:
+        sp.modules && sp.modules.length > 0
+          ? sp.modules.map((m) => m.module_name).join(', ')
+          : sp.description || `${sp.category || 'Deliverable'} design, development & deployment.`
+    }));
+
+    const isUsingDefaultScope =
+      scopeModules.length === DEFAULT_SCOPE_MODULES.length &&
+      scopeModules.every((s, idx) => s.module === DEFAULT_SCOPE_MODULES[idx]?.module);
+
+    if (force || isUsingDefaultScope || scopeModules.length === 0) {
+      setScopeModules(generatedScope);
+    }
+
+    if (force) {
+      toast.success(`Loaded ${subs.length} sub-project(s) into Estimate scope & pricing!`);
+    }
+  };
+
   const handleProjectChange = (selectedProjId, explicitProj = null) => {
     setProjectId(selectedProjId);
     if (!selectedProjId) return;
@@ -303,8 +347,10 @@ export default function QuotationModal({
         setTimeline('45 Days');
       }
 
-      // 5. Auto-populate Cost Breakdown (Line Items) from project total_cost
-      if (Number(proj.total_cost) > 0) {
+      // 5. Auto-populate Cost Breakdown & Scope from Sub-Projects if available, else fallback to total_cost
+      if (Array.isArray(proj.sub_projects) && proj.sub_projects.length > 0) {
+        loadFromSubProjects(proj, false);
+      } else if (Number(proj.total_cost) > 0) {
         if (items.length <= 1 && (!items[0]?.description || !items[0]?.rate)) {
           setItems([
             {
@@ -703,6 +749,11 @@ export default function QuotationModal({
                       </option>
                     ))}
                   </select>
+                  {(selectedProjectObj?.sub_projects || []).length > 0 && (
+                    <p className="text-[11px] font-semibold text-[#0077B6] mt-1">
+                      Includes {selectedProjectObj.sub_projects.length} Sub-Project(s) — auto-loaded into Scope &amp; single unified Pricing.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -784,19 +835,31 @@ export default function QuotationModal({
           {/* TAB 2: SCOPE OF WORK */}
           {activeTab === 'scope' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">Scope Deliverables & Included Modules</h4>
                   <p className="text-xs text-slate-500">Defines the functional modules included in the official Estimate scope.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddScope}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Module</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {(selectedProjectObj?.sub_projects || []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => loadFromSubProjects(selectedProjectObj, true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0077B6] bg-[#EAF3FB] hover:bg-[#dcebfa] border border-[#0077B6]/30 rounded shadow-xs cursor-pointer whitespace-nowrap"
+                    >
+                      <FolderKanban className="w-3.5 h-3.5" />
+                      <span>Load {selectedProjectObj.sub_projects.length} Sub-Project(s)</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddScope}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Module</span>
+                  </button>
+                </div>
               </div>
 
               <div className="border border-slate-200 rounded-lg overflow-x-auto">
@@ -852,19 +915,31 @@ export default function QuotationModal({
           {/* TAB 3: COST BREAKDOWN */}
           {activeTab === 'pricing' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h4 className="text-sm font-bold text-slate-900">Cost Breakdown & Negotiation Pricing</h4>
                   <p className="text-xs text-slate-500">Edit line items, rates, and one-time discount to reach client agreed price.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddItem}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Line Item</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  {(selectedProjectObj?.sub_projects || []).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => loadFromSubProjects(selectedProjectObj, true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0077B6] bg-[#EAF3FB] hover:bg-[#dcebfa] border border-[#0077B6]/30 rounded shadow-xs cursor-pointer whitespace-nowrap"
+                    >
+                      <FolderKanban className="w-3.5 h-3.5" />
+                      <span>Import Sub-Projects ({selectedProjectObj.sub_projects.length})</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleAddItem}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Line Item</span>
+                  </button>
+                </div>
               </div>
 
               {/* Line Items Table */}

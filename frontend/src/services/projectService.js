@@ -68,6 +68,27 @@ export const projectService = {
     return response.data;
   },
 
+  // 11b. Sub-Projects CRUD (Website, ERP, Mobile App, Brochure grouped under 1 Project contract)
+  getProjectSubProjects: async (projectId) => {
+    const response = await api.get(`/projects/${projectId}/sub-projects`);
+    return response.data;
+  },
+
+  addProjectSubProject: async (projectId, subData) => {
+    const response = await api.post(`/projects/${projectId}/sub-projects`, subData);
+    return response.data;
+  },
+
+  updateProjectSubProject: async (subProjectId, subData) => {
+    const response = await api.put(`/projects/sub-projects/${subProjectId}`, subData);
+    return response.data;
+  },
+
+  deleteProjectSubProject: async (subProjectId) => {
+    const response = await api.delete(`/projects/sub-projects/${subProjectId}`);
+    return response.data;
+  },
+
   // 12. Get Project Modules / Individual Deliverables
   getProjectModules: async (projectId) => {
     const response = await api.get(`/projects/${projectId}/modules`);

@@ -34,7 +34,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#F4F8FC] flex flex-col font-sans text-[#19324D] transition-colors duration-150">
       {/* Top Banner Header: Primary Blue to Secondary Cyan Gradient */}
-      <div className="relative bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] pt-10 pb-28 sm:pt-14 sm:pb-32 text-center text-white px-4">
+      <div className="relative z-0 bg-gradient-to-r from-[#3475B2] via-[#4689C8] to-[#5FC8D6] pt-10 pb-28 sm:pt-12 sm:pb-32 text-center text-white px-4">
         <div className="max-w-2xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5">
             Welcome!
@@ -45,9 +45,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Main Content Card with Negative Margin Overlap (-mt-20 sm:-mt-24) */}
-      <div className="flex-1 -mt-20 sm:-mt-24 px-4 pb-12 flex flex-col items-center justify-start">
-        <div className="w-full max-w-[450px] bg-white rounded-2xl shadow-xl border border-[#DFEAF2] overflow-hidden">
+      {/* Main Content Card with Negative Margin Overlap (-mt-16 sm:-mt-20) */}
+      <div className="relative z-10 flex-1 -mt-16 sm:-mt-20 px-4 pb-10 flex flex-col items-center justify-start">
+        <div className="w-full max-w-[440px] bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden">
           {/* Card Header with Hertzsoft Official Logo & Title */}
           <div className="pt-7 pb-4 px-6 sm:px-8 text-center border-b border-[#DFEAF2] bg-white">
             <div className="flex justify-center mb-3">

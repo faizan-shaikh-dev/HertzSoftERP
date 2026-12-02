@@ -270,12 +270,12 @@ function ClientPortfolioContent() {
                 </div>
 
                 <div className="bg-white border border-[#DFEAF2] rounded-xl p-4 erp-stat-card">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#71869B]">Tracked Modules</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#71869B]">Sub-Projects &amp; Modules</span>
                   <div className="text-2xl font-extrabold text-[#0077B6] mt-1 tabular-nums">
-                    {client.analytics?.total_modules || 0}
+                    {client.analytics?.total_sub_projects || client.analytics?.total_modules || 0}
                   </div>
                   <div className="text-[11px] text-[#71869B] mt-1">
-                    {client.analytics?.completed_modules || 0} Delivered individually
+                    {client.analytics?.total_sub_projects || 0} Sub-Projects · {client.analytics?.completed_modules || 0}/{client.analytics?.total_modules || 0} Modules done
                   </div>
                 </div>
 
@@ -442,15 +442,59 @@ function ClientPortfolioContent() {
                               </form>
                             )}
 
-                            {/* Individual Modules List */}
-                            <div className="p-4">
-                              {(proj.modules || []).length === 0 ? (
+                            {/* Sub-Projects & Modules List */}
+                            <div className="p-4 space-y-3">
+                              {(proj.sub_projects || []).length > 0 && (
+                                <div className="space-y-2">
+                                  {proj.sub_projects.map((sub) => (
+                                    <div key={sub.id} className="p-3 rounded-xl bg-[#F8FAFD] border border-[#DFEAF2] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <Link href={`/projects/view?id=${proj.id}`} className="text-xs font-bold text-[#19324D] hover:text-[#0077B6] hover:underline">
+                                            {sub.title}
+                                          </Link>
+                                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF3FB] text-[#0077B6]">
+                                            {sub.category}
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-[#DFEAF2] text-[#19324D]">
+                                            {sub.status}
+                                          </span>
+                                        </div>
+                                        {(sub.modules || []).length > 0 && (
+                                          <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                                            {sub.modules.map((m) => (
+                                              <span
+                                                key={m.id}
+                                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                                  m.status === 'Completed'
+                                                    ? 'bg-[#EAF8F1] text-[#20A36B] border-[#20A36B]/30'
+                                                    : 'bg-white text-[#19324D] border-[#DFEAF2]'
+                                                }`}
+                                              >
+                                                {m.module_name} ({m.progress_percent || 0}%)
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {Number(sub.cost || 0) > 0 && (
+                                          <span className="text-xs font-bold font-mono text-[#19324D]">{formatCurrency(sub.cost)}</span>
+                                        )}
+                                        <span className="text-[11px] font-bold text-[#0077B6] tabular-nums">{sub.computed_progress ?? sub.progress_percent ?? 0}%</span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {(proj.direct_modules || (proj.sub_projects?.length ? [] : proj.modules) || []).length === 0 && (proj.sub_projects || []).length === 0 ? (
                                 <p className="text-xs text-[#71869B] m-0">
-                                  No sub-modules added yet. Click <strong>&ldquo;+ Add Deliverable Module&rdquo;</strong> to track Website, Mobile App, Brochure, or Visiting Card separately.
+                                  No sub-projects or modules added yet. Open <Link href={`/projects/view?id=${proj.id}`} className="text-[#0077B6] font-semibold hover:underline">Project Workspace</Link> or click <strong>&ldquo;+ Add Deliverable Module&rdquo;</strong>.
                                 </p>
-                              ) : (
+                              ) : (proj.direct_modules || (proj.sub_projects?.length ? [] : proj.modules) || []).length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                  {proj.modules.map((mod) => (
+                                  {(proj.direct_modules || proj.modules || []).map((mod) => (
                                     <div key={mod.id} className="p-3.5 rounded-xl bg-[#F8FAFD] border border-[#DFEAF2] space-y-2">
                                       <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
@@ -484,7 +528,7 @@ function ClientPortfolioContent() {
                                     </div>
                                   ))}
                                 </div>
-                              )}
+                              ) : null}
                             </div>
                           </div>
                         ))}
