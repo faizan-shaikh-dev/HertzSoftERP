@@ -164,13 +164,23 @@ export const getPaymentById = async (id) => {
 
 // 4. Update Payment Record
 export const updatePayment = async (id, updateData, userId) => {
+  const editableFields = [
+    'amount_paid',
+    'payment_date',
+    'payment_method',
+    'transaction_reference',
+    'invoice_number',
+    'invoice_amount',
+    'payment_status',
+    'notes'
+  ];
   const fields = [];
   const values = [];
 
-  for (const [key, val] of Object.entries(updateData)) {
-    if (key !== 'id' && key !== 'created_at' && key !== 'client_id' && key !== 'project_id') {
-      fields.push(`${key} = ?`);
-      values.push(val);
+  for (const field of editableFields) {
+    if (Object.hasOwn(updateData, field)) {
+      fields.push(`${field} = ?`);
+      values.push(updateData[field]);
     }
   }
 
