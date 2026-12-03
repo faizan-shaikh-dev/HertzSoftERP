@@ -157,7 +157,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
 
       {/* Sidebar Container: w-64 when expanded, w-20 when collapsed on desktop */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-white border-r border-[#DFEAF2] shadow-[2px_0_16px_rgba(25,50,77,0.05)] flex flex-col transition-all duration-300 ease-in-out ${
+        className={`erp-sidebar fixed top-0 bottom-0 left-0 z-50 bg-white border-r border-[#DFEAF2] shadow-[2px_0_16px_rgba(25,50,77,0.05)] flex flex-col transition-all duration-300 ease-in-out ${
           effectiveCollapsed ? 'lg:w-20' : 'lg:w-64'
         } w-64 ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'

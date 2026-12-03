@@ -461,3 +461,173 @@ tbody.table-striped-rows > tr:hover {
   opacity: 1 !important;
 }
 
+/* ========================================================================
+   Shared workspace polish — preserve the existing Hertzsoft brand palette
+   ======================================================================== */
+.app-layout-root {
+  background:
+    radial-gradient(ellipse at 88% -12%, rgba(95, 200, 214, 0.11), transparent 34rem),
+    #F4F8FC;
+}
+
+.erp-topbar {
+  box-shadow: 0 8px 24px -18px rgba(25, 50, 77, 0.55), 0 1px 0 rgba(255, 255, 255, 0.12);
+  isolation: isolate;
+}
+
+.erp-sidebar {
+  box-shadow: 10px 0 34px -28px rgba(25, 50, 77, 0.45), 2px 0 10px rgba(25, 50, 77, 0.025);
+}
+
+.erp-workspace {
+  padding: clamp(1rem, 2vw, 1.75rem) !important;
+}
+
+.erp-page-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 1.5vw, 1.4rem) !important;
+}
+
+.erp-page-content > :first-child {
+  animation: erpPageEnter 260ms ease-out both;
+}
+
+.mainCard,
+.erp-card {
+  border-radius: 1.125rem !important;
+  border-color: rgba(223, 234, 242, 0.9) !important;
+  box-shadow: 0 12px 34px -25px rgba(25, 50, 77, 0.38), 0 2px 8px rgba(70, 137, 200, 0.045) !important;
+}
+
+.mainCard > .card-header,
+.erp-card-header {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F8FC 100%);
+}
+
+.mainCard > .card-header h1,
+.mainCard > .card-header h2,
+.erp-card-header h1,
+.erp-card-header h2 {
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.mainCard > .card-body {
+  background-color: #FFFFFF;
+}
+
+.erp-stat-card {
+  border-color: #DFEAF2 !important;
+  border-radius: 1rem !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 1) 0%, rgba(250, 252, 255, 1) 100%);
+}
+
+.table-responsive {
+  border: 1px solid #DFEAF2;
+  border-radius: 0.875rem;
+  background: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(25, 50, 77, 0.035);
+}
+
+.erp-workspace table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.erp-workspace table thead th {
+  background-color: #F4F8FC;
+  color: #71869B;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #DFEAF2;
+}
+
+.erp-workspace table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.erp-workspace table tbody tr:hover td {
+  background-color: rgba(234, 243, 251, 0.62);
+}
+
+.erp-workspace table tbody td {
+  border-bottom: 1px solid rgba(223, 234, 242, 0.7);
+}
+
+.erp-workspace table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.erp-workspace input:not([type="checkbox"]):not([type="radio"]),
+.erp-workspace select,
+.erp-workspace textarea {
+  border-color: #DFEAF2;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.erp-workspace input:not([type="checkbox"]):not([type="radio"]):focus,
+.erp-workspace select:focus,
+.erp-workspace textarea:focus {
+  border-color: #78A9D7;
+  box-shadow: 0 0 0 4px rgba(70, 137, 200, 0.11);
+}
+
+.erp-workspace button,
+.erp-workspace a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.erp-workspace button:focus-visible,
+.erp-workspace a:focus-visible,
+.erp-topbar button:focus-visible,
+.erp-sidebar a:focus-visible,
+.erp-sidebar button:focus-visible {
+  outline: 3px solid rgba(95, 200, 214, 0.65);
+  outline-offset: 2px;
+}
+
+.erp-workspace .btn,
+.erp-workspace button[class*="transition"] {
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.erp-workspace .btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+@keyframes erpPageEnter {
+  from { opacity: 0.72; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-page-content > :first-child {
+    animation: none;
+  }
+
+  .erp-stat-card,
+  .erp-workspace button,
+  .erp-workspace a {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .erp-workspace {
+    padding: 1rem !important;
+  }
+
+  .mainCard,
+  .erp-card {
+    border-radius: 1rem !important;
+  }
+
+  .table-responsive {
+    border-radius: 0.75rem;
+  }
+}
+

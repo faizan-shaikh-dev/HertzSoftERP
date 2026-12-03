@@ -93,7 +93,7 @@ export default function Navbar({
   const isAdmin = user?.role?.toLowerCase().includes('admin');
 
   return (
-    <header className="sticky top-0 z-30 h-16 sm:h-20 bg-gradient-to-r from-[#0077B6] to-[#005f92] border-b border-[#005f92] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 shadow-md shadow-[#005f92]/15 transition-colors duration-150">
+    <header className="erp-topbar sticky top-0 z-30 h-16 sm:h-20 bg-gradient-to-r from-[#0077B6] to-[#005f92] border-b border-[#005f92] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 shadow-md shadow-[#005f92]/15 transition-colors duration-150">
       {/* Left: Mobile Drawer Toggler (Hidden on Desktop) & White Typography Title */}
       <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
         <button
