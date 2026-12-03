@@ -27,7 +27,10 @@ const DOCUMENT_TYPES = [
   'Experience Letter',
   'Internship Experience Letter',
   'Appraisal Letter',
-  'Employment Letter'
+  'Employment Letter',
+  'Memo',
+  'Appreciation Letter',
+  'Termination Letter'
 ];
 
 const DOMAIN_OPTIONS = [
@@ -50,6 +53,30 @@ const PERFORMANCE_RATINGS = [
   'Good (B)'
 ];
 
+const MEMO_CATEGORIES = [
+  'Advisory Notice',
+  'First Formal Warning',
+  'Final Written Warning',
+  'Show Cause Notice',
+  'Policy Reminder'
+];
+
+const APPRECIATION_CATEGORIES = [
+  'Outstanding (A+)',
+  'Excellent (A)',
+  'Star Performer',
+  'Best Intern Award',
+  'Project Excellence'
+];
+
+const TERMINATION_CATEGORIES = [
+  'Misconduct / Policy Violation',
+  'Unsatisfactory Performance',
+  'Unauthorized Absenteeism',
+  'Probation / Internship Non-Confirmation',
+  'Breach of Confidentiality'
+];
+
 export default function CertificateModal({ 
   isOpen, 
   onClose, 
@@ -63,11 +90,11 @@ export default function CertificateModal({
   const activeDocTypes = allowedDocTypes && Array.isArray(allowedDocTypes) && allowedDocTypes.length > 0
     ? allowedDocTypes
     : (initialCandidate?.type === 'Intern'
-        ? ['Internship Offer Letter', 'Internship Experience Letter']
+        ? ['Internship Offer Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']
         : DOCUMENT_TYPES);
 
-  const isInternModalOnly = activeDocTypes.every(t => t.startsWith('Internship'));
-  const isStaffModalOnly = !activeDocTypes.some(t => t.startsWith('Internship'));
+  const isInternModalOnly = initialCandidate?.type === 'Intern' || (activeDocTypes.some(t => t.startsWith('Internship')) && !activeDocTypes.includes('Offer Letter'));
+  const isStaffModalOnly = !isInternModalOnly && !activeDocTypes.some(t => t.startsWith('Internship'));
 
   const [documentType, setDocumentType] = useState(initialDocType && activeDocTypes.includes(initialDocType) ? initialDocType : activeDocTypes[0]);
   const [candidateName, setCandidateName] = useState('');
@@ -87,6 +114,8 @@ export default function CertificateModal({
   const [probationMonths, setProbationMonths] = useState(6);
   const [experienceYears, setExperienceYears] = useState(3);
   const [reportingLocation, setReportingLocation] = useState('Sandhurst Road (Mumbai City), India');
+  const [subject, setSubject] = useState('');
+  const [observation, setObservation] = useState('');
   const [rolesResponsibilities, setRolesResponsibilities] = useState('');
 
   const [employees, setEmployees] = useState([]);
@@ -130,9 +159,17 @@ export default function CertificateModal({
       }
       
       setStartDate(initialCandidate?.joining_date ? initialCandidate.joining_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
-      setEndDate(initialCandidate?.internship_end_date ? initialCandidate.internship_end_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
+      setEndDate(initialCandidate?.internship_end_date ? initialCandidate.internship_end_date.slice(0, 10) : (activeDoc === 'Memo' ? '' : new Date().toISOString().slice(0, 10)));
       setIssueDate(new Date().toISOString().slice(0, 10));
-      setPerformanceRating('Excellent (A)');
+      setPerformanceRating(
+        activeDoc === 'Memo'
+          ? MEMO_CATEGORIES[0]
+          : activeDoc === 'Appreciation Letter'
+          ? APPRECIATION_CATEGORIES[0]
+          : activeDoc === 'Termination Letter'
+          ? TERMINATION_CATEGORIES[0]
+          : 'Excellent (A)'
+      );
       
       const monSalary = initialCandidate?.salary_monthly || initialCandidate?.stipend_monthly || '';
       setStipend(monSalary);
@@ -145,6 +182,8 @@ export default function CertificateModal({
       setProbationMonths(initialCandidate?.probation_period_months || (activeDoc.startsWith('Internship') ? 5 : 6));
       setExperienceYears(3);
       setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
+      setSubject('');
+      setObservation('');
       setRolesResponsibilities('');
 
       setError('');
@@ -164,6 +203,20 @@ export default function CertificateModal({
   const handleDocTypeChange = (newType) => {
     setDocumentType(newType);
     setError('');
+    setSubject('');
+    setObservation('');
+
+    if (newType === 'Memo') {
+      setPerformanceRating(MEMO_CATEGORIES[0]);
+      setEndDate('');
+    } else if (newType === 'Appreciation Letter') {
+      setPerformanceRating(APPRECIATION_CATEGORIES[0]);
+    } else if (newType === 'Termination Letter') {
+      setPerformanceRating(TERMINATION_CATEGORIES[0]);
+      if (!endDate) setEndDate(new Date().toISOString().slice(0, 10));
+    } else {
+      setPerformanceRating('Excellent (A)');
+    }
 
     // If switching to Staff Offer Letter, verify selected candidate is not an intern
     if (newType === 'Offer Letter' && selectedEmployeeId) {
@@ -264,13 +317,23 @@ export default function CertificateModal({
     setLoading(true);
 
     try {
+      const selectedEmp = selectedEmployeeId
+        ? employees.find(e => String(e.id) === String(selectedEmployeeId))
+        : null;
+      const recipientType = (selectedEmp?.type === 'Intern' || isInternModalOnly || documentType.startsWith('Internship'))
+        ? 'Intern'
+        : 'Employee';
+
       const payload = {
         employee_id: selectedEmployeeId || null,
+        recipient_type: recipientType,
         document_type: documentType,
         candidate_name: candidateName.trim(),
         candidate_email: candidateEmail.trim() || null,
         candidate_phone: candidatePhone.trim() || null,
         address: address.trim() || null,
+        subject: subject.trim() || null,
+        observation: observation.trim() || null,
         course_or_domain: domainFinal,
         start_date: startDate || null,
         end_date: endDate || null,
@@ -281,13 +344,7 @@ export default function CertificateModal({
         probation_months: probationMonths ? Number(probationMonths) : 6,
         experience_years: experienceYears ? Number(experienceYears) : 3,
         reporting_location: reportingLocation.trim() || 'Sandhurst Road (Mumbai City), India',
-        roles_responsibilities: rolesResponsibilities.trim() || (
-          documentType === 'Internship Experience Letter'
-            ? DEFAULT_INTERN_TECH
-            : documentType === 'Employment Letter'
-            ? DEFAULT_EMPLOYMENT_ROLES
-            : DEFAULT_ROLES
-        )
+        roles_responsibilities: rolesResponsibilities.trim() || null
       };
 
       const res = await certificateService.issueCertificate(payload);
@@ -337,8 +394,8 @@ export default function CertificateModal({
               </h3>
               <p className="text-xs text-[#71869B] mt-0.5">
                 {isInternModalOnly 
-                  ? 'Generate authenticated Internship Offer Letters and Experience Certificates' 
-                  : 'Generate authenticated Offer Letters, Agreements, and Certificates'}
+                  ? 'Generate Internship Offer, Experience, Memo, Appreciation & Termination notices' 
+                  : 'Generate authenticated Offer Letters, Agreements, Memos & Certificates'}
               </p>
             </div>
           </div>
@@ -412,6 +469,27 @@ export default function CertificateModal({
               <Briefcase className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Internship Experience &amp; Relieving Certificate:</span> Authentic 2-page certificate (Page 1: Relieving Letter, Page 2: Experience Certificate) signed by CEO Tahseen S. Ghatte with official company stamp.
+              </div>
+            </div>
+          ) : documentType === 'Memo' ? (
+            <div className="p-3 bg-orange-50/80 border border-orange-200 rounded-lg flex items-start gap-2.5 text-xs text-orange-900">
+              <ShieldAlert className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Official Memorandum (Employee / Intern):</span> Formal advisory, warning, or policy compliance memo with receiver acknowledgement on official Hertzsoft letterhead.
+              </div>
+            </div>
+          ) : documentType === 'Appreciation Letter' ? (
+            <div className="p-3 bg-lime-50/80 border border-lime-200 rounded-lg flex items-start gap-2.5 text-xs text-lime-900">
+              <Award className="w-4 h-4 text-lime-700 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Appreciation Letter (Employee / Intern):</span> Official recognition letter celebrating outstanding performance, milestones, and valuable contributions.
+              </div>
+            </div>
+          ) : documentType === 'Termination Letter' ? (
+            <div className="p-3 bg-rose-50/80 border border-rose-200 rounded-lg flex items-start gap-2.5 text-xs text-rose-900">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Termination Notice (Employee / Intern):</span> Formal notice ending employment or internship tenure with effective date, asset handover, NDA reminder, and receipt acknowledgement.
               </div>
             </div>
           ) : (
@@ -501,8 +579,8 @@ export default function CertificateModal({
             </div>
           </div>
 
-          {/* Residential Address (Crucial for Offer, Appraisal, & Experience Letters) */}
-          {['Offer Letter', 'Internship Offer Letter', 'Appraisal Letter', 'Experience Letter', 'Internship Experience Letter'].includes(documentType) && (
+          {/* Residential Address (Crucial for Offer, Appraisal, Experience, Memo, Appreciation, & Termination Letters) */}
+          {['Offer Letter', 'Internship Offer Letter', 'Appraisal Letter', 'Experience Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter'].includes(documentType) && (
             <div>
               <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
                 Residential Address (Printed on Document Header)
@@ -790,6 +868,140 @@ export default function CertificateModal({
                 />
               </div>
             </div>
+          ) : documentType === 'Memo' ? (
+            /* Office Memorandum Specific Fields */
+            <div className="p-3.5 bg-orange-50/70 border border-orange-200 rounded-lg space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Memo Subject (Sub:) <span className="text-slate-400 font-normal">(Leave blank for Late Reporting warning)</span>
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Official Warning Regarding Repeated Late Reporting to Office"
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Observation Paragraph <span className="text-slate-400 font-normal">(Leave blank for default late reporting text)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={observation}
+                  onChange={(e) => setObservation(e.target.value)}
+                  placeholder="It has been observed by the management that you have repeatedly failed to report to the office..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Instructions (&quot;You are hereby instructed to:&quot; — One bullet per line, leave blank for default)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="Leave blank for default 4 instructions, or type custom points (one per line)..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+            </div>
+          ) : documentType === 'Appreciation Letter' ? (
+            /* Appreciation Letter Specific Fields */
+            <div className="p-3.5 bg-lime-50/70 border border-lime-200 rounded-lg space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                    Recognition / Award Tier
+                  </label>
+                  <select
+                    value={performanceRating}
+                    onChange={(e) => setPerformanceRating(e.target.value)}
+                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
+                  >
+                    {APPRECIATION_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                    Custom Appreciation Subject <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="e.g. Outstanding Contribution in Q3 Delivery"
+                    className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Key Achievements &amp; Appreciation Note (Paragraph or one point per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="Highlight specific achievements, deliverables, or qualities appreciated (leave blank for standard recognition text)..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+            </div>
+          ) : documentType === 'Termination Letter' ? (
+            /* Termination Letter Specific Fields */
+            <div className="p-3.5 bg-rose-50/70 border border-rose-200 rounded-lg space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                    Ground / Reason Category
+                  </label>
+                  <select
+                    value={performanceRating}
+                    onChange={(e) => setPerformanceRating(e.target.value)}
+                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
+                  >
+                    {TERMINATION_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                    Custom Notice Subject <span className="text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="Auto-generated if left blank"
+                    className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Detailed Reason / Remarks (Paragraph or one bullet point per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="Specify termination grounds, prior warnings, or specific policy breach details (leave blank for standard clause)..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+            </div>
           ) : (
             /* Staff Experience Letter & Others */
             <div className="space-y-3">
@@ -845,28 +1057,38 @@ export default function CertificateModal({
 
           {/* Dates Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                {documentType === 'Offer Letter' || documentType === 'Internship Offer Letter'
-                  ? 'Expected Joining Date' 
-                  : documentType === 'Appraisal Letter'
-                  ? 'Effective Appraisal Date'
-                  : documentType === 'Employment Letter'
-                  ? 'Employed Since Date'
-                  : 'Tenure Start Date'}
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
-              />
-            </div>
-
-            {['Experience Letter', 'Internship Experience Letter', 'Internship Offer Letter'].includes(documentType) && (
+            {documentType !== 'Memo' && (
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                  {documentType === 'Internship Offer Letter' ? 'Internship End Date' : 'Relieving / Last Working Date'}
+                  {documentType === 'Offer Letter' || documentType === 'Internship Offer Letter'
+                    ? 'Expected Joining Date' 
+                    : documentType === 'Appraisal Letter'
+                    ? 'Effective Appraisal Date'
+                    : documentType === 'Employment Letter'
+                    ? 'Employed Since Date'
+                    : documentType === 'Termination Letter'
+                    ? 'Joining / Appointment Date'
+                    : documentType === 'Appreciation Letter'
+                    ? 'Tenure Start Date (Optional)'
+                    : 'Tenure Start Date'}
+                </label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
+                />
+              </div>
+            )}
+
+            {['Experience Letter', 'Internship Experience Letter', 'Internship Offer Letter', 'Termination Letter'].includes(documentType) && (
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                  {documentType === 'Internship Offer Letter'
+                    ? 'Internship End Date'
+                    : documentType === 'Termination Letter'
+                    ? 'Effective Termination Date'
+                    : 'Relieving / Last Working Date'}
                 </label>
                 <input
                   type="date"
@@ -924,6 +1146,12 @@ export default function CertificateModal({
                       ? 'Generate Employment Letter'
                       : documentType === 'Internship Experience Letter'
                       ? 'Generate 2-Page Intern Experience Letter'
+                      : documentType === 'Memo'
+                      ? 'Generate Official Memo'
+                      : documentType === 'Appreciation Letter'
+                      ? 'Generate Appreciation Letter'
+                      : documentType === 'Termination Letter'
+                      ? 'Generate Termination Letter'
                       : 'Generate 2-Page Staff Experience Letter'}
                   </span>
                 </>

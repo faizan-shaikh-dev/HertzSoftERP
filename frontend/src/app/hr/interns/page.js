@@ -708,7 +708,7 @@ export default function TraineesAndInternsPage() {
         onClose={() => setIsInternDocModalOpen(false)}
         initialCandidate={internDocCandidate}
         initialDocType="Internship Offer Letter"
-        allowedDocTypes={['Internship Offer Letter', 'Internship Experience Letter']}
+        allowedDocTypes={['Internship Offer Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']}
         onSuccess={(newDoc) => {
           if (newDoc) {
             setPreviewCert(newDoc);

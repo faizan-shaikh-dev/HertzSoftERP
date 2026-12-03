@@ -678,7 +678,7 @@ export default function FullTimeEmployeesPage() {
         onClose={() => setIsOfferLetterModalOpen(false)}
         initialCandidate={offerLetterCandidate}
         initialDocType="Offer Letter"
-        allowedDocTypes={['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter']}
+        allowedDocTypes={['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']}
         onSuccess={(newDoc) => {
           if (newDoc) {
             setPreviewCert(newDoc);

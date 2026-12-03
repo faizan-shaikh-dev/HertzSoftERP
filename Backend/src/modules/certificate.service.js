@@ -34,8 +34,9 @@ const getNextSeqForPrefix = async (docType, prefixPattern) => {
 };
 
 // Helper to generate unique serial code
-const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
+const generateCertNumber = async (docType, domain, issueDate = new Date(), recipientType = 'Employee') => {
   const fyCode = getFinancialYearCode(issueDate);
+  const seriesPrefix = recipientType === 'Intern' ? 'HRI' : 'HRE';
 
   const prefixMap = {
     'Offer Letter': `HRE${fyCode}/OFFER/`,
@@ -43,7 +44,10 @@ const generateCertNumber = async (docType, domain, issueDate = new Date()) => {
     'Experience Letter': `HRE${fyCode}/EXPERIENCE/`,
     'Employment Letter': `HRE${fyCode}/EMPLOYMENT/`,
     'Internship Offer Letter': `HRI${fyCode}/OFFER/`,
-    'Internship Experience Letter': `HRI${fyCode}/EXPERIENCE/`
+    'Internship Experience Letter': `HRI${fyCode}/EXPERIENCE/`,
+    'Memo': `${seriesPrefix}${fyCode}/MEMO/`,
+    'Appreciation Letter': `${seriesPrefix}${fyCode}/APPRECIATION/`,
+    'Termination Letter': `${seriesPrefix}${fyCode}/TERMINATION/`
   };
 
   if (prefixMap[docType]) {
@@ -69,6 +73,8 @@ export const createCertificate = async (data, userId) => {
     candidate_email = null,
     candidate_phone = null,
     address = null,
+    subject = null,
+    observation = null,
     document_type,
     course_or_domain,
     start_date = null,
@@ -80,21 +86,26 @@ export const createCertificate = async (data, userId) => {
     experience_years = 3,
     reporting_location = 'Sandhurst Road (Mumbai City), India',
     roles_responsibilities = null,
-    performance_rating = 'Excellent'
+    performance_rating = 'Excellent',
+    recipient_type = 'Employee'
   } = data;
 
   // Auto-route Intern vs Staff if selected under general type
   let effectiveDocType = document_type;
+  let resolvedRecipientType = recipient_type === 'Intern' ? 'Intern' : 'Employee';
   if (employee_id) {
     const [empRows] = await pool.query('SELECT id, type, name, address, city, salary_monthly FROM employees WHERE id = ?', [employee_id]);
     if (empRows.length > 0) {
       const emp = empRows[0];
       if (emp.type === 'Intern') {
+        resolvedRecipientType = 'Intern';
         if (effectiveDocType === 'Offer Letter') {
           effectiveDocType = 'Internship Offer Letter';
         } else if (effectiveDocType === 'Experience Letter') {
           effectiveDocType = 'Internship Experience Letter';
         }
+      } else {
+        resolvedRecipientType = 'Employee';
       }
     }
   }
@@ -108,7 +119,7 @@ export const createCertificate = async (data, userId) => {
     computedCtc = 720000.00; // Standard baseline CTC fallback
   }
 
-  const certificate_number = await generateCertNumber(effectiveDocType, course_or_domain, issue_date);
+  const certificate_number = await generateCertNumber(effectiveDocType, course_or_domain, issue_date, resolvedRecipientType);
 
   const defaultRoles = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
 
@@ -122,8 +133,8 @@ export const createCertificate = async (data, userId) => {
 
   await pool.query(
     `INSERT INTO certificates 
-      (employee_id, certificate_number, candidate_name, candidate_email, candidate_phone, address, document_type, course_or_domain, start_date, end_date, issue_date, stipend, annual_ctc, probation_months, experience_years, reporting_location, roles_responsibilities, performance_rating, issued_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (employee_id, certificate_number, candidate_name, candidate_email, candidate_phone, address, subject, observation, document_type, course_or_domain, start_date, end_date, issue_date, stipend, annual_ctc, probation_months, experience_years, reporting_location, roles_responsibilities, performance_rating, issued_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       employee_id || null,
       certificate_number,
@@ -131,6 +142,8 @@ export const createCertificate = async (data, userId) => {
       candidate_email || null,
       candidate_phone || null,
       address || null,
+      subject || null,
+      observation || null,
       effectiveDocType,
       course_or_domain,
       start_date || null,
@@ -422,6 +435,20 @@ export const getCertificateHtml = async (id) => {
   }
   const singleLineAddress = fullAddress.replace(/\n+/g, ', ');
   const defaultRoles = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
+  const isInternRecipient = cert.employee_type === 'Intern' || String(cert.certificate_number || '').startsWith('HRI');
+  const renderRichDetails = (rawText, fallbackParagraph, bulletIntro = '') => {
+    const block = formatCertificateRolesBlock(rawText, { ignoreText: defaultRoles });
+    if (block.isEmpty) {
+      return `<p class="p-indent">${fallbackParagraph}</p>`;
+    }
+    if (block.useBullets && block.items.length > 0) {
+      return `${bulletIntro ? `<p class="p-indent">${bulletIntro}</p>` : ''}
+            <ul class="bullet-list" style="margin-top: 2px;">
+              ${block.items.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>`;
+    }
+    return `<p class="p-indent">${escapeCertificateHtml(block.text)}</p>`;
+  };
 
   // Shared CSS for all official Hertzsoft letterhead documents
   const sharedDocumentStyles = `
@@ -1999,6 +2026,239 @@ export const getCertificateHtml = async (id) => {
           ${footerOfficeAddressHtml}
         </div>
 
+      </body>
+      </html>
+    `;
+  }
+
+  // 7. Official Office Memorandum Template (Employee or Intern - 1:1 Authentic Letterhead)
+  if (cert.document_type === 'Memo') {
+    const memoSubject = cert.subject && cert.subject.trim()
+      ? cert.subject.trim()
+      : 'Official Warning Regarding Repeated Late Reporting to Office';
+    const defaultObservation = `It has been observed by the management that you have repeatedly failed to report to the office at the prescribed reporting time over the past 15 days. Such repeated instances of late arrival reflect non-compliance with the organization's attendance and punctuality standards and may adversely affect operational efficiency, work schedules, and team productivity.`;
+    const memoObservationText = cert.observation && cert.observation.trim()
+      ? cert.observation.trim()
+      : defaultObservation;
+    const defaultMemoInstructions = [
+      'Strictly adhere to the prescribed office timings with immediate effect.',
+      'Maintain regularity, punctuality, and professional discipline.',
+      'Inform the management in advance in case of any unavoidable delay.',
+      'Submit a written explanation regarding your repeated late arrivals within two working days of receiving this memorandum.'
+    ];
+    const customInstructions = parseCertificateRoleLines(cert.roles_responsibilities, defaultRoles);
+    const instructionItems = customInstructions.length > 0 ? customInstructions : defaultMemoInstructions;
+    const relationshipTerm = isInternRecipient ? 'internship' : 'employment';
+    const recordTerm = isInternRecipient ? 'intern' : 'employee';
+    const ackRoleLabel = isInternRecipient ? 'Intern' : 'Employee';
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Office Memorandum - ${escapeCertificateHtml(cert.candidate_name)} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div style="text-align: center; font-size: 16.5px; font-weight: 800; letter-spacing: 0.5px; color: #000000; margin: 0 0 12px 0; text-decoration: underline;">
+              OFFICE MEMORANDUM
+            </div>
+
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${escapeCertificateHtml(cleanCandidateName.toUpperCase())}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: ${escapeCertificateHtml(memoSubject)}
+            </div>
+
+            <p><strong>${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
+
+            <p>${escapeCertificateHtml(memoObservationText)}</p>
+
+            <p style="margin-bottom: 4px;">You are hereby instructed to:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              ${instructionItems.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>
+
+            <p>This memorandum shall serve as a formal written warning. Any recurrence of such conduct or failure to demonstrate satisfactory improvement may result in further disciplinary action in accordance with the company's policies and applicable ${relationshipTerm} terms.</p>
+
+            <p>A copy of this memorandum will be maintained in your official ${recordTerm} records. The management expects your immediate cooperation and corrective action in this matter.</p>
+
+            <div style="margin-top: 14px;">
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+
+            <div style="margin-top: auto; padding-top: 12px; padding-bottom: 3mm;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #000000;">
+                <tr>
+                  <td style="border: 1px solid #000000; padding: 7px 10px; line-height: 1.4;">
+                    <strong>${ackRoleLabel} Acknowledgement:</strong> I hereby acknowledge receipt of this memorandum.
+                  </td>
+                  <td style="border: 1px solid #000000; padding: 7px 10px; width: 42%; vertical-align: top;">
+                    <strong>Dated Signature of ${ackRoleLabel}:</strong>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  // 8. Appreciation Letter Template (Employee or Intern - 1 Page Letterhead)
+  if (cert.document_type === 'Appreciation Letter') {
+    const appreciationSubject = cert.subject || `Letter of Appreciation — ${cert.course_or_domain}`;
+    const recognitionTier = cert.performance_rating || 'Outstanding (A+)';
+    const tenurePhrase = isInternRecipient ? 'internship' : 'employment';
+    const fallbackAppreciationBody = `Your dedication, initiative, and consistent quality of deliverables during your ${tenurePhrase} as <strong>${escapeCertificateHtml(cert.course_or_domain)}</strong> have made a measurable positive impact on team productivity and project success. Recognition level awarded: <strong>${escapeCertificateHtml(recognitionTier)}</strong>.`;
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Appreciation Letter - ${escapeCertificateHtml(cert.candidate_name)} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${escapeCertificateHtml(cleanCandidateName.toUpperCase())}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: ${escapeCertificateHtml(appreciationSubject)}
+            </div>
+
+            <p><strong>Dear ${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
+
+            <p class="p-indent">On behalf of <strong>Hertzsoft Technologies Pvt. Ltd.</strong>, it gives us immense pleasure to formally recognize and appreciate your exemplary performance, commitment, and professionalism in your role as <strong>${escapeCertificateHtml(cert.course_or_domain)}${isInternRecipient ? ' (Intern)' : ''}</strong>${cert.start_date ? ` since <strong>${joiningDateStr}</strong>` : ''}.</p>
+
+            ${renderRichDetails(
+              cert.roles_responsibilities,
+              fallbackAppreciationBody,
+              `Key highlights and achievements recognized under <strong>${escapeCertificateHtml(recognitionTier)}</strong> include:`
+            )}
+
+            <p class="p-indent">Your positive attitude, ownership, and willingness to go above and beyond set a commendable standard for your peers at Hertzsoft. We sincerely value your contributions and wish you continued growth, excellence, and milestone achievements in your journey with us.</p>
+
+            <div style="margin-top: 28px;">
+              Warm regards,<br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer<br>
+              Hertzsoft Technologies Pvt. Ltd.
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  // 9. Termination Letter Template (Employee or Intern - 1 Page Letterhead)
+  if (cert.document_type === 'Termination Letter') {
+    const terminationDateStr = formatLongDate(cert.end_date || cert.issue_date);
+    const reasonCategory = cert.performance_rating || 'Misconduct / Policy Violation';
+    const relationshipLabel = isInternRecipient ? 'Internship' : 'Employment';
+    const agreementLabel = isInternRecipient ? 'Internship Agreement' : 'Employment Agreement';
+    const terminationSubject = cert.subject || `Notice of Termination of ${relationshipLabel} — ${cert.course_or_domain}`;
+    const fallbackTerminationBody = `This decision follows formal management review regarding <strong>${escapeCertificateHtml(reasonCategory)}</strong> and repeated failure to meet expected company policies and professional standards.`;
+
+    return `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <title>Termination Letter - ${escapeCertificateHtml(cert.candidate_name)} - Hertzsoft Technologies</title>
+        <style>
+          ${sharedDocumentStyles}
+        </style>
+      </head>
+      <body>
+        <div class="page">
+          ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
+          <div class="page-content">
+            <div class="meta-row">
+              <div>Ref No.: ${cert.certificate_number}</div>
+              <div>Dated: ${issueDateStr}</div>
+            </div>
+
+            <div class="candidate-address-box">
+              <strong>${genderHonorificUpper} ${escapeCertificateHtml(cleanCandidateName.toUpperCase())}</strong><br>
+              ${addressHtml}
+            </div>
+
+            <div class="subject-heading">
+              Sub: ${escapeCertificateHtml(terminationSubject)}
+            </div>
+
+            <p><strong>Dear ${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
+
+            <p class="p-indent">Please be informed that your ${relationshipLabel.toLowerCase()} with <strong>Hertzsoft Technologies Pvt. Ltd.</strong> as <strong>${escapeCertificateHtml(cert.course_or_domain)}${isInternRecipient ? ' (Intern)' : ''}</strong>${cert.start_date ? ` (commenced on <strong>${joiningDateStr}</strong>)` : ''} stands formally terminated with effect from the close of business hours on <strong>${terminationDateStr}</strong>.</p>
+
+            ${renderRichDetails(
+              cert.roles_responsibilities,
+              fallbackTerminationBody,
+              `Grounds / Reasons for Termination (<strong>${escapeCertificateHtml(reasonCategory)}</strong>):`
+            )}
+
+            <p class="p-indent">You are directed to immediately return all Company property, hardware, ID cards, project documents, source code, and system credentials on or before <strong>${terminationDateStr}</strong>. As stipulated in your <strong>${agreementLabel}</strong>, your post-separation obligations regarding confidentiality, non-disclosure of proprietary information, and non-solicitation remain strictly binding.</p>
+
+            <p class="p-indent">Any applicable full and final settlement dues (subject to clearance and handover verification) will be processed as per Company policy.</p>
+
+            <div style="margin-top: 10px;">
+              For <strong>Hertzsoft Technologies Pvt. Ltd.</strong>,<br>
+              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <strong>TAHSEEN S. GHATTE</strong><br>
+              Chief Executive Officer
+            </div>
+
+            <div class="acceptance-section">
+              <p class="acceptance-note">I acknowledge receipt of this Termination Notice and confirm that all Company assets and confidential materials will be returned prior to separation.</p>
+              <div class="acceptance-sign-grid">
+                <div class="candidate-sign-col">
+                  <div class="candidate-sign-name">${genderHonorificUpper} ${escapeCertificateHtml(cleanCandidateName.toUpperCase())}</div>
+                  <div class="candidate-sign-label">Recipient Signature</div>
+                </div>
+                <div class="meta-sign-col">
+                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
+                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${footerOfficeAddressHtml}
+        </div>
       </body>
       </html>
     `;

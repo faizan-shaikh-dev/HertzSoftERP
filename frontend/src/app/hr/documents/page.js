@@ -40,7 +40,10 @@ const DOC_TYPES = [
   'Experience Letter',
   'Internship Experience Letter',
   'Appraisal Letter',
-  'Employment Letter'
+  'Employment Letter',
+  'Memo',
+  'Appreciation Letter',
+  'Termination Letter'
 ];
 
 export default function DocumentIssuancePage() {
@@ -190,6 +193,15 @@ export default function DocumentIssuancePage() {
     }
     if (t.includes('employment')) {
       return 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+    if (t.includes('memo')) {
+      return 'bg-orange-50 text-orange-700 border-orange-200';
+    }
+    if (t.includes('appreciation')) {
+      return 'bg-lime-50 text-lime-700 border-lime-200';
+    }
+    if (t.includes('termination')) {
+      return 'bg-rose-50 text-rose-700 border-rose-200';
     }
     return 'bg-slate-50 text-slate-700 border-slate-200';
   };
