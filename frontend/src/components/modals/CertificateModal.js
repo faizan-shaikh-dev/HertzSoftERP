@@ -212,8 +212,10 @@ export default function CertificateModal({
     } else if (newType === 'Appreciation Letter') {
       setPerformanceRating(APPRECIATION_CATEGORIES[0]);
     } else if (newType === 'Termination Letter') {
+      const todayIso = new Date().toISOString().slice(0, 10);
       setPerformanceRating(TERMINATION_CATEGORIES[0]);
-      if (!endDate) setEndDate(new Date().toISOString().slice(0, 10));
+      setStartDate(todayIso);
+      setEndDate(todayIso);
     } else {
       setPerformanceRating('Excellent (A)');
     }
@@ -258,10 +260,10 @@ export default function CertificateModal({
         : address;
       setAddress(empAddr);
 
-      if (emp.joining_date) {
+      if (emp.joining_date && nextDocType !== 'Termination Letter') {
         setStartDate(emp.joining_date.slice(0, 10));
       }
-      if (emp.internship_end_date) {
+      if (emp.internship_end_date && nextDocType !== 'Termination Letter') {
         setEndDate(emp.internship_end_date.slice(0, 10));
       }
       if (emp.designation) {
@@ -962,7 +964,7 @@ export default function CertificateModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                    Ground / Reason Category
+                    Default Reason Category
                   </label>
                   <select
                     value={performanceRating}
@@ -983,7 +985,7 @@ export default function CertificateModal({
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Auto-generated if left blank"
+                    placeholder="Termination of employment / internship at Hertzsoft..."
                     className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                   />
                 </div>
@@ -991,13 +993,13 @@ export default function CertificateModal({
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                  Detailed Reason / Remarks (Paragraph or one bullet point per line)
+                  Reason for Termination <span className="text-slate-400 font-normal">(&quot;...on account of [Reason for Termination]&quot;)</span>
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
-                  placeholder="Specify termination grounds, prior warnings, or specific policy breach details (leave blank for standard clause)..."
+                  placeholder="Type exact reason (e.g. repeated violation of company attendance policy), or leave blank to use the selected category above..."
                   className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                 />
               </div>
@@ -1067,7 +1069,7 @@ export default function CertificateModal({
                     : documentType === 'Employment Letter'
                     ? 'Employed Since Date'
                     : documentType === 'Termination Letter'
-                    ? 'Joining / Appointment Date'
+                    ? 'Effective Date'
                     : documentType === 'Appreciation Letter'
                     ? 'Tenure Start Date (Optional)'
                     : 'Tenure Start Date'}
@@ -1087,7 +1089,7 @@ export default function CertificateModal({
                   {documentType === 'Internship Offer Letter'
                     ? 'Internship End Date'
                     : documentType === 'Termination Letter'
-                    ? 'Effective Termination Date'
+                    ? 'Last Working Date'
                     : 'Relieving / Last Working Date'}
                 </label>
                 <input

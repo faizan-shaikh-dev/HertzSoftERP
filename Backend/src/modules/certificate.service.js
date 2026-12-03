@@ -47,7 +47,7 @@ const generateCertNumber = async (docType, domain, issueDate = new Date(), recip
     'Internship Experience Letter': `HRI${fyCode}/EXPERIENCE/`,
     'Memo': `${seriesPrefix}${fyCode}/MEMO/`,
     'Appreciation Letter': `${seriesPrefix}${fyCode}/APPRECIATION/`,
-    'Termination Letter': `${seriesPrefix}${fyCode}/TERMINATION/`
+    'Termination Letter': `${seriesPrefix}${fyCode}/TER/`
   };
 
   if (prefixMap[docType]) {
@@ -2185,14 +2185,22 @@ export const getCertificateHtml = async (id) => {
     `;
   }
 
-  // 9. Termination Letter Template (Employee or Intern - 1 Page Letterhead)
+  // 9. Termination Letter Template (Employee or Intern - 1:1 Authentic Letterhead)
   if (cert.document_type === 'Termination Letter') {
-    const terminationDateStr = formatLongDate(cert.end_date || cert.issue_date);
-    const reasonCategory = cert.performance_rating || 'Misconduct / Policy Violation';
-    const relationshipLabel = isInternRecipient ? 'Internship' : 'Employment';
+    const effectiveDateStr = formatLongDate(cert.start_date || cert.issue_date);
+    const lastWorkingDateStr = formatLongDate(cert.end_date || cert.start_date || cert.issue_date);
+    const relationshipLabelLower = isInternRecipient ? 'internship' : 'employment';
     const agreementLabel = isInternRecipient ? 'Internship Agreement' : 'Employment Agreement';
-    const terminationSubject = cert.subject || `Notice of Termination of ${relationshipLabel} — ${cert.course_or_domain}`;
-    const fallbackTerminationBody = `This decision follows formal management review regarding <strong>${escapeCertificateHtml(reasonCategory)}</strong> and repeated failure to meet expected company policies and professional standards.`;
+    const settlementItemLabel = isInternRecipient
+      ? 'any outstanding stipend, applicable notice terms'
+      : 'outstanding salary, applicable notice pays';
+    const terminationSubject = cert.subject && cert.subject.trim()
+      ? cert.subject.trim()
+      : `Termination of ${relationshipLabelLower} at Hertzsoft Technologies Pvt. Ltd.`;
+    const terminationReason =
+      cert.roles_responsibilities && cert.roles_responsibilities.trim() !== defaultRoles.trim()
+        ? cert.roles_responsibilities.trim()
+        : (cert.performance_rating || 'misconduct and non-compliance with company policies');
 
     return `
       <!DOCTYPE html>
@@ -2222,39 +2230,24 @@ export const getCertificateHtml = async (id) => {
               Sub: ${escapeCertificateHtml(terminationSubject)}
             </div>
 
-            <p><strong>Dear ${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
+            <p><strong>${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
 
-            <p class="p-indent">Please be informed that your ${relationshipLabel.toLowerCase()} with <strong>Hertzsoft Technologies Pvt. Ltd.</strong> as <strong>${escapeCertificateHtml(cert.course_or_domain)}${isInternRecipient ? ' (Intern)' : ''}</strong>${cert.start_date ? ` (commenced on <strong>${joiningDateStr}</strong>)` : ''} stands formally terminated with effect from the close of business hours on <strong>${terminationDateStr}</strong>.</p>
+            <p>This letter serves as formal notification of the management’s decision to terminate your ${relationshipLabelLower} as <strong>${escapeCertificateHtml(cert.course_or_domain)}</strong> with Hertzsoft Technologies Pvt. Ltd. on account of <strong>${escapeCertificateHtml(terminationReason)}</strong>.</p>
 
-            ${renderRichDetails(
-              cert.roles_responsibilities,
-              fallbackTerminationBody,
-              `Grounds / Reasons for Termination (<strong>${escapeCertificateHtml(reasonCategory)}</strong>):`
-            )}
+            <p>Your ${relationshipLabelLower} will cease with effect from <strong>${effectiveDateStr}</strong>, and your last working day will be <strong>${lastWorkingDateStr}</strong>. The termination and applicable notice period or pay in lieu of notice shall be governed by your appointment letter, ${agreementLabel} and applicable law.</p>
 
-            <p class="p-indent">You are directed to immediately return all Company property, hardware, ID cards, project documents, source code, and system credentials on or before <strong>${terminationDateStr}</strong>. As stipulated in your <strong>${agreementLabel}</strong>, your post-separation obligations regarding confidentiality, non-disclosure of proprietary information, and non-solicitation remain strictly binding.</p>
+            <p>You are required to complete the handover of all assigned projects, responsibilities, documents and official data, return all company assets and complete the prescribed exit and clearance formalities.</p>
 
-            <p class="p-indent">Any applicable full and final settlement dues (subject to clearance and handover verification) will be processed as per Company policy.</p>
+            <p>Your full and final settlement, including ${settlementItemLabel} and other eligible dues, will be processed in accordance with your ${relationshipLabelLower} terms and applicable statutory timelines.</p>
 
-            <div style="margin-top: 10px;">
-              For <strong>Hertzsoft Technologies Pvt. Ltd.</strong>,<br>
+            <p>You are required to continue to comply with applicable confidentiality, intellectual property and non-disclosure obligations. After your last working day, you shall no longer be authorized to represent the company or act on its behalf.</p>
+
+            <p>We wish you success in your future endeavors.</p>
+
+            <div style="margin-top: 22px;">
               ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
               <strong>TAHSEEN S. GHATTE</strong><br>
               Chief Executive Officer
-            </div>
-
-            <div class="acceptance-section">
-              <p class="acceptance-note">I acknowledge receipt of this Termination Notice and confirm that all Company assets and confidential materials will be returned prior to separation.</p>
-              <div class="acceptance-sign-grid">
-                <div class="candidate-sign-col">
-                  <div class="candidate-sign-name">${genderHonorificUpper} ${escapeCertificateHtml(cleanCandidateName.toUpperCase())}</div>
-                  <div class="candidate-sign-label">Recipient Signature</div>
-                </div>
-                <div class="meta-sign-col">
-                  <div class="sign-meta-row"><strong>Place:</strong> Mumbai</div>
-                  <div class="sign-meta-row"><strong>Date:</strong> <span class="sign-underline"></span></div>
-                </div>
-              </div>
             </div>
           </div>
           ${footerOfficeAddressHtml}
