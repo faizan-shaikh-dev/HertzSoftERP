@@ -26,11 +26,10 @@ export const certificateService = {
     return response.data;
   },
 
-  // 5. Direct Preview / Print URL
-  getPreviewUrl: (id) => {
-    const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-    const cleanBase = baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL;
-    return `${cleanBase}/certificates/${id}/preview`;
+  // 5. Fetch the printable HTML through the authenticated API client
+  getCertificatePreview: async (id) => {
+    const response = await api.get(`/certificates/${id}/preview`, { responseType: 'text' });
+    return response.data;
   },
 
   // 6. Delete an Issued Certificate or Document

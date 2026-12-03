@@ -25,24 +25,15 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
     setMounted(true);
   }, []);
 
-  const previewUrl = certificate?.id ? certificateService.getPreviewUrl(certificate.id) : '';
-
   useEffect(() => {
     if (isOpen && certificate?.id) {
       setDocLoading(true);
       setHtmlDoc('');
 
-      const url = certificateService.getPreviewUrl(certificate.id);
-      fetch(url)
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.text();
-        })
-        .then((text) => {
-          setHtmlDoc(text);
-        })
+      certificateService.getCertificatePreview(certificate.id)
+        .then(setHtmlDoc)
         .catch((err) => {
-          console.warn('Direct fetch failed, falling back to iframe src:', err.message);
+          toast.error(err.message || 'Unable to load certificate preview.');
         })
         .finally(() => {
           setDocLoading(false);
@@ -61,16 +52,25 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
   };
 
   const handlePrint = () => {
+    if (!htmlDoc) {
+      toast.error('Certificate preview is not available to print.');
+      return;
+    }
+
     try {
-      if (iframeRef.current && iframeRef.current.contentWindow && htmlDoc) {
+      if (iframeRef.current && iframeRef.current.contentWindow) {
         iframeRef.current.contentWindow.focus();
         iframeRef.current.contentWindow.print();
         return;
       }
     } catch (err) {
-      console.warn('Iframe direct print failed, opening printable tab:', err.message);
+      console.warn('Iframe direct print failed:', err.message);
     }
-    window.open(previewUrl, '_blank', 'noopener,noreferrer');
+
+    const previewBlob = new Blob([htmlDoc], { type: 'text/html' });
+    const previewObjectUrl = URL.createObjectURL(previewBlob);
+    window.open(previewObjectUrl, '_blank', 'noopener,noreferrer');
+    window.setTimeout(() => URL.revokeObjectURL(previewObjectUrl), 60_000);
   };
 
   const modalContent = (
@@ -143,8 +143,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
 
           <iframe
             ref={iframeRef}
-            srcDoc={htmlDoc || undefined}
-            src={!htmlDoc ? previewUrl : undefined}
+            srcDoc={htmlDoc}
             title={`Certificate Preview - ${certificate.certificate_number}`}
             className="w-full h-full border-0 bg-white"
           />

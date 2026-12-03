@@ -13,7 +13,12 @@ router.get('/', authenticateToken, certController.getCertificates);
 router.get('/:id', authenticateToken, certController.getCertificateById);
 router.delete('/:id', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.deleteCertificate);
 
-//Browser HTML preview route (Direct print/PDF view)
-router.get('/:id/preview', certController.previewCertificateHtml);
+// Browser HTML preview route (Direct print/PDF view)
+router.get(
+  '/:id/preview',
+  authenticateToken,
+  authorizeRoles('Administrator'),
+  certController.previewCertificateHtml
+);
 
 export default router;
