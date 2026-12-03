@@ -1,9 +1,9 @@
 import * as authService from './auth.service.js';
 
-// 1. Register User (First Admin or Team member)
+// 1. Create the single initial Administrator account
 export const register = async (req, res, next) => {
   try {
-    const { full_name, email, password, role } = req.body;
+    const { full_name, email, password } = req.body;
 
     if (!full_name || !email || !password) {
       return res.status(400).json({
@@ -14,7 +14,7 @@ export const register = async (req, res, next) => {
       });
     }
 
-    const result = await authService.register({ full_name, email, password, role });
+    const result = await authService.register({ full_name, email, password });
 
     res.status(201).json({
       success: true,

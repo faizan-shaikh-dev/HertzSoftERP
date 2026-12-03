@@ -11,11 +11,12 @@ import { authenticateToken, authorizeRoles } from '../middleware/authMiddleware.
 
 const router = Router();
 
-// Protect all routes with Token
-router.use(authenticateToken);
+// The ERP has one operator, who uses the Administrator account.
+// Require that account for every finance operation, not just authentication.
+router.use(authenticateToken, authorizeRoles('Administrator'));
 
-// 1. Overall Financial Summary (Admin and Finance only)
-router.get('/summary', authorizeRoles('Administrator', 'Finance'), getFinancialSummary);
+// 1. Overall Financial Summary
+router.get('/summary', getFinancialSummary);
 
 // 2. Payment CRUD Endpoints
 router.post('/', recordPayment);                                       // Record a new payment (installment)

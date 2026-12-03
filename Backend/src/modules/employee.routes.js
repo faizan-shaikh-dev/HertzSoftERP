@@ -1,11 +1,12 @@
 import express from 'express';
-import { authenticateToken } from '../middleware/authMiddleware.js';
+import { authenticateToken, authorizeRoles } from '../middleware/authMiddleware.js';
 import * as employeeController from './employee.controller.js';
 
 const router = express.Router();
 
-// Apply auth middleware to protect all HR employee endpoints
-router.use(authenticateToken);
+// The ERP has one operator, who uses the Administrator account.
+// Employee records contain sensitive personal and financial information.
+router.use(authenticateToken, authorizeRoles('Administrator'));
 
 router.get('/stats/summary', employeeController.getEmployeeStats);
 router.get('/', employeeController.getEmployees);

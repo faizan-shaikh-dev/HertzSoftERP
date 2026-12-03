@@ -61,47 +61,87 @@ const storeRefreshToken = async (userId, refreshToken) => {
     }
 };
 
-// 1. Register / Create User Service
-export const register = async ({ full_name, email, password, role = 'Administrator' }) => {
-    // Check if user already exists
-    const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-    if (existing.length > 0) {
-        const error = new Error('User with this email already exists');
-        error.statusCode = 400;
-        error.code = 'DUPLICATE_EMAIL';
-        throw error;
-    }
-
-    // Hash Password
+// 1. Create the single initial Administrator account
+export const register = async ({ full_name, email, password }) => {
+    // Registration is only for initial setup. Serialize attempts so two public
+    // requests cannot both become the first account at the same time.
     const hashedPassword = await bcrypt.hash(password, 10);
+    const connection = await pool.getConnection();
+    let lockAcquired = false;
+    let newUser;
 
-    // Insert User
-    await pool.query(
-        'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
-        [full_name, email, hashedPassword]
-    );
+    try {
+        const [lockRows] = await connection.query(
+            "SELECT GET_LOCK('hertzsoft_erp_initial_admin', 10) AS acquired"
+        );
+        lockAcquired = Number(lockRows[0]?.acquired) === 1;
 
-    // Get Created User ID
-    const [userRows] = await pool.query('SELECT id, full_name, email, is_active FROM users WHERE email = ?', [email]);
-    const newUser = userRows[0];
+        if (!lockAcquired) {
+            const error = new Error('Initial account setup is busy. Please try again.');
+            error.statusCode = 503;
+            error.code = 'REGISTRATION_BUSY';
+            throw error;
+        }
 
-    // Assign Role
-    const [roleRows] = await pool.query('SELECT id FROM roles WHERE name = ?', [role]);
-    if (roleRows.length > 0) {
-        await pool.query('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [newUser.id, roleRows[0].id]);
-        newUser.role = role;
+        await connection.beginTransaction();
+
+        const [users] = await connection.query('SELECT id FROM users LIMIT 1');
+        if (users.length > 0) {
+            const error = new Error('Initial setup is complete. Public registration is closed.');
+            error.statusCode = 403;
+            error.code = 'REGISTRATION_CLOSED';
+            throw error;
+        }
+
+        const [roleRows] = await connection.query(
+            "SELECT id FROM roles WHERE name = 'Administrator' LIMIT 1"
+        );
+        if (roleRows.length === 0) {
+            const error = new Error('Administrator role is missing. Initialize the database roles first.');
+            error.statusCode = 500;
+            error.code = 'ADMIN_ROLE_NOT_CONFIGURED';
+            throw error;
+        }
+
+        await connection.query(
+            'INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)',
+            [full_name, email, hashedPassword]
+        );
+
+        const [userRows] = await connection.query(
+            'SELECT id, full_name, email, is_active FROM users WHERE email = ?',
+            [email]
+        );
+        newUser = { ...userRows[0], role: 'Administrator' };
+
+        await connection.query(
+            'INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)',
+            [newUser.id, roleRows[0].id]
+        );
+        await connection.commit();
+    } catch (error) {
+        try {
+            await connection.rollback();
+        } catch {
+            // Preserve the original setup error.
+        }
+        throw error;
+    } finally {
+        if (lockAcquired) {
+            await connection.query("SELECT RELEASE_LOCK('hertzsoft_erp_initial_admin')").catch(() => {});
+        }
+        connection.release();
     }
 
-    // Generate Tokens
     const accessToken = generateAccessToken(newUser);
     const refreshToken = generateRefreshToken(newUser);
     await storeRefreshToken(newUser.id, refreshToken);
 
-    return { 
-        user: newUser, 
-        token: accessToken, 
-        accessToken, 
-        refreshToken 
+    return {
+        user: newUser,
+        token: accessToken,
+        accessToken,
+        refreshToken
     };
 };
 

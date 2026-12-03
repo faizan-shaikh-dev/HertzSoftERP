@@ -3,9 +3,7 @@ import { z } from 'zod';
 export const registerSchema = z.object({
   full_name: z.string().min(2, 'Full name must be at least 2 characters'),
   email: z.string().email('Please provide a valid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-  role: z.enum(['Administrator', 'Sales', 'Project Manager', 'Team Member', 'Finance', 'HR']).optional(),
-  username: z.string().optional()
+  password: z.string().min(6, 'Password must be at least 6 characters long')
 });
 
 export const loginSchema = z.object({
