@@ -54,6 +54,12 @@ const DEFAULT_ROLES = 'to manage digital projects such as websites, web applicat
 const DEFAULT_INTERN_TECH = 'HTML, CSS, JS, jQuery, PHP & MySQL';
 const DEFAULT_EMPLOYMENT_ROLES = 'training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React. Her role involves preparing structured learning content, conducting hands-on coding sessions, mentoring learners, and ensuring they gain a strong foundation in front-end technologies.';
 
+const getDefaultRolesForDoc = (docType) => {
+  if (docType === 'Internship Experience Letter') return DEFAULT_INTERN_TECH;
+  if (docType === 'Employment Letter') return DEFAULT_EMPLOYMENT_ROLES;
+  return '';
+};
+
 export default function CertificateModal({ 
   isOpen, 
   onClose, 
@@ -149,13 +155,7 @@ export default function CertificateModal({
       setProbationMonths(initialCandidate?.probation_period_months || (activeDoc.startsWith('Internship') ? 5 : 6));
       setExperienceYears(3);
       setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
-      setRolesResponsibilities(
-        activeDoc === 'Internship Experience Letter'
-          ? DEFAULT_INTERN_TECH
-          : activeDoc === 'Employment Letter'
-          ? DEFAULT_EMPLOYMENT_ROLES
-          : DEFAULT_ROLES
-      );
+      setRolesResponsibilities(getDefaultRolesForDoc(activeDoc));
 
       setError('');
       setSelectedEmployeeId(initialCandidate?.id ? String(initialCandidate.id) : '');
@@ -175,13 +175,9 @@ export default function CertificateModal({
     setDocumentType(newType);
     setError('');
 
-    // Auto-switch default role/tech text when changing document category
-    if (newType === 'Internship Experience Letter' && (rolesResponsibilities === DEFAULT_ROLES || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES)) {
-      setRolesResponsibilities(DEFAULT_INTERN_TECH);
-    } else if (newType === 'Employment Letter' && (rolesResponsibilities === DEFAULT_ROLES || rolesResponsibilities === DEFAULT_INTERN_TECH)) {
-      setRolesResponsibilities(DEFAULT_EMPLOYMENT_ROLES);
-    } else if (newType === 'Offer Letter' && (rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES)) {
-      setRolesResponsibilities(DEFAULT_ROLES);
+    // Reset only built-in defaults from other doc types; preserve user-typed custom text
+    if (!rolesResponsibilities.trim() || rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES || rolesResponsibilities === DEFAULT_ROLES) {
+      setRolesResponsibilities(getDefaultRolesForDoc(newType));
     }
 
     // If switching to Staff Offer Letter, verify selected candidate is not an intern
@@ -202,11 +198,14 @@ export default function CertificateModal({
     if (!empId) return;
     const emp = employees.find(e => String(e.id) === String(empId));
     if (emp) {
+      let nextDocType = documentType;
       if (emp.type === 'Intern') {
         if (documentType === 'Offer Letter') {
+          nextDocType = 'Internship Offer Letter';
           setDocumentType('Internship Offer Letter');
           toast.info('Auto-switched to Internship Offer Letter for Intern candidate.');
         } else if (documentType === 'Experience Letter') {
+          nextDocType = 'Internship Experience Letter';
           setDocumentType('Internship Experience Letter');
           toast.info('Auto-switched to Internship Experience Letter for Intern candidate.');
         }
@@ -235,6 +234,9 @@ export default function CertificateModal({
           setCourseOrDomain('Custom');
           setCustomDomain(emp.designation);
         }
+      }
+      if (!rolesResponsibilities.trim() || rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES || rolesResponsibilities === DEFAULT_ROLES) {
+        setRolesResponsibilities(getDefaultRolesForDoc(nextDocType));
       }
       if (emp.salary_monthly) {
         setStipend(emp.salary_monthly);
@@ -636,13 +638,14 @@ export default function CertificateModal({
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                  Roles &amp; Responsibilities Clause
+                  Roles &amp; Responsibilities (Leave blank for default, or type custom / one point per line)
                 </label>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  placeholder="Type roles & responsibilities for this employee's domain/stack (e.g. managing SEO campaigns, social media strategy, and analytics; or one bullet point per line)..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                 />
               </div>
             </div>
@@ -698,6 +701,19 @@ export default function CertificateModal({
                   onChange={(e) => setReportingLocation(e.target.value)}
                   placeholder="Dongri, Mumbai, India"
                   className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Roles &amp; Responsibilities (Leave blank for default, or one bullet point per line)
+                </label>
+                <textarea
+                  rows={4}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="Type responsibilities for this intern's domain (each line becomes a bullet point in Clause 5, e.g. Assisting in SEO & social media campaigns)..."
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                 />
               </div>
             </div>

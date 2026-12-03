@@ -271,6 +271,22 @@ const calculateSalaryBreakdown = (annualCtc) => {
   };
 };
 
+const escapeCertificateHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const parseCertificateRoleLines = (text, ignoredFallback = '') => {
+  if (!text || text.trim() === ignoredFallback.trim()) return [];
+  return String(text)
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[•\-*]\s*/, '').trim())
+    .filter(Boolean);
+};
+
 // In-memory cache for high-resolution assets
 let cachedStamp = null;
 const getStampBase64 = () => {
@@ -512,11 +528,13 @@ export const getCertificateHtml = async (id) => {
     }
 
     .acceptance-section {
-      margin-top: 10px;
+      margin-top: auto;
+      padding-top: 14px;
+      padding-bottom: 3mm;
     }
 
     .acceptance-note {
-      margin: 0 0 10px 0;
+      margin: 0 0 16px 0;
       font-size: 13px;
       line-height: 1.4;
       color: #000000;
@@ -837,7 +855,21 @@ export const getCertificateHtml = async (id) => {
               <p>b) The Employee's work hours will be monitored by the Company through established systems and procedures, which are expected to be consistently adhered to by The Employee.</p>
             </div>
 
-            <p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your role and responsibilities will involve ${cert.roles_responsibilities || defaultRoles} The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>
+            ${(() => {
+              const rawStaffRoles = cert.roles_responsibilities && cert.roles_responsibilities.trim()
+                ? cert.roles_responsibilities.trim()
+                : defaultRoles;
+              const staffBulletLines = parseCertificateRoleLines(rawStaffRoles, defaultRoles);
+              const useBullets = staffBulletLines.length > 1 || /^\s*[•\-*]\s+/.test(rawStaffRoles);
+              if (useBullets && staffBulletLines.length > 0) {
+                return `<p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your roles and responsibilities will include:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              ${staffBulletLines.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>
+            <p>The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>`;
+              }
+              return `<p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your role and responsibilities will involve ${escapeCertificateHtml(rawStaffRoles)} The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>`;
+            })()}
 
             <p><strong>6) Leaves:</strong></p>
             <div style="margin-left: 15px;">
@@ -1475,6 +1507,23 @@ export const getCertificateHtml = async (id) => {
     const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 5);
     const internDurationWords = internDurationMonths === 1 ? 'ONE MONTH' : internDurationMonths === 2 ? 'TWO MONTHS' : internDurationMonths === 3 ? 'THREE MONTHS' : internDurationMonths === 4 ? 'FOUR MONTHS' : internDurationMonths === 5 ? 'FIVE MONTHS' : internDurationMonths === 6 ? 'SIX MONTHS' : `${internDurationMonths} MONTHS`;
     const internEndDateStr = cert.end_date ? formatLongDate(cert.end_date) : formatLongDate(new Date(new Date(cert.start_date || cert.issue_date).getTime() + (internDurationMonths * 30.5 * 24 * 3600 * 1000)));
+    const customInternBullets = parseCertificateRoleLines(cert.roles_responsibilities, defaultRoles);
+    const internRolesHtml =
+      customInternBullets.length > 0
+        ? customInternBullets.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')
+        : `<li>Contributing to relevant tasks or projects integral to the internship.</li>
+              <li>Conducting research and analytical tasks as directed by the Company.</li>
+              <li>Actively engaging in team meetings and offering valuable input during discussions.</li>
+              <li>Providing regular updates on project progress to the Team Leader/Project Manager.</li>
+              <li>Demonstrating the status of assigned projects through weekly presentations or as requested by relevant authorities.</li>
+              <li>Participating in policy formulation and system planning initiatives at state, regional, and national levels to advance the company's development.</li>
+              <li>Engaging in client counseling, interactions, and maintaining positive public relations.</li>
+              <li>Assisting in administrative planning and development across various projects.</li>
+              <li>Maintaining accurate records and documentation pertaining to assigned responsibilities.</li>
+              <li>Adhering strictly to Company policies and procedures.</li>
+              <li>Seeking guidance and clarification from supervisors whenever necessary.</li>
+              <li>Ensuring the confidentiality of sensitive Company information is always upheld.</li>
+              <li>Participating in training sessions and examinations as required for skill enhancement and professional development.</li>`;
 
     return `
       <!DOCTYPE html>
@@ -1584,19 +1633,7 @@ export const getCertificateHtml = async (id) => {
             <p><strong>5) Roles &amp; Responsibilities:</strong></p>
             <p>During the Internship Tenure, The Intern agrees to diligently perform the duties and responsibilities assigned by the Company. These responsibilities may include, but are not limited to:</p>
             <ul class="bullet-list" style="margin-top: 2px;">
-              <li>Contributing to relevant tasks or projects integral to the internship.</li>
-              <li>Conducting research and analytical tasks as directed by the Company.</li>
-              <li>Actively engaging in team meetings and offering valuable input during discussions.</li>
-              <li>Providing regular updates on project progress to the Team Leader/Project Manager.</li>
-              <li>Demonstrating the status of assigned projects through weekly presentations or as requested by relevant authorities.</li>
-              <li>Participating in policy formulation and system planning initiatives at state, regional, and national levels to advance the company\'s development.</li>
-              <li>Engaging in client counseling, interactions, and maintaining positive public relations.</li>
-              <li>Assisting in administrative planning and development across various projects.</li>
-              <li>Maintaining accurate records and documentation pertaining to assigned responsibilities.</li>
-              <li>Adhering strictly to Company policies and procedures.</li>
-              <li>Seeking guidance and clarification from supervisors whenever necessary.</li>
-              <li>Ensuring the confidentiality of sensitive Company information is always upheld.</li>
-              <li>Participating in training sessions and examinations as required for skill enhancement and professional development.</li>
+              ${internRolesHtml}
             </ul>
 
             <p>This list is illustrative and not exhaustive. The Intern may be assigned additional responsibilities as deemed necessary by the Company.</p>
