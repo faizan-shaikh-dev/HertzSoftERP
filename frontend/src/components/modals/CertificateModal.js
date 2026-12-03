@@ -50,16 +50,6 @@ const PERFORMANCE_RATINGS = [
   'Good (B)'
 ];
 
-const DEFAULT_ROLES = 'to manage digital projects such as websites, web applications, software’s, by ensuring structure planning and timely delivery across all project phases. Maintained project documentation and progress tracking, ensuring alignment across teams and stakeholders.';
-const DEFAULT_INTERN_TECH = 'HTML, CSS, JS, jQuery, PHP & MySQL';
-const DEFAULT_EMPLOYMENT_ROLES = 'training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React. Her role involves preparing structured learning content, conducting hands-on coding sessions, mentoring learners, and ensuring they gain a strong foundation in front-end technologies.';
-
-const getDefaultRolesForDoc = (docType) => {
-  if (docType === 'Internship Experience Letter') return DEFAULT_INTERN_TECH;
-  if (docType === 'Employment Letter') return DEFAULT_EMPLOYMENT_ROLES;
-  return '';
-};
-
 export default function CertificateModal({ 
   isOpen, 
   onClose, 
@@ -97,7 +87,7 @@ export default function CertificateModal({
   const [probationMonths, setProbationMonths] = useState(6);
   const [experienceYears, setExperienceYears] = useState(3);
   const [reportingLocation, setReportingLocation] = useState('Sandhurst Road (Mumbai City), India');
-  const [rolesResponsibilities, setRolesResponsibilities] = useState(DEFAULT_ROLES);
+  const [rolesResponsibilities, setRolesResponsibilities] = useState('');
 
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
@@ -155,7 +145,7 @@ export default function CertificateModal({
       setProbationMonths(initialCandidate?.probation_period_months || (activeDoc.startsWith('Internship') ? 5 : 6));
       setExperienceYears(3);
       setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
-      setRolesResponsibilities(getDefaultRolesForDoc(activeDoc));
+      setRolesResponsibilities('');
 
       setError('');
       setSelectedEmployeeId(initialCandidate?.id ? String(initialCandidate.id) : '');
@@ -174,11 +164,6 @@ export default function CertificateModal({
   const handleDocTypeChange = (newType) => {
     setDocumentType(newType);
     setError('');
-
-    // Reset only built-in defaults from other doc types; preserve user-typed custom text
-    if (!rolesResponsibilities.trim() || rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES || rolesResponsibilities === DEFAULT_ROLES) {
-      setRolesResponsibilities(getDefaultRolesForDoc(newType));
-    }
 
     // If switching to Staff Offer Letter, verify selected candidate is not an intern
     if (newType === 'Offer Letter' && selectedEmployeeId) {
@@ -234,9 +219,6 @@ export default function CertificateModal({
           setCourseOrDomain('Custom');
           setCustomDomain(emp.designation);
         }
-      }
-      if (!rolesResponsibilities.trim() || rolesResponsibilities === DEFAULT_INTERN_TECH || rolesResponsibilities === DEFAULT_EMPLOYMENT_ROLES || rolesResponsibilities === DEFAULT_ROLES) {
-        setRolesResponsibilities(getDefaultRolesForDoc(nextDocType));
       }
       if (emp.salary_monthly) {
         setStipend(emp.salary_monthly);
@@ -751,13 +733,13 @@ export default function CertificateModal({
             <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-lg space-y-2">
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                  Roles &amp; Responsibilities Clause
+                  Roles &amp; Responsibilities (Leave blank for default, or describe domain/stack)
                 </label>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
-                  placeholder="training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React..."
+                  placeholder="Type employee's responsibilities for their role (e.g. managing full-stack web apps in React & Node.js, or executing SEO & performance marketing campaigns)..."
                   className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
                 />
               </div>
@@ -797,51 +779,66 @@ export default function CertificateModal({
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                  Technologies Worked On (Printed on Page 2)
+                  Tools / Technologies / Skills Worked On (Printed on Page 2)
                 </label>
                 <input
                   type="text"
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
-                  placeholder="e.g. HTML, CSS, JS, jQuery, PHP & MySQL"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  placeholder="Leave blank for general wording, or enter skills/stack (e.g. SEO, Meta Ads & Google Analytics or React & Node.js)"
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                 />
               </div>
             </div>
           ) : (
-            /* Standard Stipend / Evaluation for Staff Experience Letter & Others */
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                  Monthly Stipend / Compensation
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71869B]">
-                    <IndianRupee className="w-4 h-4" />
+            /* Staff Experience Letter & Others */
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                    Monthly Stipend / Compensation
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71869B]">
+                      <IndianRupee className="w-4 h-4" />
+                    </div>
+                    <input
+                      type="number"
+                      value={stipend}
+                      onChange={(e) => setStipend(e.target.value)}
+                      placeholder="e.g. 15000"
+                      className="w-full pl-9 pr-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                    />
                   </div>
-                  <input
-                    type="number"
-                    value={stipend}
-                    onChange={(e) => setStipend(e.target.value)}
-                    placeholder="e.g. 15000"
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
-                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                    Performance Evaluation
+                  </label>
+                  <select
+                    value={performanceRating}
+                    onChange={(e) => setPerformanceRating(e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer"
+                  >
+                    {PERFORMANCE_RATINGS.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                  Performance Evaluation
+                  Key Responsibilities / Skills Handled <span className="text-slate-400 font-normal">(Optional - Printed on Page 2)</span>
                 </label>
-                <select
-                  value={performanceRating}
-                  onChange={(e) => setPerformanceRating(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer"
-                >
-                  {PERFORMANCE_RATINGS.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
+                <textarea
+                  rows={3}
+                  value={rolesResponsibilities}
+                  onChange={(e) => setRolesResponsibilities(e.target.value)}
+                  placeholder="Leave blank for standard experience wording, or describe key responsibilities / skills handled (one point per line for bullets)..."
+                  className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                />
               </div>
             </div>
           )}

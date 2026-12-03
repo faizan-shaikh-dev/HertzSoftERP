@@ -287,6 +287,17 @@ const parseCertificateRoleLines = (text, ignoredFallback = '') => {
     .filter(Boolean);
 };
 
+const formatCertificateRolesBlock = (rawText, { fallbackText = '', ignoreText = '' } = {}) => {
+  const cleaned =
+    rawText && rawText.trim() && rawText.trim() !== ignoreText.trim()
+      ? rawText.trim()
+      : fallbackText;
+  if (!cleaned) return { isEmpty: true, useBullets: false, items: [], text: '' };
+  const items = parseCertificateRoleLines(cleaned, '');
+  const useBullets = items.length > 1 || /^\s*[•\-*]\s+/.test(cleaned);
+  return { isEmpty: false, useBullets, items, text: cleaned };
+};
+
 // In-memory cache for high-resolution assets
 let cachedStamp = null;
 const getStampBase64 = () => {
@@ -856,19 +867,15 @@ export const getCertificateHtml = async (id) => {
             </div>
 
             ${(() => {
-              const rawStaffRoles = cert.roles_responsibilities && cert.roles_responsibilities.trim()
-                ? cert.roles_responsibilities.trim()
-                : defaultRoles;
-              const staffBulletLines = parseCertificateRoleLines(rawStaffRoles, defaultRoles);
-              const useBullets = staffBulletLines.length > 1 || /^\s*[•\-*]\s+/.test(rawStaffRoles);
-              if (useBullets && staffBulletLines.length > 0) {
+              const rolesBlock = formatCertificateRolesBlock(cert.roles_responsibilities, { fallbackText: defaultRoles });
+              if (rolesBlock.useBullets && rolesBlock.items.length > 0) {
                 return `<p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your roles and responsibilities will include:</p>
             <ul class="bullet-list" style="margin-top: 2px;">
-              ${staffBulletLines.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+              ${rolesBlock.items.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
             </ul>
             <p>The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>`;
               }
-              return `<p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your role and responsibilities will involve ${escapeCertificateHtml(rawStaffRoles)} The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>`;
+              return `<p><strong>5) Roles & Responsibilities:</strong> During the Employment Tenure, The Employee agrees to diligently perform the duties and responsibilities assigned by the Company. As a member of the team, your role and responsibilities will involve ${escapeCertificateHtml(rolesBlock.text)} The employee may be assigned additional responsibilities as deemed necessary by the Company. By signing this agreement, The Employee acknowledges their understanding of the roles and responsibilities outlined herein and agrees to fulfill them to the best of their abilities.</p>`;
             })()}
 
             <p><strong>6) Leaves:</strong></p>
@@ -1421,7 +1428,20 @@ export const getCertificateHtml = async (id) => {
 
             <p class="p-indent">This is to certify that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked for the position of <strong>${cert.course_or_domain}</strong> starting from <strong>${joiningDateStr}</strong> to <strong>${relievingDateStr}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
-            <p class="p-indent">During ${pronounPossessive} tenure with the Company, ${pronounSubjectLower} carried out the responsibilities assigned to ${pronounObject} in accordance with the Company's requirements. ${pronounSubject} is sincere and hard-working person with a very professional approach.</p>
+            ${(() => {
+              const expRoles = formatCertificateRolesBlock(cert.roles_responsibilities, { ignoreText: defaultRoles });
+              if (!expRoles.isEmpty && expRoles.useBullets && expRoles.items.length > 0) {
+                return `<p class="p-indent">During ${pronounPossessive} tenure with the Company, ${pronounSubjectLower} carried out the assigned responsibilities efficiently, including:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              ${expRoles.items.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>
+            <p class="p-indent">${pronounSubject} is sincere and hard-working person with a very professional approach.</p>`;
+              }
+              if (!expRoles.isEmpty) {
+                return `<p class="p-indent">During ${pronounPossessive} tenure with the Company, ${pronounSubjectLower} handled key responsibilities involving ${escapeCertificateHtml(expRoles.text)} in accordance with the Company's requirements. ${pronounSubject} is sincere and hard-working person with a very professional approach.</p>`;
+              }
+              return `<p class="p-indent">During ${pronounPossessive} tenure with the Company, ${pronounSubjectLower} carried out the responsibilities assigned to ${pronounObject} in accordance with the Company's requirements. ${pronounSubject} is sincere and hard-working person with a very professional approach.</p>`;
+            })()}
 
             <p class="p-indent">To be the best of our knowledge ${pronounSubjectLower} bears a good moral character, team player and we found ${pronounObject} to be diligent and capable to handle the allocated task efficient with best of ${pronounPossessive} knowledge and abilities.</p>
 
@@ -1444,7 +1464,11 @@ export const getCertificateHtml = async (id) => {
 
   // 4. Employment Letter Template (Confirmation of Employment - 1 Page Pixel-Identical)
   if (cert.document_type === 'Employment Letter') {
-    const defaultEmploymentRoles = 'training junior professionals in Front-End Web Development, including HTML, CSS, JavaScript, and modern frameworks such as React. Her role involves preparing structured learning content, conducting hands-on coding sessions, mentoring learners, and ensuring they gain a strong foundation in front-end technologies.';
+    const defaultEmploymentRoles = 'performing assigned responsibilities across company and client projects with professionalism and dedication.';
+    const empRolesBlock = formatCertificateRolesBlock(cert.roles_responsibilities, {
+      fallbackText: defaultEmploymentRoles,
+      ignoreText: defaultRoles
+    });
 
     return `
       <!DOCTYPE html>
@@ -1476,9 +1500,14 @@ export const getCertificateHtml = async (id) => {
 
             <p class="p-indent">This is to certify that <strong>${genderHonorific} ${cleanCandidateName}</strong> has been employed with <strong>Hertzsoft Technologies Pvt. Ltd.</strong> as a <strong>${cert.course_or_domain}</strong> since <strong>${joiningDateStr}</strong>.</p>
 
-            <p class="p-indent">${pronounSubject} is responsible for ${cert.roles_responsibilities || defaultEmploymentRoles}</p>
+            ${empRolesBlock.useBullets && empRolesBlock.items.length > 0
+              ? `<p class="p-indent">${pronounSubject} is responsible for:</p>
+            <ul class="bullet-list" style="margin-top: 2px;">
+              ${empRolesBlock.items.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>`
+              : `<p class="p-indent">${pronounSubject} is responsible for ${escapeCertificateHtml(empRolesBlock.text)}</p>`}
 
-            <p class="p-indent">During ${pronounPossessive} tenure with us, ${pronounSubjectLower} has consistently demonstrated professionalism, dedication, and strong subject knowledge. ${pronounSubject} is a reliable team member and plays a valuable role in nurturing technical talent within our organization.</p>
+            <p class="p-indent">During ${pronounPossessive} tenure with us, ${pronounSubjectLower} has consistently demonstrated professionalism, dedication, and strong subject knowledge. ${pronounSubject} is a reliable team member and makes a valuable contribution to the growth and success of our organization.</p>
 
             <div style="margin-top: 25px; font-size: 13.5px; line-height: 1.6; color: #000000;">
               <strong>Date:</strong> ${issueDateStr}<br>
@@ -1875,7 +1904,13 @@ export const getCertificateHtml = async (id) => {
     const relievingDateStr = formatLongDate(cert.end_date || cert.issue_date);
     const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 4);
     const durationMonthsStr = `${internDurationMonths} months`;
-    const technologiesStr = cert.roles_responsibilities || 'HTML, CSS, JS, jQuery, PHP & MySQL';
+    const technologiesStr =
+      cert.roles_responsibilities && cert.roles_responsibilities.trim() !== defaultRoles.trim()
+        ? cert.roles_responsibilities.trim()
+        : '';
+    const internRoleTitle = /\bintern$/i.test(cert.course_or_domain || '')
+      ? cert.course_or_domain
+      : `${cert.course_or_domain} Intern`;
 
     return `
       <!DOCTYPE html>
@@ -1944,9 +1979,11 @@ export const getCertificateHtml = async (id) => {
               <span style="font-size: 17px; font-weight: 800; text-decoration: underline; letter-spacing: 0.5px; color: #000000;">TO WHOMSOEVER IT MAY CONCERN</span>
             </div>
 
-            <p class="p-indent">This is to certify that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked as an Intern for the position of <strong>${cert.course_or_domain} Intern</strong> for <strong>${durationMonthsStr}</strong> starting from <strong>${joiningDateStr}</strong>, till <strong>${relievingDateStr}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
+            <p class="p-indent">This is to certify that <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked as an Intern for the position of <strong>${escapeCertificateHtml(internRoleTitle)}</strong> for <strong>${durationMonthsStr}</strong> starting from <strong>${joiningDateStr}</strong>, till <strong>${relievingDateStr}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
-            <p class="p-indent"><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked on technologies such as <strong>${technologiesStr}</strong> during ${pronounPossessive} working period.</p>
+            ${technologiesStr
+              ? `<p class="p-indent"><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> worked on skills and technologies such as <strong>${escapeCertificateHtml(technologiesStr)}</strong> during ${pronounPossessive} working period.</p>`
+              : `<p class="p-indent"><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> diligently carried out all assigned tasks and responsibilities during ${pronounPossessive} internship period.</p>`}
 
             <p class="p-indent">In this period, ${pronounSubjectLower} has shown full Sincerity, Dedication and Hard Work towards ${pronounPossessive} concerned job, which has helped in improving the management &amp; status of the company.</p>
 
