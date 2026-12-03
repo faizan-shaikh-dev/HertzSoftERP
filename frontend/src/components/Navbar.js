@@ -144,7 +144,7 @@ export default function Navbar({
           </button>
 
           {alertsOpen && (
-            <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-1.5rem)] sm:w-96 sm:max-w-none bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="erp-modal-header px-4 py-3 border-b border-[#DFEAF2] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">

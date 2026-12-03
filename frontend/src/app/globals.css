@@ -177,11 +177,7 @@ main > div {
     gap: 1rem;
   }
 
-  /* Let cards and filter bars shrink instead of pushing the page off-screen. */
-  main .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  /* Let content shrink without overriding page-specific responsive grids. */
   main .flex {
     min-width: 0;
   }
@@ -204,11 +200,6 @@ main > div {
     max-width: 100%;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
-  }
-
-  /* Dialogs stay inside the viewport and keep their own scroll area. */
-  body > div [class*="max-w-"][class*="rounded"] {
-    max-height: calc(100dvh - 1rem);
   }
 
   table th,
