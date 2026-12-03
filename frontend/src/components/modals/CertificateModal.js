@@ -915,45 +915,28 @@ export default function CertificateModal({
           ) : documentType === 'Appreciation Letter' ? (
             /* Appreciation Letter Specific Fields */
             <div className="p-3.5 bg-lime-50/70 border border-lime-200 rounded-lg space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                    Recognition / Award Tier
-                  </label>
-                  <select
-                    value={performanceRating}
-                    onChange={(e) => setPerformanceRating(e.target.value)}
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
-                  >
-                    {APPRECIATION_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                    Custom Appreciation Subject <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="e.g. Outstanding Contribution in Q3 Delivery"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
-                  />
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  Appreciation Subject (Sub:) <span className="text-slate-400 font-normal">(Leave blank for default subject)</span>
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Appreciation for Outstanding Performance and Contribution"
+                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                />
               </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                  Key Achievements &amp; Appreciation Note (Paragraph or one point per line)
+                  Key Achievements / Additional Note <span className="text-slate-400 font-normal">(Optional — paragraph or one bullet per line)</span>
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
-                  placeholder="Highlight specific achievements, deliverables, or qualities appreciated (leave blank for standard recognition text)..."
+                  placeholder="Leave blank for the standard appreciation letter, or add specific achievements / project highlights..."
                   className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
                 />
               </div>
@@ -1059,7 +1042,7 @@ export default function CertificateModal({
 
           {/* Dates Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {documentType !== 'Memo' && (
+            {!['Memo', 'Appreciation Letter'].includes(documentType) && (
               <div>
                 <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
                   {documentType === 'Offer Letter' || documentType === 'Internship Offer Letter'
@@ -1070,8 +1053,6 @@ export default function CertificateModal({
                     ? 'Employed Since Date'
                     : documentType === 'Termination Letter'
                     ? 'Effective Date'
-                    : documentType === 'Appreciation Letter'
-                    ? 'Tenure Start Date (Optional)'
                     : 'Tenure Start Date'}
                 </label>
                 <input

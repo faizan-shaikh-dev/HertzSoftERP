@@ -46,7 +46,7 @@ const generateCertNumber = async (docType, domain, issueDate = new Date(), recip
     'Internship Offer Letter': `HRI${fyCode}/OFFER/`,
     'Internship Experience Letter': `HRI${fyCode}/EXPERIENCE/`,
     'Memo': `${seriesPrefix}${fyCode}/MEMO/`,
-    'Appreciation Letter': `${seriesPrefix}${fyCode}/APPRECIATION/`,
+    'Appreciation Letter': `${seriesPrefix}${fyCode}/APP/`,
     'Termination Letter': `${seriesPrefix}${fyCode}/TER/`
   };
 
@@ -2123,12 +2123,19 @@ export const getCertificateHtml = async (id) => {
     `;
   }
 
-  // 8. Appreciation Letter Template (Employee or Intern - 1 Page Letterhead)
+  // 8. Appreciation Letter Template (Employee or Intern - 1:1 Authentic Letterhead)
   if (cert.document_type === 'Appreciation Letter') {
-    const appreciationSubject = cert.subject || `Letter of Appreciation — ${cert.course_or_domain}`;
-    const recognitionTier = cert.performance_rating || 'Outstanding (A+)';
-    const tenurePhrase = isInternRecipient ? 'internship' : 'employment';
-    const fallbackAppreciationBody = `Your dedication, initiative, and consistent quality of deliverables during your ${tenurePhrase} as <strong>${escapeCertificateHtml(cert.course_or_domain)}</strong> have made a measurable positive impact on team productivity and project success. Recognition level awarded: <strong>${escapeCertificateHtml(recognitionTier)}</strong>.`;
+    const appreciationSubject = cert.subject && cert.subject.trim()
+      ? cert.subject.trim()
+      : 'Appreciation for Outstanding Performance and Contribution';
+    const customAppreciationNote = formatCertificateRolesBlock(cert.roles_responsibilities, { ignoreText: defaultRoles });
+    const extraNoteHtml = customAppreciationNote.isEmpty
+      ? ''
+      : (customAppreciationNote.useBullets && customAppreciationNote.items.length > 0
+          ? `<ul class="bullet-list" style="margin-top: 2px;">
+              ${customAppreciationNote.items.map((item) => `<li>${escapeCertificateHtml(item)}</li>`).join('\n              ')}
+            </ul>`
+          : `<p>${escapeCertificateHtml(customAppreciationNote.text)}</p>`);
 
     return `
       <!DOCTYPE html>
@@ -2158,24 +2165,24 @@ export const getCertificateHtml = async (id) => {
               Sub: ${escapeCertificateHtml(appreciationSubject)}
             </div>
 
-            <p><strong>Dear ${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
+            <p><strong>${genderHonorific} ${escapeCertificateHtml(cleanCandidateName)},</strong></p>
 
-            <p class="p-indent">On behalf of <strong>Hertzsoft Technologies Pvt. Ltd.</strong>, it gives us immense pleasure to formally recognize and appreciate your exemplary performance, commitment, and professionalism in your role as <strong>${escapeCertificateHtml(cert.course_or_domain)}${isInternRecipient ? ' (Intern)' : ''}</strong>${cert.start_date ? ` since <strong>${joiningDateStr}</strong>` : ''}.</p>
+            <p>On behalf of Hertzsoft Technologies Pvt. Ltd., we would like to express our sincere appreciation for your dedication, commitment, and valuable contribution to the organization.</p>
 
-            ${renderRichDetails(
-              cert.roles_responsibilities,
-              fallbackAppreciationBody,
-              `Key highlights and achievements recognized under <strong>${escapeCertificateHtml(recognitionTier)}</strong> include:`
-            )}
+            <p>Your professionalism, technical expertise, sense of responsibility, and consistent efforts towards achieving organizational objectives are highly appreciated by the management.</p>
 
-            <p class="p-indent">Your positive attitude, ownership, and willingness to go above and beyond set a commendable standard for your peers at Hertzsoft. We sincerely value your contributions and wish you continued growth, excellence, and milestone achievements in your journey with us.</p>
+            ${extraNoteHtml}
 
-            <div style="margin-top: 28px;">
-              Warm regards,<br>
+            <p>Your ability to undertake responsibilities, maintain quality standards, collaborate effectively with team members, and demonstrate a proactive approach towards work reflects your commitment to professional excellence.</p>
+
+            <p>We acknowledge and appreciate your efforts in contributing to the growth and success of Hertzsoft Technologies Pvt. Ltd. Your dedication and positive attitude serve as an encouragement to your fellow team members.</p>
+
+            <p>We look forward to your continued contribution and wish you greater success in your professional journey.</p>
+
+            <div style="margin-top: 24px;">
               ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
               <strong>TAHSEEN S. GHATTE</strong><br>
-              Chief Executive Officer<br>
-              Hertzsoft Technologies Pvt. Ltd.
+              Chief Executive Officer
             </div>
           </div>
           ${footerOfficeAddressHtml}
