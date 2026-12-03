@@ -9,7 +9,7 @@ Use a **modular monolith** for v1: one frontend application, one REST API backen
 - Backend: Node.js + Express.js.
 - Database: MySQL (managed via phpMyAdmin).
 - API style: REST/JSON over HTTPS.
-- Authentication: secure server-validated session or short-lived access token with a supported refresh/session strategy. Choose and document one before implementation; do not mix patterns casually.
+- Authentication: Express validates short-lived JWT access tokens and rotating refresh tokens. The current browser stores tokens in local storage and mirrors the access token to a readable cookie for the Next.js proxy. The proxy checks cookie presence only; the backend validates signatures and Administrator role.
 - File storage: private object/file storage for generated PDFs and uploaded documents; store metadata and access-controlled references in MySQL.
 - Hosting: cloud hosting with HTTPS; final provider is a business decision.
 - Reminders: in-app notifications first. Email/WhatsApp delivery is not in v1 unless separately approved.
@@ -47,19 +47,19 @@ MySQL database (phpMyAdmin)
 - `leads`: lead lifecycle, duplicate checks, assignment and conversion.
 - `follow-ups`: interaction log, next follow-up, due/overdue status.
 - `clients`: client records, archive, onboarding.
-- `tasks`: personal to-do/calendar basics for Phase 1.
-- Later: `projects`, `change-requests`, `quotations`, `invoices`, `payments`, `renewals`, `hr`, `documents`, `reports`, `settings`.
+- Planned: personal to-do/calendar basics; no complete task API/page is currently present.
+- Current code includes `projects`, `quotations`, `payments`/invoices/receipts, domain/hosting renewals, `employees`, `certificates`/documents, dashboard, leads and clients. Planned but incomplete areas include tasks/calendar, change requests, expenses, tools, expanded reports and settings.
 
 Keep HTTP controllers thin. Put business rules in service functions. Put request validation in schemas/middleware. Use a repository/data-access layer only if it improves consistency; avoid unnecessary abstraction.
 
 ## 4. Request flow
 1. User signs in.
-2. Frontend calls API via dedicated functions in `src/services/` with the chosen secure authentication mechanism.
+2. Frontend calls API via dedicated functions in `src/services/` with a bearer access token.
 3. Authentication middleware identifies the user.
-4. RBAC and record-ownership checks authorize the action.
+4. Role guards protect sensitive actions; the current single-account setup provisions the operator as Administrator.
 5. Validation checks the request body and parameters.
 6. Service layer executes the business operation.
-7. Database transaction is used for multi-record operations.
+7. Database transactions are used for lead conversion and multi-row project, quotation and payment writes.
 8. Audit entry is written for important changes.
 9. API returns a consistent response; frontend shows success/error state.
 
@@ -91,7 +91,7 @@ Draft -> Quoted -> Awaiting Approval -> Approved/Rejected -> In Progress -> Comp
 
 ## 7. Reliability and operations
 - Use migrations for schema changes.
-- Use database transactions for lead conversion and payment operations.
+- Use database transactions for lead conversion, project creation/status updates/deletion, quotation line-item/version/invoice workflows, and payment recording.
 - Add indexes for search/filter columns and foreign keys as usage grows.
 - Paginate large lists.
 - Return useful error messages without leaking stack traces or secrets.

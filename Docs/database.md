@@ -7,9 +7,22 @@
 - Use `DECIMAL(12,2)` for money amounts; never floating-point types for currency.
 - Use foreign keys, unique constraints, and indexes with InnoDB engine.
 - Use archive/soft-delete for linked records; do not casually cascade-delete business history.
-- The included `database_schema.sql` is a Phase 1 starter schema for MySQL/phpMyAdmin, not the complete schema for all four phases.
+- The included `database_schema.sql` is the original Phase 1 starter schema for MySQL/phpMyAdmin, not the full current schema.
 
-## Phase 1 entities
+## Current entities and implementation status
+The schema evolves through SQL setup scripts and backend migrations. MySQL is the sole supported database (`mysql2`); PostgreSQL is not configured.
+
+Core CRM entities are `users`, `roles`, `user_roles`, `leads`, `follow_ups`, `clients`, `onboarding_items`, `tasks`, and `audit_logs`. The current operating model uses one Administrator account; roles remain in the schema for compatibility, but the application does not currently operate separate staff accounts.
+
+Later modules currently present in backend code include:
+- Delivery: `projects`, `project_subprojects`, `project_modules`, and `project_activities`.
+- Commercial: `quotations`, `quotation_items`, invoice numbers, `payments`, and receipts.
+- Renewals: `domain_hosting_records` and `maintenance_alert_logs`.
+- Internal operations: `employees` and `certificates`.
+
+Not every planned table or workflow exists. Use the live migration files and route inventory as well as this document when investigating actual schema state.
+
+## Phase 1 entities (planned baseline)
 ### users
 Login identity, name, email, password hash, active status and timestamps.
 
@@ -17,7 +30,7 @@ Login identity, name, email, password hash, active status and timestamps.
 Named role records such as Administrator, Sales, Project Manager, Finance and HR.
 
 ### user_roles
-Many-to-many mapping allows a user to have one or more roles. If the business confirms exactly one role per user, this can be simplified.
+Role mapping retained in the schema. Current account setup assigns the sole operator the Administrator role.
 
 ### leads
 Lead identity, contact details, requirement, status, assigned owner, priority, source, budget, expected decision date, domain/hosting availability, notes, lost/on-hold reasons, creator and timestamps.
@@ -39,7 +52,7 @@ Basic personal to-do/calendar items for Phase 1. Project-specific tasks can be e
 ### audit_logs
 Records important actions, actor, entity type/id, action, timestamp and minimal change metadata. Never record passwords/tokens.
 
-## Planned later-phase entities
+## Planned or incomplete entities
 - `projects`, `project_members`, `milestones`, `project_tasks`
 - `change_requests`, `quotations`, `quotation_items`, `quotation_versions`
 - `invoices`, `invoice_items`, `payments`, `receipts`, `expenses`
@@ -47,7 +60,7 @@ Records important actions, actor, entity type/id, action, timestamp and minimal 
 - `employees`, `interns`, `document_templates`, `generated_documents`
 - `tools`, `notifications`, `settings`
 
-Do not implement every later-phase table before Phase 1 is tested.
+The following later-phase records are implemented in the current code: projects/sub-projects/modules, quotations/line items, payments/receipts, domain and hosting renewals, employees/interns, and certificates. Tasks, change requests, expenses, and tools remain planned or incomplete.
 
 ## Main relationships
 ```text

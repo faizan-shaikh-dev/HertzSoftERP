@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import { generateEstimateNumber, generateInvoiceNumber } from '../utils/financeNumbering.js';
 import { logAudit, getAuditLogs } from '../utils/auditLogger.js';
 import { numberToIndianWords } from '../utils/numberToWords.js';
+import { withTransaction } from '../utils/withTransaction.js';
 
 export const DEFAULT_TERMS = `Estimate valid for 15 days. Third party fees (hosting, domain, app store accounts, SMS / WhatsApp / email credits, paid APIs and gateway transaction fees) are extra. Client to provide content, branding and access credentials. Additional features / scope changes will be quoted separately. Includes 30 day defect fix warranty after handover; ongoing maintenance is excluded. GST invoicing will follow applicable law. This estimate is not a tax invoice or receipt.`;
 
@@ -113,9 +114,6 @@ export const createQuotation = async (data, userId) => {
     validity = d.toISOString().slice(0, 10);
   }
 
-  // Generate Estimate Number (HE26001)
-  const quotationNumber = await generateEstimateNumber(quotation_date);
-
   // Compute Totals
   const {
     processedItems,
@@ -127,8 +125,12 @@ export const createQuotation = async (data, userId) => {
     total_amount
   } = calculateTotals(items, discount_rate, tax_rate, directDiscount);
 
-  // Insert into quotations table
-  await pool.query(
+  // Insert the quotation and its line items as one unit.
+  let quotationNumber;
+  let quotationId;
+  await withTransaction(async (connection) => {
+  quotationNumber = await generateEstimateNumber(quotation_date, connection);
+  await connection.query(
     `INSERT INTO quotations 
       (quotation_number, version, client_id, project_id, title, quotation_date, valid_until, timeline, project_type, status,
        subtotal, discount_rate, discount_amount, tax_rate, tax_amount, total_amount, terms_and_conditions, notes,
@@ -159,11 +161,11 @@ export const createQuotation = async (data, userId) => {
   );
 
   // Retrieve the generated ID
-  const [insertedRows] = await pool.query(
+  const [insertedRows] = await connection.query(
     'SELECT id FROM quotations WHERE quotation_number = ? AND version = 1 ORDER BY created_at DESC LIMIT 1',
     [quotationNumber]
   );
-  const quotationId = insertedRows[0].id;
+  quotationId = insertedRows[0].id;
 
   // Insert Line Items
   if (processedItems.length > 0) {
@@ -178,13 +180,14 @@ export const createQuotation = async (data, userId) => {
       item.sort_order
     ]);
 
-    await pool.query(
+    await connection.query(
       `INSERT INTO quotation_items 
         (quotation_id, description, quantity, rate, discount_percent, tax_percent, amount, sort_order)
        VALUES ?`,
       [itemValues]
     );
   }
+  });
 
   // Audit Log
   await logAudit({
@@ -359,8 +362,9 @@ export const updateQuotation = async (id, data, userId) => {
     total_amount
   } = calculateTotals(items, discount_rate, tax_rate, directDiscount);
 
-  // Update Quotation Record
-  await pool.query(
+  // Replace quotation data and its line items atomically.
+  await withTransaction(async (connection) => {
+  await connection.query(
     `UPDATE quotations 
      SET title = ?, quotation_date = ?, valid_until = ?, timeline = ?, project_type = ?, project_id = ?,
          subtotal = ?, discount_rate = ?, discount_amount = ?, tax_rate = ?, tax_amount = ?, total_amount = ?,
@@ -390,7 +394,7 @@ export const updateQuotation = async (id, data, userId) => {
   );
 
   // Replace Line Items
-  await pool.query('DELETE FROM quotation_items WHERE quotation_id = ?', [id]);
+  await connection.query('DELETE FROM quotation_items WHERE quotation_id = ?', [id]);
 
   if (processedItems.length > 0) {
     const itemValues = processedItems.map((item) => [
@@ -404,13 +408,14 @@ export const updateQuotation = async (id, data, userId) => {
       item.sort_order
     ]);
 
-    await pool.query(
+    await connection.query(
       `INSERT INTO quotation_items 
         (quotation_id, description, quantity, rate, discount_percent, tax_percent, amount, sort_order)
        VALUES ?`,
       [itemValues]
     );
   }
+  });
 
   // Audit Log
   await logAudit({
@@ -435,13 +440,18 @@ export const reviseQuotation = async (id, revisionData, userId) => {
     throw error;
   }
 
-  // 1. Mark Current Version as 'Superseded'
-  await pool.query(
+  // Supersede the previous version and create its replacement atomically.
+  let newQuotationId;
+  let nextVersion;
+  let revisedTotal;
+  let total_amount;
+  await withTransaction(async (connection) => {
+  await connection.query(
     "UPDATE quotations SET status = 'Superseded' WHERE id = ?",
     [id]
   );
 
-  const nextVersion = Number(current.version || 1) + 1;
+  nextVersion = Number(current.version || 1) + 1;
   const items = revisionData.items && revisionData.items.length > 0 ? revisionData.items : current.items;
   const discountRate = revisionData.discount_rate !== undefined ? revisionData.discount_rate : current.discount_rate;
   const directDiscount = revisionData.discount_amount !== undefined ? revisionData.discount_amount : current.discount_amount;
@@ -454,8 +464,10 @@ export const reviseQuotation = async (id, revisionData, userId) => {
     discount_amount: finalDiscountAmount,
     tax_rate: finalTaxRate,
     tax_amount,
-    total_amount
+    total_amount: calculatedTotal
   } = calculateTotals(items, discountRate, taxRate, directDiscount);
+  total_amount = calculatedTotal;
+  revisedTotal = total_amount;
 
   const quotationDate = revisionData.quotation_date || new Date().toISOString().slice(0, 10);
   let validUntil = revisionData.valid_until;
@@ -472,7 +484,7 @@ export const reviseQuotation = async (id, revisionData, userId) => {
   const paymentMilestones = revisionData.payment_milestones !== undefined ? revisionData.payment_milestones : current.payment_milestones;
 
   // 2. Insert New Version
-  await pool.query(
+  await connection.query(
     `INSERT INTO quotations 
       (quotation_number, version, parent_quotation_id, client_id, project_id, title, quotation_date, valid_until, timeline, project_type, status,
        subtotal, discount_rate, discount_amount, tax_rate, tax_amount, total_amount, terms_and_conditions, notes,
@@ -505,11 +517,11 @@ export const reviseQuotation = async (id, revisionData, userId) => {
   );
 
   // Retrieve new quotation ID
-  const [newRows] = await pool.query(
+  const [newRows] = await connection.query(
     'SELECT id FROM quotations WHERE quotation_number = ? AND version = ? ORDER BY created_at DESC LIMIT 1',
     [current.quotation_number, nextVersion]
   );
-  const newQuotationId = newRows[0].id;
+  newQuotationId = newRows[0].id;
 
   // Insert Line Items for new version
   if (processedItems.length > 0) {
@@ -524,13 +536,14 @@ export const reviseQuotation = async (id, revisionData, userId) => {
       item.sort_order
     ]);
 
-    await pool.query(
+    await connection.query(
       `INSERT INTO quotation_items 
         (quotation_id, description, quantity, rate, discount_percent, tax_percent, amount, sort_order)
        VALUES ?`,
       [itemValues]
     );
   }
+  });
 
   // Audit Log
   await logAudit({
@@ -539,7 +552,7 @@ export const reviseQuotation = async (id, revisionData, userId) => {
     entity_type: 'quotation',
     entity_id: current.quotation_number,
     summary: `Negotiation Revision: Estimate ${current.quotation_number} revised to version ${nextVersion} (₹ ${current.total_amount?.toLocaleString('en-IN')} ➔ ₹ ${total_amount.toLocaleString('en-IN')})`,
-    metadata: { version: nextVersion, old_total: current.total_amount, new_total: total_amount }
+    metadata: { version: nextVersion, old_total: current.total_amount, new_total: revisedTotal }
   });
 
   return getQuotationById(newQuotationId);
@@ -547,20 +560,33 @@ export const reviseQuotation = async (id, revisionData, userId) => {
 
 // 6. Convert Estimate to Official Tax Invoice (Generates HIN26001 and sets status to Accepted)
 export const convertToInvoice = async (id, userId) => {
-  const quotation = await getQuotationById(id);
+  let quotation;
+  let invoiceNumber;
+  await withTransaction(async (connection) => {
+    const [rows] = await connection.query(
+      'SELECT id, quotation_number, quotation_date, total_amount, invoice_number, status FROM quotations WHERE id = ? FOR UPDATE',
+      [id]
+    );
+    if (rows.length === 0) {
+      const error = new Error('Quotation not found');
+      error.statusCode = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
 
-  if (quotation.invoice_number) {
-    return quotation;
-  }
+    quotation = rows[0];
+    if (quotation.invoice_number) return;
 
-  const invoiceNumber = await generateInvoiceNumber(quotation.quotation_date);
+    invoiceNumber = await generateInvoiceNumber(quotation.quotation_date, connection);
+    await connection.query(
+      `UPDATE quotations
+       SET invoice_number = ?, status = CASE WHEN status IN ('Draft', 'Sent') THEN 'Accepted' ELSE status END
+       WHERE id = ?`,
+      [invoiceNumber, id]
+    );
+  });
 
-  await pool.query(
-    `UPDATE quotations 
-     SET invoice_number = ?, status = CASE WHEN status IN ('Draft', 'Sent') THEN 'Accepted' ELSE status END
-     WHERE id = ?`,
-    [invoiceNumber, id]
-  );
+  if (quotation.invoice_number) return getQuotationById(id);
 
   await logAudit({
     actor_user_id: userId,

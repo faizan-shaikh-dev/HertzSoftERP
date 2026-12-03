@@ -15,11 +15,11 @@ export const getFinancialYearCode = (date = new Date()) => {
 /**
  * Generate sequential Estimate Number (e.g., HE26001)
  */
-export const generateEstimateNumber = async (date = new Date()) => {
+export const generateEstimateNumber = async (date = new Date(), db = pool) => {
   const fyCode = getFinancialYearCode(date);
   const prefix = `HE${fyCode}`;
 
-  const [rows] = await pool.query(
+  const [rows] = await db.query(
     'SELECT quotation_number FROM quotations WHERE quotation_number LIKE ? ORDER BY quotation_number DESC LIMIT 1',
     [`${prefix}%`]
   );
@@ -38,11 +38,11 @@ export const generateEstimateNumber = async (date = new Date()) => {
 /**
  * Generate sequential Invoice Number (e.g., HIN26001)
  */
-export const generateInvoiceNumber = async (date = new Date()) => {
+export const generateInvoiceNumber = async (date = new Date(), db = pool) => {
   const fyCode = getFinancialYearCode(date);
   const prefix = `HIN${fyCode}`;
 
-  const [rows] = await pool.query(
+  const [rows] = await db.query(
     'SELECT invoice_number FROM quotations WHERE invoice_number LIKE ? ORDER BY invoice_number DESC LIMIT 1',
     [`${prefix}%`]
   );
@@ -60,9 +60,9 @@ export const generateInvoiceNumber = async (date = new Date()) => {
 /**
  * Generate sequential Receipt Number for an invoice (e.g., HIN26001-R1, HIN26001-R2 or HR26001)
  */
-export const generateReceiptNumber = async (invoiceNumber, date = new Date()) => {
+export const generateReceiptNumber = async (invoiceNumber, date = new Date(), db = pool) => {
   if (invoiceNumber) {
-    const [rows] = await pool.query(
+    const [rows] = await db.query(
       'SELECT receipt_number FROM payments WHERE invoice_number = ? ORDER BY created_at DESC',
       [invoiceNumber]
     );
@@ -75,7 +75,7 @@ export const generateReceiptNumber = async (invoiceNumber, date = new Date()) =>
   const fyCode = getFinancialYearCode(date);
   const prefix = `HR${fyCode}`;
 
-  const [rows] = await pool.query(
+  const [rows] = await db.query(
     'SELECT receipt_number FROM payments WHERE receipt_number LIKE ? ORDER BY receipt_number DESC LIMIT 1',
     [`${prefix}%`]
   );

@@ -1,15 +1,17 @@
 import pool from '../config/db.js';
 import { getDomainHostingRecords } from './domainHosting.service.js';
+import { withTransaction } from '../utils/withTransaction.js';
 
 // Helper: Safe insert into unified project_activities timeline
-async function logProjectActivitySafe(projectId, { activity_type = 'Update', status = 'In Progress', notes, created_by = null }) {
+async function logProjectActivitySafe(projectId, { activity_type = 'Update', status = 'In Progress', notes, created_by = null }, db = pool) {
   try {
-    await pool.query(
+    await db.query(
       `INSERT INTO project_activities (id, project_id, activity_type, status, notes, created_by)
        VALUES (UUID(), ?, ?, ?, ?, ?)`,
       [projectId, activity_type, status, notes, created_by]
     );
   } catch (actErr) {
+    if (db !== pool) throw actErr;
     console.error(`Failed to auto-log project activity (${activity_type}):`, actErr);
   }
 }
@@ -24,7 +26,8 @@ async function insertModulesList({
   defaultStatus = 'Planning',
   defaultStartDate = null,
   defaultDeadline = null,
-  userId = null
+  userId = null,
+  db = pool
 }) {
   if (!Array.isArray(modules) || modules.length === 0) return 0;
   let insertedCount = 0;
@@ -43,7 +46,7 @@ async function insertModulesList({
     const cleanModDeadline = mod.deadline && String(mod.deadline).trim() !== '' ? mod.deadline : defaultDeadline;
     const completedAt = modStatus === 'Completed' ? new Date().toISOString().slice(0, 10) : null;
 
-    await pool.query(
+    await db.query(
       `INSERT INTO project_modules
         (id, project_id, sub_project_id, client_id, module_name, category, status, progress_percent, assigned_to, start_date, deadline, completed_at, cost, description, created_by)
        VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -332,101 +335,106 @@ export const createProject = async (projectData, userId) => {
   const subCostSum = validSubProjects.reduce((sum, sp) => sum + Number(sp.cost || 0), 0);
   const resolvedTotalCost = Number(total_cost || 0) > 0 ? Number(total_cost) : subCostSum;
 
-  await pool.query(
-    `INSERT INTO projects 
-      (client_id, title, category, description, total_cost, status, start_date, deadline, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [resolvedClientId, title, category || 'Website / Web App', description, resolvedTotalCost, status, cleanStartDate, cleanDeadline, userId]
-  );
+  const projectId = await withTransaction(async (connection) => {
+    const [projectIdRows] = await connection.query('SELECT UUID() AS id');
+    const createdProjectId = projectIdRows[0].id;
 
-  const [row] = await pool.query('SELECT * FROM projects ORDER BY created_at DESC LIMIT 1');
-  const createdProject = row[0];
-
-  // Insert Sub-Projects (+ any nested modules inside them)
-  let createdSubCount = 0;
-  let createdModCount = 0;
-
-  for (const sp of validSubProjects) {
-    const spTitle = String(sp.title).trim();
-    const spStatus = sp.status || status || 'Planning';
-    const spProgress =
-      sp.progress_percent !== undefined
-        ? Math.min(100, Math.max(0, Number(sp.progress_percent)))
-        : spStatus === 'Completed'
-        ? 100
-        : 0;
-    const spStart = sp.start_date && String(sp.start_date).trim() !== '' ? sp.start_date : cleanStartDate;
-    const spDeadline = sp.deadline && String(sp.deadline).trim() !== '' ? sp.deadline : cleanDeadline;
-
-    await pool.query(
-      `INSERT INTO project_subprojects
-        (id, project_id, client_id, title, category, status, progress_percent, cost, start_date, deadline, description, created_by)
-       VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        createdProject.id,
-        resolvedClientId,
-        spTitle,
-        sp.category || category || 'Website',
-        spStatus,
-        spProgress,
-        Number(sp.cost || 0),
-        spStart || null,
-        spDeadline || null,
-        sp.description || null,
-        userId
-      ]
+    await connection.query(
+      `INSERT INTO projects
+        (id, client_id, title, category, description, total_cost, status, start_date, deadline, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [createdProjectId, resolvedClientId, title, category || 'Website / Web App', description, resolvedTotalCost, status, cleanStartDate, cleanDeadline, userId]
     );
-    const [spRows] = await pool.query(
-      'SELECT id FROM project_subprojects WHERE project_id = ? ORDER BY created_at DESC LIMIT 1',
-      [createdProject.id]
-    );
-    createdSubCount++;
 
-    if (spRows[0] && Array.isArray(sp.modules) && sp.modules.length > 0) {
+    // Insert Sub-Projects (+ any nested modules inside them)
+    let createdSubCount = 0;
+    let createdModCount = 0;
+
+    for (const sp of validSubProjects) {
+      const spTitle = String(sp.title).trim();
+      const spStatus = sp.status || status || 'Planning';
+      const spProgress =
+        sp.progress_percent !== undefined
+          ? Math.min(100, Math.max(0, Number(sp.progress_percent)))
+          : spStatus === 'Completed'
+          ? 100
+          : 0;
+      const spStart = sp.start_date && String(sp.start_date).trim() !== '' ? sp.start_date : cleanStartDate;
+      const spDeadline = sp.deadline && String(sp.deadline).trim() !== '' ? sp.deadline : cleanDeadline;
+
+      const [subProjectIdRows] = await connection.query('SELECT UUID() AS id');
+      const subProjectId = subProjectIdRows[0].id;
+      await connection.query(
+        `INSERT INTO project_subprojects
+          (id, project_id, client_id, title, category, status, progress_percent, cost, start_date, deadline, description, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          subProjectId,
+          createdProjectId,
+          resolvedClientId,
+          spTitle,
+          sp.category || category || 'Website',
+          spStatus,
+          spProgress,
+          Number(sp.cost || 0),
+          spStart || null,
+          spDeadline || null,
+          sp.description || null,
+          userId
+        ]
+      );
+      createdSubCount++;
+
+      if (Array.isArray(sp.modules) && sp.modules.length > 0) {
+        createdModCount += await insertModulesList({
+          projectId: createdProjectId,
+          subProjectId,
+          clientId: resolvedClientId,
+          modules: sp.modules,
+          defaultCategory: sp.category || category || 'Website',
+          defaultStatus: spStatus,
+          defaultStartDate: spStart,
+          defaultDeadline: spDeadline,
+          userId,
+          db: connection
+        });
+      }
+    }
+
+    // Insert direct/flat modules if provided
+    if (Array.isArray(modules) && modules.length > 0) {
       createdModCount += await insertModulesList({
-        projectId: createdProject.id,
-        subProjectId: spRows[0].id,
+        projectId: createdProjectId,
+        subProjectId: null,
         clientId: resolvedClientId,
-        modules: sp.modules,
-        defaultCategory: sp.category || category || 'Website',
-        defaultStatus: spStatus,
-        defaultStartDate: spStart,
-        defaultDeadline: spDeadline,
-        userId
+        modules,
+        defaultCategory: category || 'Website',
+        defaultStatus: status || 'Planning',
+        defaultStartDate: cleanStartDate,
+        defaultDeadline: cleanDeadline,
+        userId,
+        db: connection
       });
     }
-  }
 
-  // Insert direct/flat modules if provided
-  if (Array.isArray(modules) && modules.length > 0) {
-    createdModCount += await insertModulesList({
-      projectId: createdProject.id,
-      subProjectId: null,
-      clientId: resolvedClientId,
-      modules,
-      defaultCategory: category || 'Website',
-      defaultStatus: status || 'Planning',
-      defaultStartDate: cleanStartDate,
-      defaultDeadline: cleanDeadline,
-      userId
-    });
-  }
+    const initNote =
+      createdSubCount > 0
+        ? `Project established with ${createdSubCount} sub-project(s)${createdModCount > 0 ? ` and ${createdModCount} module(s)` : ''}.`
+        : createdModCount > 0
+          ? `Project contract established with ${createdModCount} individual deliverable module(s).`
+          : 'Project contract established and deliverable timeline initiated.';
 
-  const initNote =
-    createdSubCount > 0
-      ? `Project established with ${createdSubCount} sub-project(s)${createdModCount > 0 ? ` and ${createdModCount} module(s)` : ''}.`
-      : createdModCount > 0
-      ? `Project contract established with ${createdModCount} individual deliverable module(s).`
-      : 'Project contract established and deliverable timeline initiated.';
+    await logProjectActivitySafe(createdProjectId, {
+      activity_type: 'Creation',
+      status,
+      notes: initNote,
+      created_by: userId
+    }, connection);
 
-  await logProjectActivitySafe(createdProject.id, {
-    activity_type: 'Creation',
-    status,
-    notes: initNote,
-    created_by: userId
+    return createdProjectId;
   });
 
-  return await getProjectById(createdProject.id);
+  return await getProjectById(projectId);
 };
 
 // 5. Get All Projects (with Auto-Calculated Payments, Balance, Modules & Origin Lead Info)
@@ -624,39 +632,41 @@ export const updateProject = async (id, updateData, userId = null) => {
     }
   }
 
-  if (fields.length > 0) {
-    values.push(id);
-    await pool.query(`UPDATE projects SET ${fields.join(', ')} WHERE id = ?`, values);
-  }
+  await withTransaction(async (connection) => {
+    if (fields.length > 0) {
+      values.push(id);
+      await connection.query(`UPDATE projects SET ${fields.join(', ')} WHERE id = ?`, values);
+    }
 
-  // If status is updated, log an activity automatically if notes provided or status changed
-  if (updateData.status) {
-    try {
-      await pool.query(
-        `INSERT INTO project_activities 
+    // Keep status history in step with the project status.
+    if (updateData.status) {
+      await connection.query(
+        `INSERT INTO project_activities
           (id, project_id, activity_type, status, notes, created_by)
          VALUES (UUID(), ?, 'Status Update', ?, ?, ?)`,
         [id, updateData.status, updateData.status_note || `Project status progressed to ${updateData.status}.`, userId]
       );
-    } catch (actErr) {
-      console.error('Failed to log status update activity:', actErr);
     }
-  }
+  });
 
   return await getProjectById(id);
 };
 
 // 8. Delete Project
 export const deleteProject = async (id) => {
-  const [result] = await pool.query('DELETE FROM projects WHERE id = ?', [id]);
-  if (result.affectedRows === 0) {
-    const error = new Error('Project not found');
-    error.statusCode = 404;
-    error.code = 'NOT_FOUND';
-    throw error;
-  }
-  await pool.query('DELETE FROM project_modules WHERE project_id = ?', [id]);
-  await pool.query('DELETE FROM project_subprojects WHERE project_id = ?', [id]);
+  await withTransaction(async (connection) => {
+    const [projects] = await connection.query('SELECT id FROM projects WHERE id = ? FOR UPDATE', [id]);
+    if (projects.length === 0) {
+      const error = new Error('Project not found');
+      error.statusCode = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
+
+    await connection.query('DELETE FROM project_modules WHERE project_id = ?', [id]);
+    await connection.query('DELETE FROM project_subprojects WHERE project_id = ?', [id]);
+    await connection.query('DELETE FROM projects WHERE id = ?', [id]);
+  });
   return { message: 'Project deleted successfully' };
 };
 
@@ -707,7 +717,9 @@ export const addProjectSubProject = async (projectId, subData, userId = null) =>
   const cleanStart = start_date && String(start_date).trim() !== '' ? start_date : null;
   const cleanDeadline = deadline && String(deadline).trim() !== '' ? deadline : null;
 
-  await pool.query(
+  let createdSub;
+  await withTransaction(async (connection) => {
+  await connection.query(
     `INSERT INTO project_subprojects
       (id, project_id, client_id, title, category, status, progress_percent, cost, start_date, deadline, description, created_by)
      VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -726,11 +738,11 @@ export const addProjectSubProject = async (projectId, subData, userId = null) =>
     ]
   );
 
-  const [latest] = await pool.query(
+  const [latest] = await connection.query(
     'SELECT * FROM project_subprojects WHERE project_id = ? ORDER BY created_at DESC LIMIT 1',
     [project.id]
   );
-  const createdSub = latest[0];
+  createdSub = latest[0];
 
   let addedMods = 0;
   if (Array.isArray(modules) && modules.length > 0) {
@@ -743,7 +755,8 @@ export const addProjectSubProject = async (projectId, subData, userId = null) =>
       defaultStatus: status,
       defaultStartDate: cleanStart,
       defaultDeadline: cleanDeadline,
-      userId
+      userId,
+      db: connection
     });
   }
 
@@ -752,6 +765,7 @@ export const addProjectSubProject = async (projectId, subData, userId = null) =>
     status,
     notes: `[Sub-Project: ${spTitle}] Added (${category}${Number(cost || 0) > 0 ? ` · ₹${Number(cost).toLocaleString('en-IN')}` : ''})${addedMods > 0 ? ` with ${addedMods} module(s)` : ''}.`,
     created_by: userId
+  }, connection);
   });
 
   const allSubs = await getProjectSubProjects(project.id);
@@ -788,9 +802,10 @@ export const updateProjectSubProject = async (subProjectId, updateData, userId =
     }
   }
 
+  await withTransaction(async (connection) => {
   if (fields.length > 0) {
     values.push(subProjectId);
-    await pool.query(`UPDATE project_subprojects SET ${fields.join(', ')} WHERE id = ?`, values);
+    await connection.query(`UPDATE project_subprojects SET ${fields.join(', ')} WHERE id = ?`, values);
   }
 
   const subTitle = payload.title ? String(payload.title).trim() : existing.title;
@@ -800,8 +815,9 @@ export const updateProjectSubProject = async (subProjectId, updateData, userId =
       status: payload.status,
       notes: `[Sub-Project: ${subTitle}] Stage moved to ${payload.status}.`,
       created_by: userId
-    });
+    }, connection);
   }
+  });
 
   const allSubs = await getProjectSubProjects(existing.project_id);
   return allSubs.find((s) => s.id === subProjectId) || existing;
@@ -817,14 +833,16 @@ export const deleteProjectSubProject = async (subProjectId, userId = null) => {
   }
   const existing = existingRows[0];
 
-  await pool.query('DELETE FROM project_modules WHERE sub_project_id = ?', [subProjectId]);
-  await pool.query('DELETE FROM project_subprojects WHERE id = ?', [subProjectId]);
+  await withTransaction(async (connection) => {
+  await connection.query('DELETE FROM project_modules WHERE sub_project_id = ?', [subProjectId]);
+  await connection.query('DELETE FROM project_subprojects WHERE id = ?', [subProjectId]);
 
   await logProjectActivitySafe(existing.project_id, {
     activity_type: 'Sub-Project Removed',
     status: existing.status || 'Planning',
     notes: `[Sub-Project: ${existing.title}] Removed sub-project and its modules.`,
     created_by: userId
+  }, connection);
   });
 
   return { message: 'Sub-project deleted successfully' };
@@ -888,7 +906,9 @@ export const addProjectModule = async (projectId, moduleData, userId = null) => 
   const cleanDeadline = deadline && String(deadline).trim() !== '' ? deadline : null;
   const completedAt = status === 'Completed' ? new Date().toISOString().slice(0, 10) : null;
 
-  await pool.query(
+  let createdModule;
+  await withTransaction(async (connection) => {
+  await connection.query(
     `INSERT INTO project_modules
       (id, project_id, sub_project_id, client_id, module_name, category, status, progress_percent, assigned_to, start_date, deadline, completed_at, cost, description, created_by)
      VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -915,13 +935,15 @@ export const addProjectModule = async (projectId, moduleData, userId = null) => 
     status,
     notes: `${subTitle ? `[Sub-Project: ${subTitle}] ` : ''}Added module "${module_name.trim()}" (${category}).`,
     created_by: userId
-  });
+  }, connection);
 
-  const [latest] = await pool.query(
+  const [latest] = await connection.query(
     'SELECT * FROM project_modules WHERE project_id = ? ORDER BY created_at DESC LIMIT 1',
     [project.id]
   );
-  return latest[0];
+  createdModule = latest[0];
+  });
+  return createdModule;
 };
 
 export const updateProjectModule = async (moduleId, updateData, userId = null) => {
@@ -967,16 +989,17 @@ export const updateProjectModule = async (moduleId, updateData, userId = null) =
     }
   }
 
+  await withTransaction(async (connection) => {
   if (fields.length > 0) {
     values.push(moduleId);
-    await pool.query(`UPDATE project_modules SET ${fields.join(', ')} WHERE id = ?`, values);
+    await connection.query(`UPDATE project_modules SET ${fields.join(', ')} WHERE id = ?`, values);
   }
 
   if (payload.status && payload.status !== existing.status) {
     const targetSubId = payload.sub_project_id !== undefined ? payload.sub_project_id : existing.sub_project_id;
     let subPrefix = '';
     if (targetSubId) {
-      const [subRows] = await pool.query('SELECT title FROM project_subprojects WHERE id = ?', [targetSubId]);
+      const [subRows] = await connection.query('SELECT title FROM project_subprojects WHERE id = ?', [targetSubId]);
       if (subRows[0]?.title) subPrefix = `[Sub-Project: ${subRows[0].title}] `;
     }
     await logProjectActivitySafe(existing.project_id, {
@@ -984,8 +1007,9 @@ export const updateProjectModule = async (moduleId, updateData, userId = null) =
       status: payload.status,
       notes: `${subPrefix}Module "${payload.module_name || existing.module_name}" updated to ${payload.status} (${payload.progress_percent ?? existing.progress_percent}%).`,
       created_by: userId
-    });
+    }, connection);
   }
+  });
 
   const [updated] = await pool.query('SELECT * FROM project_modules WHERE id = ?', [moduleId]);
   return updated[0];
@@ -1014,39 +1038,41 @@ export const createProjectActivity = async (projectId, activityData, userId) => 
     update_project_status = true
   } = activityData;
 
-  const [projectCheck] = await pool.query('SELECT id, status FROM projects WHERE id = ?', [projectId]);
-  if (projectCheck.length === 0) {
-    const error = new Error('Project not found');
-    error.statusCode = 404;
-    error.code = 'NOT_FOUND';
-    throw error;
-  }
-
   const actDate = activity_date ? new Date(activity_date) : new Date();
-  const effectiveStatus = status || projectCheck[0].status;
+  return withTransaction(async (connection) => {
+    const [projectCheck] = await connection.query(
+      'SELECT id, status FROM projects WHERE id = ? FOR UPDATE',
+      [projectId]
+    );
+    if (projectCheck.length === 0) {
+      const error = new Error('Project not found');
+      error.statusCode = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
 
-  await pool.query(
-    `INSERT INTO project_activities
-      (id, project_id, activity_type, status, notes, activity_date, created_by)
-     VALUES (UUID(), ?, ?, ?, ?, ?, ?)`,
-    [projectId, activity_type, effectiveStatus, notes || null, actDate, userId]
-  );
+    const effectiveStatus = status || projectCheck[0].status;
+    await connection.query(
+      `INSERT INTO project_activities
+        (id, project_id, activity_type, status, notes, activity_date, created_by)
+       VALUES (UUID(), ?, ?, ?, ?, ?, ?)`,
+      [projectId, activity_type, effectiveStatus, notes || null, actDate, userId]
+    );
 
-  // Sync project status if requested and changed
-  if (update_project_status && status && status !== projectCheck[0].status) {
-    await pool.query('UPDATE projects SET status = ? WHERE id = ?', [status, projectId]);
-  }
+    if (update_project_status && status && status !== projectCheck[0].status) {
+      await connection.query('UPDATE projects SET status = ? WHERE id = ?', [status, projectId]);
+    }
 
-  const [latestRows] = await pool.query(
-    `SELECT pa.*, u.full_name AS created_by_name
-     FROM project_activities pa
-     LEFT JOIN users u ON pa.created_by = u.id
-     WHERE pa.project_id = ?
-     ORDER BY pa.created_at DESC LIMIT 1`,
-    [projectId]
-  );
-
-  return latestRows[0];
+    const [latestRows] = await connection.query(
+      `SELECT pa.*, u.full_name AS created_by_name
+       FROM project_activities pa
+       LEFT JOIN users u ON pa.created_by = u.id
+       WHERE pa.project_id = ?
+       ORDER BY pa.created_at DESC LIMIT 1`,
+      [projectId]
+    );
+    return latestRows[0];
+  });
 };
 
 // 10. Get Project Activities

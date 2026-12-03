@@ -13,29 +13,31 @@ The approved baseline is **Hertzsoft Centralized CRM & Operations System — SRS
 - Provide search, reminders, permissions, audit history and mobile-friendly pages.
 - Build incrementally; keep v1 dependable rather than over-engineered.
 
-## User roles
-- **Administrator:** users, settings, all records, permissions and audit history.
-- **Sales / Lead owner:** assigned leads, follow-ups, and conversion requests; shared-lead access depends on company decision.
-- **Project manager / team member:** assigned projects and permitted project details; tasks/milestones where enabled.
-- **Finance user:** quotations, invoices, receipts, payment status and finance reports.
-- **HR user:** employee/intern records and approved document templates.
+## Operating model and access
+- Hertzsoft currently operates this ERP with one person and one Administrator account.
+- Initial registration creates that Administrator once. Registration closes after an account exists.
+- Protected APIs require a JWT; finance, employee records, certificate preview, and other sensitive actions also check the Administrator role. Public certificate serial verification is the intentional exception.
+- Do not add separate Sales, Finance, HR, or project-user workflows unless the company later adds operators.
 
-Implement authorization on the backend. Hiding a menu item in the frontend is not security.
+The frontend proxy redirects browser page requests without a token. It is a navigation guard; Express API authentication and authorization remain the security boundary.
 
-## Phase 1 scope
-- Authentication and role-based access.
-- Dashboard with permission-aware summary cards.
-- Leads CRUD, search/filter/sort/pagination and status pipeline.
-- Follow-up records and due/overdue in-app reminders.
-- Duplicate phone warning against leads and client contacts; do not silently block, merge or discard.
-- Won lead conversion to client, with original lead retained and linked.
-- Client CRUD/archive and onboarding checklist.
-- Basic to-do/calendar functionality.
+## Current implementation snapshot
+The repository has expanded beyond the original Phase 1 plan. Current code includes:
+- Login, one-time initial Administrator setup, JWT access/refresh tokens and protected API routes.
+- Dashboard, lead management, follow-ups, reminders, lead conversion and client records.
+- Projects, sub-projects, modules and project activity history.
+- Quotations, invoice numbering/conversion, payments and receipts.
+- Domain and hosting records with renewal alerts.
+- Employee/intern records and certificate/document generation and verification.
 
-## Later phases
-- Phase 2: projects, tasks, milestones, change requests, quotations and basic document generation.
-- Phase 3: invoices, receipts, partial payments, expenses, maintenance contracts, subscriptions and renewals.
-- Phase 4: HR/intern records, document templates, tools register, expanded reports and settings.
+The frontend route inventory is under `frontend/src/app`; API modules are under `Backend/src/modules`. Verify each feature’s behavior and completeness in code before treating this list as a claim that every planned acceptance criterion is finished. Basic tasks/calendar, client archive/onboarding checklist, expenses, change requests, and tools register are not represented as complete modules in the current route inventory.
+
+## Remaining planned work
+- Basic to-do/calendar and client archive/onboarding checklist.
+- Project milestones/tasks and change-request approval history.
+- Expense tracking and any additional invoice/receipt workflows required by the approved SRS.
+- Tools register, expanded reporting and settings.
+- Production backup/restore rehearsal and deployment hardening.
 
 ## Explicitly out of scope for v1
 - Native Android/iOS applications.
@@ -55,11 +57,11 @@ Implement authorization on the backend. Hiding a menu item in the frontend is no
 - Collect only necessary personal data and restrict HR/finance records.
 
 ## Development rules for the coding agent
-1. Do not build all phases at once. Complete and test each phase.
+1. Treat the current code inventory as the implementation snapshot; use the implementation plan for remaining work.
 2. Do not invent business rules for tax, shared-lead visibility, document approval or retention. Use configurable defaults and flag unresolved decisions.
 3. Do not hard-delete linked business records; archive them where appropriate.
 4. Keep quotation, invoice, payment and receipt as distinct concepts.
 5. A Won lead may be converted only once. Keep the lead and preserve its history.
 6. Do not mark a change request Approved until approval details are recorded.
 7. Do not automatically issue/sign HR documents or certificates; require authorized confirmation.
-8. Never put secrets, credentials or production data in source control.
+8. Never put secrets, credentials or production data in source control. Configure independent random `JWT_SECRET` and `JWT_REFRESH_SECRET` values (at least 32 characters) through the backend deployment environment.

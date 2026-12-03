@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import { generateReceiptNumber } from '../utils/financeNumbering.js';
 import { numberToIndianWords } from '../utils/numberToWords.js';
 import { logAudit } from '../utils/auditLogger.js';
+import { withTransaction } from '../utils/withTransaction.js';
 
 // 1. Record a New Payment for a Project
 export const recordPayment = async (paymentData, userId) => {
@@ -17,64 +18,66 @@ export const recordPayment = async (paymentData, userId) => {
     notes = null
   } = paymentData;
 
-  // Check if project exists and get its client_id
-  const [projectRows] = await pool.query('SELECT id, client_id, total_cost, title FROM projects WHERE id = ?', [project_id]);
-  if (projectRows.length === 0) {
-    const error = new Error('Project not found');
-    error.statusCode = 404;
-    error.code = 'NOT_FOUND';
-    throw error;
-  }
+  const { paymentId, receiptNumber, finalPaymentStatus } = await withTransaction(async (connection) => {
+    // Lock the project row so concurrent payments for it calculate balances serially.
+    const [projectRows] = await connection.query(
+      'SELECT id, client_id, total_cost FROM projects WHERE id = ? FOR UPDATE',
+      [project_id]
+    );
+    if (projectRows.length === 0) {
+      const error = new Error('Project not found');
+      error.statusCode = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
 
-  const project = projectRows[0];
-  const clientId = project.client_id;
-  const projectTotal = invoice_amount ? Number(invoice_amount) : Number(project.total_cost || 0);
+    const project = projectRows[0];
+    const projectTotal = invoice_amount ? Number(invoice_amount) : Number(project.total_cost || 0);
+    const receiptNumber = paymentData.receipt_number || await generateReceiptNumber(invoice_number, payment_date, connection);
 
-  // Auto-generate official Receipt Number (e.g., HIN26001-R1 or HR26001)
-  const receiptNumber = paymentData.receipt_number || await generateReceiptNumber(invoice_number, payment_date);
+    const [pastPayments] = await connection.query(
+      'SELECT COALESCE(SUM(amount_paid), 0) AS total_past FROM payments WHERE project_id = ?',
+      [project_id]
+    );
+    const totalPaidSoFar = Number(pastPayments[0].total_past) + Number(amount_paid);
 
-  // Calculate prior payments to determine part or full payment status
-  const [pastPayments] = await pool.query(
-    'SELECT COALESCE(SUM(amount_paid), 0) AS total_past FROM payments WHERE project_id = ?',
-    [project_id]
-  );
-  const totalPaidSoFar = Number(pastPayments[0].total_past) + Number(amount_paid);
+    const finalPaymentStatus = payment_status || (
+      projectTotal > 0 && totalPaidSoFar >= projectTotal ? 'Full Payment' : 'Part Payment'
+    );
 
-  let finalPaymentStatus = payment_status;
-  if (!finalPaymentStatus) {
-    finalPaymentStatus = (projectTotal > 0 && totalPaidSoFar >= projectTotal) ? 'Full Payment' : 'Part Payment';
-  }
+    let activeUserId = userId;
+    if (!activeUserId) {
+      const [userRows] = await connection.query('SELECT id FROM users LIMIT 1');
+      if (userRows.length > 0) activeUserId = userRows[0].id;
+    }
 
-  // Ensure valid recorded_by
-  let activeUserId = userId;
-  if (!activeUserId) {
-    const [uRows] = await pool.query('SELECT id FROM users LIMIT 1');
-    if (uRows.length > 0) activeUserId = uRows[0].id;
-  }
+    await connection.query(
+      `INSERT INTO payments
+        (receipt_number, invoice_number, project_id, client_id, amount_paid, invoice_amount, payment_status, payment_date, payment_method, transaction_reference, notes, recorded_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        receiptNumber,
+        invoice_number || null,
+        project_id,
+        project.client_id,
+        amount_paid,
+        projectTotal,
+        finalPaymentStatus,
+        payment_date,
+        payment_method,
+        transaction_reference,
+        notes,
+        activeUserId
+      ]
+    );
 
-  // Insert Payment
-  await pool.query(
-    `INSERT INTO payments 
-      (receipt_number, invoice_number, project_id, client_id, amount_paid, invoice_amount, payment_status, payment_date, payment_method, transaction_reference, notes, recorded_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      receiptNumber,
-      invoice_number || null,
-      project_id,
-      clientId,
-      amount_paid,
-      projectTotal,
-      finalPaymentStatus,
-      payment_date,
-      payment_method,
-      transaction_reference,
-      notes,
-      activeUserId
-    ]
-  );
+    const [paymentRows] = await connection.query(
+      'SELECT id FROM payments WHERE receipt_number = ? ORDER BY created_at DESC LIMIT 1',
+      [receiptNumber]
+    );
 
-  const [row] = await pool.query('SELECT * FROM payments WHERE receipt_number = ? ORDER BY created_at DESC LIMIT 1', [receiptNumber]);
-  const payment = row[0];
+    return { paymentId: paymentRows[0].id, receiptNumber, finalPaymentStatus };
+  });
 
   // Audit Log
   await logAudit({
@@ -86,7 +89,7 @@ export const recordPayment = async (paymentData, userId) => {
     metadata: { receipt_number: receiptNumber, amount_paid, invoice_number, payment_method }
   });
 
-  return getPaymentById(payment.id);
+  return getPaymentById(paymentId);
 };
 
 // 2. Get All Payments (with filters by project or client)

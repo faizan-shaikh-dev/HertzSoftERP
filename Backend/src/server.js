@@ -24,6 +24,16 @@ import { apiLimiter, authLimiter } from './middleware/rateLimiter.js';
 
 dotenv.config();
 
+for (const secretName of ['JWT_SECRET', 'JWT_REFRESH_SECRET']) {
+  const secretValue = process.env[secretName];
+  if (!secretValue || secretValue.length < 32) {
+    throw new Error(`${secretName} must be configured with a random value of at least 32 characters.`);
+  }
+}
+if (process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET) {
+  throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different random values.');
+}
+
 const app = express();
 const PORT = process.env.PORT;
 

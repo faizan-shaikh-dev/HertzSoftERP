@@ -1,27 +1,22 @@
-"# HertzSoftERP" 
-# Hertzsoft Centralized CRM & Operations System
+# Hertzsoft CRM & Operations ERP
 
-Documentation pack for implementing the CRM in Antigravity. Treat the approved SRS as the source of truth. This pack translates the SRS into implementation context, architecture, folder structure, database design, API conventions, and phased delivery.
+This repository contains Hertzsoft’s active CRM and operations ERP: a Next.js frontend, Express API, and MySQL database. The approved SRS remains the business source of truth. `Docs/implementation-plan.md` tracks the current code inventory and remaining work.
 
-## Recommended starting point
-1. Read `context.md` and `design.md`.
-2. Review `database.md` and `database_schema.sql`.
-3. Create the Phase 1 skeleton using `structure.md`.
-4. Implement only Phase 1 modules listed in `implementation-plan.md`.
-5. Do not silently add out-of-scope features.
+## Start here
 
-## Files
-- `context.md` — product goals, roles, scope, constraints and source-of-truth rules.
-- `design.md` — system architecture, security, data flow and key workflows.
-- `structure.md` — suggested frontend/backend project structure.
-- `database.md` — entities, relationships, constraints and data rules.
-- `database_schema.sql` — MySQL (phpMyAdmin) starter schema for core entities; intentionally focused on Phase 1.
-- `api.md` — REST conventions and proposed Phase 1 endpoints.
-- `implementation-plan.md` — phases, acceptance checks and build order.
+1. Read `Docs/context.md`, `Docs/design.md`, and `Docs/implementation-plan.md`.
+2. Review `Docs/database.md` and the backend migrations before changing database behavior.
+3. Treat `Docs/structure.md` as a historical proposal; inspect existing code before editing.
+4. Keep new work aligned with the approved SRS and remaining plan.
 
-## Decisions that must be confirmed by Hertzsoft
-- Final hosting provider and domain.
-- Whether sales users can see shared leads or only their own.
-- Invoice tax requirements and company invoice format.
-- Backup frequency and retention period.
-- Whether reminders are in-app only for v1 (recommended default from SRS).
+## Documentation
+
+- `Docs/context.md`: product goals, single-operator model, scope and constraints.
+- `Docs/design.md`: current architecture, security and workflows.
+- `Docs/structure.md`: historical suggested structure; current folders differ.
+- `Docs/database.md`: entities, relationships, constraints and implementation status.
+- `Docs/database_schema.sql`: original MySQL Phase 1 schema; later tables are created by backend migrations.
+- `Docs/api.md`: proposed API conventions and baseline endpoints.
+- `Docs/implementation-plan.md`: implemented module inventory and remaining work.
+
+Before production, configure MySQL, HTTPS, `CLIENT_URL`, and distinct random backend JWT secrets of at least 32 characters. Never commit real secrets or production data.

@@ -1,26 +1,22 @@
-# Hertzsoft Centralized CRM & Operations System
+# Hertzsoft ERP Documentation
 
-Documentation pack for implementing the CRM in Antigravity. Treat the approved SRS as the source of truth. This pack translates the SRS into implementation context, architecture, folder structure, database design, API conventions, and phased delivery.
+Documentation for the active Hertzsoft CRM and operations ERP. The approved SRS remains the business source of truth. `implementation-plan.md` tracks the existing code and remaining work.
 
-## Recommended starting point
-1. Read `context.md` and `design.md`.
-2. Review `database.md` and `database_schema.sql`.
-3. Create the Phase 1 skeleton using `structure.md`.
-4. Implement only Phase 1 modules listed in `implementation-plan.md`.
-5. Do not silently add out-of-scope features.
+## Recommended reading order
 
-## Files
-- `context.md` — product goals, roles, scope, constraints and source-of-truth rules.
-- `design.md` — system architecture, security, data flow and key workflows.
-- `structure.md` — suggested frontend/backend project structure.
-- `database.md` — entities, relationships, constraints and data rules.
-- `database_schema.sql` — MySQL (phpMyAdmin) starter schema for core entities; intentionally focused on Phase 1.
-- `api.md` — REST conventions and proposed Phase 1 endpoints.
-- `implementation-plan.md` — phases, acceptance checks and build order.
+1. `context.md` for the current single-operator model and scope.
+2. `design.md` for architecture, security and workflows.
+3. `implementation-plan.md` for the implemented module inventory and remaining work.
+4. `database.md` and backend migration files before changing persistence.
 
-## Decisions that must be confirmed by Hertzsoft
-- Final hosting provider and domain.
-- Whether sales users can see shared leads or only their own.
-- Invoice tax requirements and company invoice format.
-- Backup frequency and retention period.
-- Whether reminders are in-app only for v1 (recommended default from SRS).
+## Documents
+
+- `context.md`: product goals, operating model, scope and constraints.
+- `design.md`: current architecture, security and key workflows.
+- `structure.md`: historical suggested structure; the existing repository differs.
+- `database.md`: entities, relationships, constraints and implementation status.
+- `database_schema.sql`: original MySQL Phase 1 schema; later tables are created by backend migrations.
+- `api.md`: proposed API conventions and baseline endpoints.
+- `implementation-plan.md`: implemented module inventory and remaining work.
+
+Confirm hosting, tax/invoice rules, and backup retention with Hertzsoft before production deployment.

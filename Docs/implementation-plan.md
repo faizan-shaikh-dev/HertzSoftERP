@@ -1,64 +1,42 @@
-# Implementation Plan and Acceptance Checklist
+# Implementation Status and Remaining Plan
 
-## Phase 0 — Decisions and foundation
-- [ ] Confirm stack, hosting and authentication strategy.
-- [ ] Confirm sales shared-lead visibility.
-- [ ] Confirm currency (SRS default: INR), tax/invoice requirements and numbering.
-- [ ] Confirm backup frequency, retention and recovery owner.
-- [ ] Initialize frontend, backend, MySQL (phpMyAdmin) and schema.
-- [ ] Add linting, environment examples, logging, error handling and health check.
-- [ ] Establish API response and validation conventions.
+This repository is an active ERP implementation, not a Phase 1 skeleton. The original SRS remains the business source of truth; this document tracks the code that exists and work that remains. Presence of a route or screen does not by itself mean every business acceptance criterion is complete.
 
-## Phase 1 — Central CRM
-1. Authentication, users, roles and authorization.
-2. Responsive application shell and permission-aware navigation.
-3. Leads CRUD with automatic ID, owner assignment, search/filter/sort/pagination.
-4. Lead statuses and pipeline.
-5. Follow-up logging and due/overdue in-app reminders.
-6. Duplicate phone warning with matching-record link and override audit.
-7. Won lead conversion to client in one transaction; preserve lead history and prevent duplicate conversion.
-8. Client CRUD/archive and onboarding checklist.
-9. Dashboard cards with drill-down to underlying records.
-10. Basic to-do/calendar.
-11. Tests, security checks and backup/restore rehearsal.
+## Implemented module areas
 
-### Phase 1 acceptance checks
-- Authorized user can sign in from mobile or desktop and see shared updated records.
-- Users cannot access records/modules outside their permissions.
-- Leads can be created, assigned, searched, edited and moved through valid statuses.
-- Lost and On Hold reasons are enforced.
-- Duplicate phone match generates a warning; no silent merge.
-- Follow-ups can be scheduled/completed and shown due/overdue.
-- Won lead converts only once and original history remains available.
-- Client data can be searched and archived.
-- Dashboard numbers match the underlying permitted records.
-- Save failures show clear errors.
-- Backup restore procedure is documented and tested.
+- **Access:** login, one-time initial Administrator registration, JWT access/refresh, protected backend routes, and browser page redirects.
+- **CRM:** dashboard, leads, follow-ups/reminders, lead conversion, clients.
+- **Delivery:** projects, sub-projects, modules, status/activity history.
+- **Commercial:** quotations and versions, invoice numbering/conversion, payment recording and receipts.
+- **Renewals:** domain/hosting records, expiry reminders and notifications.
+- **Internal operations:** employee/intern records, certificate/document generation, preview and public serial verification.
 
-## Phase 2 — Delivery
-- Projects, project owners/team, tasks, milestones and progress.
-- Change requests and recorded approvals.
-- Quotations with line items, PDF output and version history.
-- Tests for permissions, date/status transitions and linked-record integrity.
+The frontend routes are in `frontend/src/app`; backend API route modules are in `Backend/src/modules`. This list is a code inventory, not a certification that every screen is production-ready.
 
-## Phase 3 — Money and renewals
-- Invoices and line items, payment entries, partial payments, receipts and basic expenses.
-- Server-calculated paid/outstanding balance.
-- Maintenance contracts, domain/hosting subscriptions and renewal reminders.
-- Test decimal arithmetic, duplicate payment submissions, permissions and audit history.
+## Data integrity and access rules
 
-## Phase 4 — Internal operations
-- Employee and intern records.
-- Approved document templates, preview, PDF download and generated-document history.
-- Tools register, expanded reports and settings.
-- HR access restrictions and explicit confirmation before issuing documents.
+- The current deployment model has one operator using the Administrator account. Public registration is closed after the first account is created.
+- Backend endpoints require JWT authentication; sensitive employee, payment, and certificate-preview actions also require Administrator. The Next.js proxy redirects page requests without a token but does not replace API authorization.
+- Lead-to-client conversion and multi-row project, quotation, and payment writes use database transactions where partial writes would leave inconsistent records.
+- Only Won leads can be converted, and a lead row is locked while conversion runs to prevent duplicate clients.
+- Keep quotations, invoices, payments and receipts distinct. Preserve audit and financial history.
+- Backend requires independent random `JWT_SECRET` and `JWT_REFRESH_SECRET` values of at least 32 characters. Set these in the deployment environment; do not commit real values.
 
-## Definition of done for each module
-- Requirements and role permissions are documented.
-- Server-side validation and authorization are implemented.
-- Loading, empty, success and error states exist in UI.
-- Migrations are reversible where practical.
-- Tests cover key business rules and failure paths.
-- Audit events exist for sensitive changes.
-- No secrets are committed.
-- Manual verification steps are documented.
+## Remaining planned work
+
+1. Add and complete basic to-do/calendar workflows.
+2. Complete client archiving and onboarding checklist workflows.
+3. Add project milestones/tasks and change requests with recorded approval details.
+4. Add expense tracking and any remaining invoice/receipt behaviors from the approved SRS.
+5. Add tools register, expanded reporting and settings where still required.
+6. Review all hard-delete paths for linked business history and replace with archive behavior where appropriate.
+7. Complete production deployment, backup/restore rehearsal, monitoring and operational documentation.
+
+## Before production
+
+- Generate and configure distinct JWT secrets, each at least 32 characters.
+- Configure MySQL credentials, `CLIENT_URL`, HTTPS and production logging.
+- Confirm invoice/tax rules and numbering with the business.
+- Review database migration order against the target database.
+- Verify authorization for each API module and run the project’s documented checks.
+- Rehearse database and document restore before storing production records.

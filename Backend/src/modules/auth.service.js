@@ -35,10 +35,9 @@ export const generateAccessToken = (user) => {
 
 // Refresh Token Generator (Long-lived: 7d)
 export const generateRefreshToken = (user) => {
-    const refreshSecret = process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET + '_refresh');
     return jwt.sign(
         { id: user.id },
-        refreshSecret,
+        process.env.JWT_REFRESH_SECRET,
         { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d' }
     );
 };
@@ -210,10 +209,9 @@ export const refreshAccessToken = async (refreshToken) => {
     }
 
     await initRefreshTokenTable();
-    const refreshSecret = process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET + '_refresh');
     let decoded;
     try {
-        decoded = jwt.verify(refreshToken, refreshSecret);
+        decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     } catch (err) {
         // Expired or invalid signature -> purge matching token from DB
         await pool.query('DELETE FROM refresh_tokens WHERE token = ?', [refreshToken]).catch(() => {});
