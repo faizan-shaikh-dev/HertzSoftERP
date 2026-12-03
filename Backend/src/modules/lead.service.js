@@ -468,87 +468,108 @@ export const deleteFollowUp = async (id) => {
 
 // 14. Convert Won Lead to Client
 export const convertLeadToClient = async (leadId, clientOverrides = {}, userId) => {
-  // 1. Fetch lead
-  const [leadRows] = await pool.query('SELECT * FROM leads WHERE id = ?', [leadId]);
-  if (leadRows.length === 0) {
-    const error = new Error('Lead record not found');
-    error.statusCode = 404;
-    error.code = 'NOT_FOUND';
+  const connection = await pool.getConnection();
+  let newClient;
+
+  try {
+    await connection.beginTransaction();
+
+    // Serialize conversions for this lead. A concurrent request waits here,
+    // then sees the committed converted_client_id and cannot create a duplicate.
+    const [leadRows] = await connection.query(
+      'SELECT * FROM leads WHERE id = ? FOR UPDATE',
+      [leadId]
+    );
+    if (leadRows.length === 0) {
+      const error = new Error('Lead record not found');
+      error.statusCode = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
+
+    const lead = leadRows[0];
+
+    if (lead.converted_client_id) {
+      const error = new Error('This lead has already been converted to a client.');
+      error.statusCode = 400;
+      error.code = 'ALREADY_CONVERTED';
+      throw error;
+    }
+
+    if (lead.status !== 'Won') {
+      const error = new Error('Only Won leads can be converted to clients.');
+      error.statusCode = 400;
+      error.code = 'LEAD_NOT_WON';
+      throw error;
+    }
+
+    // Prepare client details from lead + user overrides.
+    const clientName = (clientOverrides.name || lead.name).trim();
+    const companyName = clientOverrides.company_name !== undefined ? clientOverrides.company_name : lead.company_name;
+    const phone = clientOverrides.phone || lead.phone;
+    const normalized_phone = normalizePhone(phone);
+    const email = clientOverrides.email !== undefined ? clientOverrides.email : lead.email;
+    const billingEmail = clientOverrides.billing_email || email;
+    const website = clientOverrides.website !== undefined ? clientOverrides.website : lead.website;
+    const billingAddress = clientOverrides.billing_address || lead.city || null;
+    const onboardingStatus = clientOverrides.onboarding_status || 'Pending';
+
+    const noteParts = [];
+    if (lead.requirement) noteParts.push(`Requirement: ${lead.requirement}`);
+    if (lead.service_interest) noteParts.push(`Service: ${lead.service_interest}`);
+    if (lead.internal_notes) noteParts.push(`Lead Notes: ${lead.internal_notes}`);
+    if (clientOverrides.internal_notes) noteParts.push(`Client Notes: ${clientOverrides.internal_notes}`);
+    const combinedNotes = noteParts.join('\n');
+    const whatsapp_no = clientOverrides.whatsapp_no || lead.whatsapp_no || lead.alternate_phone || null;
+
+    await connection.query(
+      `INSERT INTO clients
+        (name, company_name, phone, whatsapp_no, normalized_phone, email, billing_email, website, billing_address, onboarding_status, internal_notes, converted_from_lead_id, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        clientName,
+        companyName || null,
+        phone || null,
+        whatsapp_no || null,
+        normalized_phone || null,
+        email || null,
+        billingEmail || null,
+        website || null,
+        billingAddress || null,
+        onboardingStatus,
+        combinedNotes || null,
+        lead.id,
+        userId
+      ]
+    );
+
+    const [newClientRows] = await connection.query(
+      'SELECT * FROM clients WHERE converted_from_lead_id = ?',
+      [lead.id]
+    );
+    newClient = newClientRows[0];
+
+    await connection.query(
+      `UPDATE leads
+       SET converted_client_id = ?, converted_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND converted_client_id IS NULL`,
+      [newClient.id, lead.id]
+    );
+
+    await connection.commit();
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Preserve the original conversion error.
+    }
     throw error;
+  } finally {
+    connection.release();
   }
 
-  const lead = leadRows[0];
-
-  // 2. Check if already converted
-  if (lead.converted_client_id) {
-    const error = new Error('This lead has already been converted to a client.');
-    error.statusCode = 400;
-    error.code = 'ALREADY_CONVERTED';
-    throw error;
-  }
-
-  // 3. Prepare client details from lead + user overrides
-  const clientName = (clientOverrides.name || lead.name).trim();
-  const companyName = clientOverrides.company_name !== undefined ? clientOverrides.company_name : lead.company_name;
-  const phone = clientOverrides.phone || lead.phone;
-  const normalized_phone = normalizePhone(phone);
-  const email = clientOverrides.email !== undefined ? clientOverrides.email : lead.email;
-  const billingEmail = clientOverrides.billing_email || email;
-  const website = clientOverrides.website !== undefined ? clientOverrides.website : lead.website;
-  const billingAddress = clientOverrides.billing_address || lead.city || null;
-  const onboardingStatus = clientOverrides.onboarding_status || 'Pending';
-  
-  // Combine internal notes
-  const noteParts = [];
-  if (lead.requirement) noteParts.push(`Requirement: ${lead.requirement}`);
-  if (lead.service_interest) noteParts.push(`Service: ${lead.service_interest}`);
-  if (lead.internal_notes) noteParts.push(`Lead Notes: ${lead.internal_notes}`);
-  if (clientOverrides.internal_notes) noteParts.push(`Client Notes: ${clientOverrides.internal_notes}`);
-  const combinedNotes = noteParts.join('\n');
-
-  const whatsapp_no = clientOverrides.whatsapp_no || lead.whatsapp_no || lead.alternate_phone || null;
-
-  // 4. Insert into clients table
-  await pool.query(
-    `INSERT INTO clients 
-      (name, company_name, phone, whatsapp_no, normalized_phone, email, billing_email, website, billing_address, onboarding_status, internal_notes, converted_from_lead_id, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      clientName,
-      companyName || null,
-      phone || null,
-      whatsapp_no || null,
-      normalized_phone || null,
-      email || null,
-      billingEmail || null,
-      website || null,
-      billingAddress || null,
-      onboardingStatus,
-      combinedNotes || null,
-      lead.id,
-      userId
-    ]
-  );
-
-  // 5. Retrieve created client
-  const [newClientRows] = await pool.query(
-    'SELECT * FROM clients WHERE converted_from_lead_id = ?',
-    [lead.id]
-  );
-  const newClient = newClientRows[0];
-
-  // 6. Update lead: set status to 'Won', link converted_client_id and converted_at
-  await pool.query(
-    `UPDATE leads 
-     SET status = 'Won',
-         converted_client_id = ?,
-         converted_at = CURRENT_TIMESTAMP
-     WHERE id = ?`,
-    [newClient.id, lead.id]
-  );
-
-  // 7. Return both updated lead and new client
-  const updatedLead = await getLeadById(lead.id);
+  // Read the linked records after commit so the response reflects committed data.
+  const updatedLead = await getLeadById(leadId);
 
   return {
     client: newClient,
