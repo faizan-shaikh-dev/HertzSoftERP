@@ -1,25 +1,38 @@
 import pool from '../config/db.js';
 
-// Auto-generate employee code: HE-EMP-101, HE-INT-101
-export const generateEmployeeCode = async (type) => {
+/// Format joining date YYYY-MM-DD -> DDMMYYYY (e.g. "2025-06-02" -> "02062025")
+const formatJoiningDateForCode = (joiningDate) => {
+  const dateStr = joiningDate ? String(joiningDate).slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}${parts[1]}${parts[0]}`;
+  }
+  return dateStr.replace(/-/g, '');
+};
+
+// Auto-generate employee code: HE-EMP-02062025-101, HE-INT-02062025-101
+export const generateEmployeeCode = async (type, joiningDate) => {
   const prefix = type === 'Intern' ? 'HE-INT' : 'HE-EMP';
+  const datePart = formatJoiningDateForCode(joiningDate);
+
   const [rows] = await pool.query(
-    'SELECT employee_code FROM employees WHERE type = ? ORDER BY created_at DESC LIMIT 1',
+    'SELECT employee_code FROM employees WHERE type = ?',
     [type]
   );
 
-  if (rows.length > 0 && rows[0].employee_code) {
-    const match = rows[0].employee_code.match(/(\d+)$/);
+  let maxNum = 100;
+  for (const r of rows) {
+    const match = String(r.employee_code || '').match(/-(\d+)$/);
     if (match) {
-      const nextNum = parseInt(match[1], 10) + 1;
-      return `${prefix}-${String(nextNum).padStart(3, '0')}`;
+      const num = parseInt(match[1], 10);
+      if (!isNaN(num) && num > maxNum) {
+        maxNum = num;
+      }
     }
   }
 
-  // Default starting sequence
-  return `${prefix}-101`;
+  return `${prefix}-${datePart}-${String(maxNum + 1).padStart(3, '0')}`;
 };
-
 // 1. Get All Employees / Interns with filters & search
 export const getEmployees = async ({ type, department, status, work_mode, search }) => {
   let query = `
@@ -86,7 +99,10 @@ export const getEmployeeById = async (id) => {
 // 3. Create Employee or Intern
 export const createEmployee = async (data, userId) => {
   const type = data.type === 'Intern' ? 'Intern' : 'Full-time';
-  const employee_code = data.employee_code?.trim() || await generateEmployeeCode(type);
+  const now = new Date();
+  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const finalJoiningDate = data.joining_date ? String(data.joining_date).slice(0, 10) : todayLocal;
+  const employee_code = data.employee_code?.trim() || await generateEmployeeCode(type, finalJoiningDate);
 
   const [res] = await pool.query(
     `INSERT INTO employees (
@@ -118,7 +134,7 @@ export const createEmployee = async (data, userId) => {
       data.date_of_birth || null,
       data.department,
       data.designation,
-      data.joining_date || new Date().toISOString().slice(0, 10),
+      finalJoiningDate,
       data.status || 'Active',
       data.work_mode || 'On-site',
       Number(data.salary_monthly) || 0.00,

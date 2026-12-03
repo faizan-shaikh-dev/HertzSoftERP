@@ -366,7 +366,11 @@ export default function EmployeeModal({
                 </label>
                 <input
                   type="text"
-                  placeholder={type === 'Intern' ? 'Auto (e.g. HE-INT-101)' : 'Auto (e.g. HE-EMP-101)'}
+                  placeholder={
+                    type === 'Intern'
+                      ? `Auto (e.g. HE-INT-${joiningDate ? joiningDate.split('-').reverse().join('') : 'DDMMYYYY'}-101)`
+                      : `Auto (e.g. HE-EMP-${joiningDate ? joiningDate.split('-').reverse().join('') : 'DDMMYYYY'}-101)`
+                  }
                   value={employeeCode}
                   onChange={(e) => setEmployeeCode(e.target.value)}
                   className="w-full px-3 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none"
