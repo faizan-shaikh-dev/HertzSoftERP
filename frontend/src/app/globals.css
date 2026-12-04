@@ -328,7 +328,7 @@ tbody.table-striped-rows > tr:hover {
   .printable-document {
     box-shadow: none !important;
     border: none !important;
-    padding: 0 !important;
+    padding: 10mm 8mm !important;
     margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;

@@ -40,12 +40,12 @@ export default function InvoiceDocument({ quotation, printable = false }) {
   const invoiceNumber = quotation.invoice_number || quotation.quotation_number?.replace('HE', 'HIN') || 'HIN26001';
 
   return (
-    <div className={`printable-document w-full max-w-4xl mx-auto bg-white text-[#1e293b] font-sans ${printable ? 'p-0 shadow-none' : 'p-6 sm:p-10 shadow-lg rounded-xl border border-slate-200'}`}>
+    <div className={`printable-document w-full max-w-4xl mx-auto bg-white text-[#1e293b] font-sans ${printable ? 'px-5 py-4 sm:px-8 sm:py-6 shadow-none' : 'p-6 sm:p-10 shadow-lg rounded-xl border border-slate-200'}`}>
       
       {/* 1. Header Row */}
-      <div className="flex items-start justify-between pb-3 mb-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-3 mb-2">
         {/* Brand / Logo + Contact Details underneath */}
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
             <img 
               src="/logo-icon.svg" 
@@ -71,7 +71,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
         </div>
 
         {/* Title Badge */}
-        <div className="text-right">
+        <div className="max-w-full shrink-0 text-right">
           <div className="text-3xl sm:text-4xl font-extrabold tracking-wider text-[#0077B6] uppercase">
             INVOICE
           </div>
