@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
@@ -13,6 +13,20 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const clearAfterLogout = () => {
+      if (sessionStorage.getItem('hz_clear_login_form') !== 'true') return;
+      sessionStorage.removeItem('hz_clear_login_form');
+      setEmail('');
+      setPassword('');
+      setError('');
+    };
+
+    clearAfterLogout();
+    window.addEventListener('pageshow', clearAfterLogout);
+    return () => window.removeEventListener('pageshow', clearAfterLogout);
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -20,6 +34,8 @@ export default function LoginPage() {
 
     try {
       const res = await login({ email, password });
+      setEmail('');
+      setPassword('');
       toast.success(`Welcome back, ${res?.data?.user?.full_name || 'Admin'}!`);
       // AuthContext automatically redirects to '/'
     } catch (err) {
@@ -77,7 +93,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               {/* Email Address Field */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[#19324D] mb-1.5">
@@ -89,6 +105,7 @@ export default function LoginPage() {
                   </div>
                   <input
                     type="email"
+                    autoComplete="off"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -114,6 +131,7 @@ export default function LoginPage() {
                   </div>
                   <input
                     type="password"
+                    autoComplete="off"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

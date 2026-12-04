@@ -76,6 +76,10 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore errors on logout
     }
+    localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    sessionStorage.setItem('hz_clear_login_form', 'true');
     document.cookie = 'token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     setUser(null);
     setToken(null);
