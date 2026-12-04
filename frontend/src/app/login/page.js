@@ -109,7 +109,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@hertzsoft.com"
+                    placeholder="Enter Email"
                     className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 text-sm text-[#19324D] bg-transparent outline-none placeholder-[#71869B] font-medium"
                   />
                 </div>
@@ -135,7 +135,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
+                    placeholder="Password"
                     className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 text-sm text-[#19324D] bg-transparent outline-none placeholder-[#71869B] font-medium"
                   />
                 </div>
