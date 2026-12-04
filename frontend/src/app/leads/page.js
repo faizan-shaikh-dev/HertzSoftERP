@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
@@ -146,6 +147,7 @@ function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
 }
 
 export default function LeadsPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const isAdmin = user?.role?.toLowerCase().includes('admin');
 
@@ -1122,7 +1124,11 @@ export default function LeadsPage() {
           setLeadToConvert(null);
         }}
         lead={leadToConvert}
-        onSuccess={fetchLeads}
+        onSuccess={(clientId) => {
+          fetchLeads();
+          const query = clientId ? `?new=1&clientId=${encodeURIComponent(clientId)}` : '?new=1';
+          router.push(`/quotations${query}`);
+        }}
       />
 
       {/* Bottom-Sheet Full Lead Detail Modal (Mobile & Tablet) */}

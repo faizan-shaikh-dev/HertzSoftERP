@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import AppLayout from '@/components/AppLayout';
@@ -54,6 +55,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function QuotationsPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const isAdmin = user?.role?.toLowerCase().includes('admin');
 
@@ -84,6 +86,7 @@ export default function QuotationsPage() {
   const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('create'); // 'create' | 'edit' | 'revise'
   const [activeQuotation, setActiveQuotation] = useState(null);
+  const [defaultClientId, setDefaultClientId] = useState('');
 
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [previewQuotation, setPreviewQuotation] = useState(null);
@@ -127,6 +130,17 @@ export default function QuotationsPage() {
   useEffect(() => {
     fetchData(false);
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') !== '1') return;
+
+    setDefaultClientId(params.get('clientId') || '');
+    setActiveQuotation(null);
+    setModalMode('create');
+    setIsQuotationModalOpen(true);
+    router.replace('/quotations', { scroll: false });
+  }, [router]);
 
   // Status Change Handler
   const handleStatusChange = async (quotationId, newStatus) => {
@@ -710,9 +724,11 @@ export default function QuotationsPage() {
         onClose={() => {
           setIsQuotationModalOpen(false);
           setActiveQuotation(null);
+          setDefaultClientId('');
         }}
         quotation={activeQuotation}
         mode={modalMode}
+        defaultClientId={defaultClientId}
         onSuccess={() => fetchData(false)}
       />
 

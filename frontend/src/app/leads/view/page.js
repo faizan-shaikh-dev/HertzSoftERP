@@ -1097,9 +1097,10 @@ function LeadViewContent() {
           isOpen={isConvertModalOpen}
           onClose={() => setIsConvertModalOpen(false)}
           lead={lead}
-          onSuccess={() => {
+          onSuccess={(clientId) => {
             fetchLeadDetails();
-            router.push('/projects');
+            const query = clientId ? `?new=1&clientId=${encodeURIComponent(clientId)}` : '?new=1';
+            router.push(`/quotations${query}`);
           }}
         />
       )}

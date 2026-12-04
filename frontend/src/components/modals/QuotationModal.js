@@ -54,6 +54,7 @@ export default function QuotationModal({
   onClose,
   quotation = null,
   mode = 'create', // 'create' | 'edit' | 'revise'
+  defaultClientId = '',
   onSuccess
 }) {
   const [mounted, setMounted] = useState(false);
@@ -199,7 +200,7 @@ export default function QuotationModal({
       const fifteenDays = new Date();
       fifteenDays.setDate(today.getDate() + 15);
 
-      setClientId('');
+      setClientId(defaultClientId || '');
       setProjectId('');
       setTitle('');
       setProjectType('');
@@ -217,7 +218,7 @@ export default function QuotationModal({
       setPaymentMilestones(DEFAULT_PAYMENT_MILESTONES);
       setItems([DEFAULT_EMPTY_ITEM]);
     }
-  }, [isOpen, quotation, mode]);
+  }, [isOpen, quotation, mode, defaultClientId]);
 
   // Project & Client selection handlers
   const handleClientChange = (selectedClientId) => {

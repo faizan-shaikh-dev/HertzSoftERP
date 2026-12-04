@@ -95,11 +95,12 @@ export default function ConvertToClientModal({
 
       const res = await leadService.convertToClient(lead.id, payload);
       const clientNumber = res.data?.client?.client_number || '';
+      const clientId = res.data?.client?.id;
       
       toast.success(`Deal Won! Lead converted to Client ${clientNumber} successfully!`);
       
       if (onSuccess) {
-        onSuccess();
+        onSuccess(clientId);
       }
       onClose();
     } catch (err) {
