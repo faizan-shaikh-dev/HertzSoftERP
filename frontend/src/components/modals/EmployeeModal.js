@@ -94,6 +94,8 @@ export default function EmployeeModal({
 
   useEffect(() => {
     if (editingEmployee) {
+      // Hydrate the form whenever the selected employee or modal mode changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setType(editingEmployee.type || 'Full-time');
       setEmployeeCode(editingEmployee.employee_code || '');
       setName(editingEmployee.name || '');
@@ -604,6 +606,41 @@ export default function EmployeeModal({
             </div>
           </div>
 
+          {/* Identity details are collected for both staff and interns. */}
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0077B6] border-b border-[#DFEAF2] pb-1.5 mb-3 flex items-center gap-1.5">
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Identity &amp; KYC Details</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <label className="block text-[#19324D] font-bold mb-1" htmlFor="person-pan-number">PAN Number</label>
+                <input
+                  id="person-pan-number"
+                  type="text"
+                  maxLength={10}
+                  placeholder="ABCDE1234F"
+                  value={panNumber}
+                  onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                  className="w-full px-3 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-[#19324D] font-bold mb-1" htmlFor="person-aadhaar-number">Aadhaar Number</label>
+                <input
+                  id="person-aadhaar-number"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={12}
+                  placeholder="12-digit Aadhaar number"
+                  value={aadhaarNumber}
+                  onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                  className="w-full px-3 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Section 4: Full-time specifics OR Intern specifics */}
           {type === 'Full-time' ? (
             <div>
@@ -681,28 +718,6 @@ export default function EmployeeModal({
                       placeholder="UPI ID"
                       value={upiId}
                       onChange={(e) => setUpiId(e.target.value)}
-                      className="w-full px-2.5 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[#19324D] font-bold mb-1">
-                    PAN & Aadhaar Number
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="PAN (ABCDE1234F)"
-                      value={panNumber}
-                      onChange={(e) => setPanNumber(e.target.value)}
-                      className="w-full px-2.5 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none uppercase"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Aadhaar No."
-                      value={aadhaarNumber}
-                      onChange={(e) => setAadhaarNumber(e.target.value)}
                       className="w-full px-2.5 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] font-mono focus:border-[#0077B6] outline-none"
                     />
                   </div>

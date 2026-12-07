@@ -72,6 +72,8 @@ function PersonnelProfileContent() {
     }
   }, [id]);
 
+  // Load the selected person when the profile page opens or its ID changes.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { loadProfile(); }, [loadProfile]);
 
   const statusText = person?.qualification_status === 'Pursuing'
@@ -133,6 +135,8 @@ function PersonnelProfileContent() {
                 <ProfileField label="Work Mode" value={person.work_mode} />
                 <ProfileField label="Gender" value={person.gender} />
                 <ProfileField label="Date of Birth" value={dateLabel(person.date_of_birth)} />
+                <ProfileField label="PAN Number" value={person.pan_number} />
+                <ProfileField label="Aadhaar Number" value={person.aadhaar_number} />
                 <ProfileField label="Qualification / Degree" value={person.degree} icon={GraduationCap} />
                 {isIntern && <ProfileField label="Study Status" value={statusText === 'Not specified' ? '—' : statusText} />}
                 <ProfileField label="College / Institute" value={person.college_name} />
