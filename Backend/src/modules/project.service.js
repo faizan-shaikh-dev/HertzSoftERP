@@ -1,6 +1,7 @@
 import pool from '../config/db.js';
 import { getDomainHostingRecords } from './domainHosting.service.js';
 import { withTransaction } from '../utils/withTransaction.js';
+import { numberToIndianWords } from '../utils/numberToWords.js';
 
 // Helper: Safe insert into unified project_activities timeline
 async function logProjectActivitySafe(projectId, { activity_type = 'Update', status = 'In Progress', notes, created_by = null }, db = pool) {
@@ -601,6 +602,209 @@ export const getProjectById = async (id) => {
 
   project.activities = activities;
   return project;
+};
+
+// Build the project-wise account statement from the source estimates, issued
+// invoices and payments. The statement is a read-only document snapshot.
+export const getProjectAccountStatement = async (id) => {
+  const project = await getProjectById(id);
+  const [quotations] = await pool.query(
+    `SELECT id, quotation_number, version, title, status, quotation_date, invoice_date,
+            invoice_number, total_amount, payment_milestones
+     FROM quotations
+     WHERE project_id = ?
+     ORDER BY quotation_date ASC, created_at ASC`,
+    [id]
+  );
+
+  const invoiceNumbers = quotations.map((q) => q.invoice_number).filter(Boolean);
+  let payments = [];
+  if (invoiceNumbers.length > 0) {
+    const placeholders = invoiceNumbers.map(() => '?').join(', ');
+    const [paymentRows] = await pool.query(
+      `SELECT receipt_number, invoice_number, amount_paid, payment_date, payment_method,
+              transaction_reference, notes
+       FROM payments
+       WHERE project_id = ? OR invoice_number IN (${placeholders})
+       ORDER BY payment_date ASC, created_at ASC`,
+      [id, ...invoiceNumbers]
+    );
+    payments = paymentRows;
+  } else {
+    const [paymentRows] = await pool.query(
+      `SELECT receipt_number, invoice_number, amount_paid, payment_date, payment_method,
+              transaction_reference, notes
+       FROM payments WHERE project_id = ? ORDER BY payment_date ASC, created_at ASC`,
+      [id]
+    );
+    payments = paymentRows;
+  }
+
+  const toDateKey = (value) => {
+    if (!value) return null;
+    if (value instanceof Date) {
+      return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    }
+    return String(value).slice(0, 10);
+  };
+  const transactions = [];
+  for (const quote of quotations) {
+    if (quote.status !== 'Draft' || quote.invoice_number) {
+      transactions.push({
+        date: toDateKey(quote.quotation_date),
+        priority: 0,
+        type: 'estimate',
+        particulars: 'Estimate issued',
+        document_reference: quote.quotation_number,
+        payment_method: null,
+        sender_details: null,
+        transaction_reference: null,
+        debit: 0,
+        credit: 0,
+        balance: 0
+      });
+    }
+    if (quote.invoice_number) {
+      transactions.push({
+        date: toDateKey(quote.invoice_date || quote.quotation_date),
+        priority: 1,
+        type: 'invoice',
+        particulars: `Invoice issued${quote.version > 1 ? ` (Estimate v${quote.version})` : ''}`,
+        document_reference: quote.invoice_number,
+        payment_method: null,
+        sender_details: quote.title,
+        transaction_reference: null,
+        debit: Number(quote.total_amount || 0),
+        credit: 0,
+        balance: 0
+      });
+    }
+  }
+  for (const payment of payments) {
+    transactions.push({
+      date: toDateKey(payment.payment_date),
+      priority: 2,
+      type: 'payment',
+      particulars: 'Payment received',
+      document_reference: payment.receipt_number || null,
+      payment_method: payment.payment_method || null,
+      sender_details: project.client_email || project.client_name,
+      transaction_reference: payment.transaction_reference || payment.notes || null,
+      debit: 0,
+      credit: Number(payment.amount_paid || 0),
+      balance: 0,
+      invoice_number: payment.invoice_number || null
+    });
+    if (payment.receipt_number) {
+      transactions.push({
+        date: toDateKey(payment.payment_date),
+        priority: 3,
+        type: 'receipt',
+        particulars: 'Receipt issued',
+        document_reference: payment.receipt_number,
+        payment_method: null,
+        sender_details: null,
+        transaction_reference: null,
+        debit: 0,
+        credit: 0,
+        balance: 0
+      });
+    }
+  }
+  transactions.sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.priority - b.priority);
+
+  let runningBalance = 0;
+  for (const transaction of transactions) {
+    runningBalance += transaction.debit - transaction.credit;
+    transaction.balance = Math.round(runningBalance * 100) / 100;
+  }
+
+  const totalInvoiced = quotations.reduce((sum, q) => sum + (q.invoice_number ? Number(q.total_amount || 0) : 0), 0);
+  const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount_paid || 0), 0);
+  const paymentsByInvoice = new Map();
+  const paymentsByMode = new Map();
+  for (const payment of payments) {
+    const amount = Number(payment.amount_paid || 0);
+    if (payment.invoice_number) {
+      const current = paymentsByInvoice.get(payment.invoice_number) || { amount: 0, receipts: [] };
+      current.amount += amount;
+      if (payment.receipt_number) current.receipts.push(payment.receipt_number);
+      paymentsByInvoice.set(payment.invoice_number, current);
+    }
+    const mode = payment.payment_method || 'Other';
+    paymentsByMode.set(mode, (paymentsByMode.get(mode) || 0) + amount);
+  }
+
+  const reconciliation = quotations.filter((q) => q.invoice_number).map((q) => {
+    const paid = paymentsByInvoice.get(q.invoice_number) || { amount: 0, receipts: [] };
+    const due = Math.max(0, Number(q.total_amount || 0) - paid.amount);
+    return {
+      invoice_number: q.invoice_number,
+      invoice_date: toDateKey(q.invoice_date || q.quotation_date),
+      invoice_amount: Number(q.total_amount || 0),
+      payment_references: payments.filter((p) => p.invoice_number === q.invoice_number).map((p) => p.receipt_number).filter(Boolean),
+      receipt_numbers: paid.receipts,
+      status: due <= 0 ? 'Paid' : paid.amount > 0 ? 'Part Paid' : 'Unpaid',
+      outstanding: due
+    };
+  });
+
+  const statementDate = new Date();
+  const statementDateKey = toDateKey(statementDate);
+  const activityDates = transactions.map((t) => t.date).filter(Boolean).sort();
+  const paymentMilestones = quotations.find((q) => q.invoice_number)?.payment_milestones || [];
+  let milestones = paymentMilestones;
+  if (typeof milestones === 'string') {
+    try { milestones = JSON.parse(milestones); } catch { milestones = []; }
+  }
+  const paymentTerms = Array.isArray(milestones) && milestones.length
+    ? milestones.map((m) => `${Number(m.percent) || 0}%`).join(' - ')
+    : 'As agreed';
+  const fyStartYear = statementDate.getMonth() >= 3 ? statementDate.getFullYear() : statementDate.getFullYear() - 1;
+  const fyCode = String(fyStartYear).slice(-2);
+
+  return {
+    statement_number: `HST${fyCode}-${String(project.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`,
+    statement_date: statementDateKey,
+    period_start: activityDates[0] || toDateKey(project.start_date),
+    period_end: activityDates[activityDates.length - 1] || statementDateKey,
+    client: {
+      id: project.client_id,
+      name: project.client_name,
+      company_name: project.client_company,
+      phone: project.client_phone,
+      email: project.client_email,
+      billing_address: project.client_billing_address
+    },
+    project: {
+      id: project.id,
+      title: project.title,
+      category: project.category,
+      start_date: toDateKey(project.start_date),
+      total_cost: Number(project.total_cost || 0),
+      payment_terms: paymentTerms
+    },
+    summary: {
+      project_value: Number(project.total_cost || 0),
+      total_invoiced: totalInvoiced,
+      unbilled_amount: Math.max(0, Number(project.total_cost || 0) - totalInvoiced),
+      payment_received: totalPaid,
+      outstanding: Math.max(0, totalInvoiced - totalPaid),
+      remaining_project_amount: Math.max(0, Number(project.total_cost || 0) - totalPaid)
+    },
+    transactions,
+    reconciliation,
+    payment_modes: Array.from(paymentsByMode.entries()).map(([mode, amount]) => ({
+      mode,
+      amount: Math.round(amount * 100) / 100,
+      share_percent: totalPaid > 0 ? Math.round((amount / totalPaid) * 10000) / 100 : 0
+    })),
+    closing: {
+      outstanding: Math.max(0, totalInvoiced - totalPaid),
+      payment_status: totalInvoiced > 0 && totalPaid >= totalInvoiced ? 'Fully Paid' : totalPaid > 0 ? 'Part Paid' : 'Unpaid',
+      amount_received_in_words: numberToIndianWords(totalPaid)
+    }
+  };
 };
 
 // 7. Update Project

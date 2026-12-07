@@ -14,6 +14,11 @@ export const projectService = {
     return response.data;
   },
 
+  getProjectAccountStatement: async (id) => {
+    const response = await api.get(`/projects/${id}/account-statement`);
+    return response.data;
+  },
+
   // 3. Create a new Project
   createProject: async (projectData) => {
     const response = await api.post('/projects', projectData);

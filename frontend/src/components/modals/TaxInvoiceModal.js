@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import InvoiceDocument from '@/components/templates/InvoiceDocument';
 import { X, Printer, FileText } from 'lucide-react';
+import GmailComposeButton from '@/components/GmailComposeButton';
 
 export default function TaxInvoiceModal({ isOpen, onClose, quotation }) {
   const [mounted, setMounted] = useState(false);
@@ -64,6 +65,11 @@ export default function TaxInvoiceModal({ isOpen, onClose, quotation }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <GmailComposeButton
+              recipient={quotation.client_email}
+              subject={`Invoice ${invoiceNo} - ${quotation.title || 'Project'}`}
+              body={`Hello ${quotation.client_name || 'there'},\n\nPlease find the tax invoice for ${quotation.title || 'your project'} in the attached document.\nInvoice: ${invoiceNo}\nTotal: INR ${Number(quotation.total_amount || 0).toLocaleString('en-IN')}\n\nPlease contact us if you need any clarification.\n\nRegards,\nHertzsoft\n\nSave this invoice as a PDF and attach it before sending.`}
+            />
             <button
               onClick={handlePrint}
               type="button"

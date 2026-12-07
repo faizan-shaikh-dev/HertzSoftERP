@@ -198,7 +198,6 @@ export default function ConvertToClientModal({
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="Enterprise or Business Name"
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
@@ -227,7 +226,6 @@ export default function ConvertToClientModal({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="billing@company.com"
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
@@ -243,7 +241,6 @@ export default function ConvertToClientModal({
                 type="text"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://company.com"
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
@@ -256,7 +253,6 @@ export default function ConvertToClientModal({
                 type="text"
                 value={billingAddress}
                 onChange={(e) => setBillingAddress(e.target.value)}
-                placeholder="City, State, Country"
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition"
               />
             </div>
@@ -288,7 +284,6 @@ export default function ConvertToClientModal({
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
               rows={3}
-              placeholder="Internal scope notes, agreement terms, billing details..."
               className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/15 outline-none transition resize-y"
             />
           </div>

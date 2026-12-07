@@ -5,11 +5,11 @@ export const recordPayment = async (req, res, next) => {
   try {
     const { project_id, amount_paid } = req.body;
 
-    if (!project_id || !amount_paid) {
+    if ((!project_id && !req.body.invoice_number) || !amount_paid) {
       return res.status(400).json({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'project_id and amount_paid are required fields'
+          message: 'An issued invoice or project and amount_paid are required fields'
         }
       });
     }

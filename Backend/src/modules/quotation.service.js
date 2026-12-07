@@ -6,13 +6,6 @@ import { withTransaction } from '../utils/withTransaction.js';
 
 export const DEFAULT_TERMS = `Estimate valid for 15 days. Third party fees (hosting, domain, app store accounts, SMS / WhatsApp / email credits, paid APIs and gateway transaction fees) are extra. Client to provide content, branding and access credentials. Additional features / scope changes will be quoted separately. Includes 30 day defect fix warranty after handover; ongoing maintenance is excluded. GST invoicing will follow applicable law. This estimate is not a tax invoice or receipt.`;
 
-export const DEFAULT_SCOPE_MODULES = [
-  { module: 'Core Application & Interface', deliverables: 'Responsive user interface, core functional workflows, user authentication & dashboard.' },
-  { module: 'Backend & Database Architecture', deliverables: 'Secure database setup, REST APIs, business logic execution & notification workflows.' },
-  { module: 'Admin Dashboard & Control', deliverables: 'Role-based access, management dashboards, reporting & data exports.' },
-  { module: 'Testing & Cloud Deployment', deliverables: 'Quality assurance testing, bug fixing, cloud server configuration & deployment.' }
-];
-
 export const DEFAULT_THIRD_PARTY_COSTS = [];
 
 export const DEFAULT_PAYMENT_MILESTONES = [
@@ -93,7 +86,7 @@ export const createQuotation = async (data, userId) => {
     tax_rate = 0,
     terms_and_conditions = DEFAULT_TERMS,
     notes = null,
-    scope_modules = DEFAULT_SCOPE_MODULES,
+    scope_modules = [],
     third_party_costs = DEFAULT_THIRD_PARTY_COSTS,
     payment_milestones = DEFAULT_PAYMENT_MILESTONES
   } = data;
@@ -580,7 +573,7 @@ export const convertToInvoice = async (id, userId) => {
     invoiceNumber = await generateInvoiceNumber(quotation.quotation_date, connection);
     await connection.query(
       `UPDATE quotations
-       SET invoice_number = ?, status = CASE WHEN status IN ('Draft', 'Sent') THEN 'Accepted' ELSE status END
+       SET invoice_number = ?, invoice_date = CURRENT_DATE, status = CASE WHEN status IN ('Draft', 'Sent') THEN 'Accepted' ELSE status END
        WHERE id = ?`,
       [invoiceNumber, id]
     );

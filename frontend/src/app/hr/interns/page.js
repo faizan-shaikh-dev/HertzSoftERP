@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import AppLayout from '@/components/AppLayout';
 import TableActionMenu from '@/components/TableActionMenu';
 import employeeService from '@/services/employeeService';
@@ -24,7 +25,6 @@ import {
 } from 'lucide-react';
 import { 
   EmployeeModal, 
-  EmployeeViewModal, 
   ConfirmDeleteModal,
   CertificateModal,
   CertificatePreviewModal
@@ -45,6 +45,7 @@ const STATUS_OPTIONS = ['All Statuses', 'Active', 'Completed', 'Exited', 'On Lea
 const STIPEND_OPTIONS = ['All Stipends', 'Paid Stipend', 'Academic / Unpaid'];
 
 export default function TraineesAndInternsPage() {
+  const router = useRouter();
   const [interns, setInterns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -58,7 +59,6 @@ export default function TraineesAndInternsPage() {
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIntern, setEditingIntern] = useState(null);
-  const [viewIntern, setViewIntern] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -111,7 +111,7 @@ export default function TraineesAndInternsPage() {
   };
 
   const handleOpenView = (intern) => {
-    setViewIntern(intern);
+    router.push(`/hr/people/view?id=${encodeURIComponent(intern.id)}`);
   };
 
   const handleDeleteConfirm = async () => {
@@ -682,13 +682,6 @@ export default function TraineesAndInternsPage() {
         initialType="Intern"
         editingEmployee={editingIntern}
         onSuccess={() => fetchInterns(false)}
-      />
-
-      {/* View Full Profile Modal */}
-      <EmployeeViewModal
-        isOpen={!!viewIntern}
-        employee={viewIntern}
-        onClose={() => setViewIntern(null)}
       />
 
       {/* Confirm Delete Modal */}

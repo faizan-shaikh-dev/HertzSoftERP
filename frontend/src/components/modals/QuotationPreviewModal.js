@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import EstimateDocument from '@/components/templates/EstimateDocument';
 import { X, Printer, FileSpreadsheet } from 'lucide-react';
+import GmailComposeButton from '@/components/GmailComposeButton';
 
 export default function QuotationPreviewModal({ isOpen, onClose, quotation }) {
   const [mounted, setMounted] = useState(false);
@@ -65,6 +66,11 @@ export default function QuotationPreviewModal({ isOpen, onClose, quotation }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <GmailComposeButton
+              recipient={quotation.client_email}
+              subject={`Estimate ${quotation.quotation_number || ''} - ${quotation.title || 'Project'}`}
+              body={`Hello ${quotation.client_name || 'there'},\n\nPlease find the estimate details for ${quotation.title || 'your project'} in the attached document.\nEstimate: ${quotation.quotation_number || 'N/A'}\nTotal: INR ${Number(quotation.total_amount || 0).toLocaleString('en-IN')}\n\nPlease review the estimate and let us know if you have any questions.\n\nRegards,\nHertzsoft\n\nSave this estimate as a PDF and attach it before sending.`}
+            />
             <button
               onClick={handlePrint}
               type="button"

@@ -106,13 +106,26 @@ function DomainsHostingContent() {
   };
 
   const handleNotifyClient = async (item, channel) => {
+    const composeWindow = ['WhatsApp', 'Gmail'].includes(channel)
+      ? window.open('about:blank', '_blank')
+      : null;
     try {
       setActionBusyId(item.id);
       const res = await domainHostingService.notifyClient(item.id, { channel });
       const data = res?.data;
       if (channel === 'WhatsApp' && data?.whatsapp_url) {
-        window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer');
+        if (composeWindow) composeWindow.location.href = data.whatsapp_url;
+        else window.open(data.whatsapp_url, '_blank', 'noopener,noreferrer');
         toast.success(`Opening WhatsApp reminder for ${item.client_name} & logged in history!`);
+      } else if (channel === 'Gmail') {
+        if (data?.gmail_url) {
+          if (composeWindow) composeWindow.location.href = data.gmail_url;
+          else window.open(data.gmail_url, '_blank', 'noopener,noreferrer');
+          toast.success('Gmail reminder draft opened & logged in history. Review it before sending.');
+        } else {
+          composeWindow?.close();
+          toast.info('Client has no email on file. Add an email address to create a Gmail draft.');
+        }
       } else if (channel === 'Email') {
         if (data?.auto_dispatched) {
           toast.success(`Maintenance email dispatched directly to ${item.client_email}!`);
@@ -126,6 +139,7 @@ function DomainsHostingContent() {
       fetchRecords(false);
       if (detailRecord?.id === item.id) openDetails(item);
     } catch (err) {
+      composeWindow?.close();
       toast.error(err?.message || 'Failed to trigger maintenance notification.');
     } finally {
       setActionBusyId(null);
@@ -647,6 +661,13 @@ function DomainsHostingContent() {
                                 onClick: () => handleNotifyClient(item, 'Email')
                               },
                               {
+                                label: 'Draft in Gmail',
+                                icon: Mail,
+                                variant: 'primary',
+                                disabled: actionBusyId === item.id,
+                                onClick: () => handleNotifyClient(item, 'Gmail')
+                              },
+                              {
                                 label: 'Renew (+1 Year)',
                                 icon: RotateCw,
                                 disabled: actionBusyId === item.id,
@@ -742,6 +763,15 @@ function DomainsHostingContent() {
                 >
                   <Mail className="w-3.5 h-3.5" />
                   <span>Email Client</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNotifyClient(detailRecord, 'Gmail')}
+                  disabled={actionBusyId === detailRecord.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-[#EAF3FB] hover:bg-[#D9EAF7] text-[#0077B6] cursor-pointer disabled:opacity-60"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Gmail Draft</span>
                 </button>
               </div>
               <button

@@ -45,6 +45,7 @@ import AppLayout from '@/components/AppLayout';
 import projectService from '@/services/projectService';
 import domainHostingService from '@/services/domainHostingService';
 import { ProjectModal, ConfirmDeleteModal } from '@/components/modals';
+import AccountStatementModal from '@/components/modals/AccountStatementModal';
 import { useAuth } from '@/context/AuthContext';
 
 function WhatsAppIcon({ className = "w-3.5 h-3.5" }) {
@@ -190,6 +191,8 @@ function ProjectViewContent() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [accountStatement, setAccountStatement] = useState(null);
+  const [loadingAccountStatement, setLoadingAccountStatement] = useState(false);
 
   // Delete Activity / Milestone Modal state
   const [isDeleteActivityModalOpen, setIsDeleteActivityModalOpen] = useState(false);
@@ -255,6 +258,20 @@ function ProjectViewContent() {
       setLoading(false);
     }
   }, [projectId]);
+
+  const openAccountStatement = async () => {
+    if (!project?.id) return;
+    try {
+      setLoadingAccountStatement(true);
+      const response = await projectService.getProjectAccountStatement(project.id);
+      setAccountStatement(response.data || null);
+      if (!response.data) toast.error('Could not build the account statement for this project.');
+    } catch (err) {
+      toast.error(err?.response?.data?.error?.message || 'Failed to load the account statement.');
+    } finally {
+      setLoadingAccountStatement(false);
+    }
+  };
 
   useEffect(() => {
     fetchProjectDetails();
@@ -626,6 +643,17 @@ function ProjectViewContent() {
             {/* Header Right Action Buttons */}
             {project && (
               <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={openAccountStatement}
+                  disabled={loadingAccountStatement}
+                  className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0077B6] bg-white hover:bg-[#EAF3FB] border border-[#DFEAF2] rounded-lg shadow-xs transition cursor-pointer disabled:opacity-60"
+                  title="Generate project account statement"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{loadingAccountStatement ? 'Preparing…' : 'Account Statement'}</span>
+                </button>
+
                 {/* Edit Project Button */}
                 <button
                   type="button"
@@ -939,13 +967,13 @@ function ProjectViewContent() {
                         </span>
                       </h5>
                       <p className="text-xs text-[#E8F8FA] mt-0.5 m-0">
-                        Keep Website, ERP, Mobile App &amp; Print sub-projects under one contract for a single Estimate, Invoice &amp; unified Activity Log.
+                        Deliverables and modules here are copied from the approved Estimate when the kickoff payment milestone is reached.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setIsAddingSubProject(!isAddingSubProject)}
-                      className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#0077B6] bg-white hover:bg-[#EAF3FB] rounded-lg shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
+                      className="hidden btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#0077B6] bg-white hover:bg-[#EAF3FB] rounded-lg shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isAddingSubProject ? 'Close Form' : 'Add Sub-Project'}</span>
@@ -1051,7 +1079,7 @@ function ProjectViewContent() {
                           No Sub-Projects added yet
                         </p>
                         <p className="text-[11px] text-[#71869B] mt-0.5 mb-0">
-                          Click <strong>&ldquo;Add Sub-Project&rdquo;</strong> (e.g. Website, Enterprise ERP) and add modules inside each so everything stays under one Estimate &amp; Invoice.
+                          Project deliverables will appear here automatically from the approved Estimate after the kickoff payment milestone.
                         </p>
                       </div>
                     ) : (
@@ -1126,7 +1154,7 @@ function ProjectViewContent() {
                                   <button
                                     type="button"
                                     onClick={() => openAddModuleForTarget(sub.id, sub.category || 'Website')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#EAF3FB] hover:bg-[#0077B6] text-[#0077B6] hover:text-white border border-[#0077B6]/25 transition cursor-pointer whitespace-nowrap"
+                                    className="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#EAF3FB] hover:bg-[#0077B6] text-[#0077B6] hover:text-white border border-[#0077B6]/25 transition cursor-pointer whitespace-nowrap"
                                   >
                                     <Plus className="w-3 h-3" />
                                     <span>Module</span>
@@ -1267,7 +1295,7 @@ function ProjectViewContent() {
                               <button
                                 type="button"
                                 onClick={() => openAddModuleForTarget('direct', project.category || 'Website')}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-[#0077B6] border border-[#DFEAF2] hover:bg-[#EAF3FB] cursor-pointer"
+                                className="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-white text-[#0077B6] border border-[#DFEAF2] hover:bg-[#EAF3FB] cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Add Module</span>
@@ -1737,6 +1765,12 @@ function ProjectViewContent() {
       </div>
 
       {/* Edit Project Modal */}
+      <AccountStatementModal
+        isOpen={Boolean(accountStatement)}
+        statement={accountStatement}
+        onClose={() => setAccountStatement(null)}
+      />
+
       <ProjectModal
         isOpen={isProjectModalOpen}
         onClose={() => setIsProjectModalOpen(false)}

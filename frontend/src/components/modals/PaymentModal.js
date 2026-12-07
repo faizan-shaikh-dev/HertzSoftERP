@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import paymentService from '@/services/paymentService';
 import projectService from '@/services/projectService';
+import quotationService from '@/services/quotationService';
 import { 
   X, 
   IndianRupee, 
@@ -35,6 +36,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
   const [clientsList, setClientsList] = useState([]);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [projectsList, setProjectsList] = useState([]);
+  const [invoicesList, setInvoicesList] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState('');
 
@@ -59,11 +61,13 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
       setLoadingProjects(true);
       Promise.all([
         projectService.getClients().catch(() => ({ data: [] })),
-        projectService.getProjects().catch(() => ({ data: [] }))
+        projectService.getProjects().catch(() => ({ data: [] })),
+        quotationService.getQuotations().catch(() => ({ data: [] }))
       ])
-        .then(([cRes, pRes]) => {
+        .then(([cRes, pRes, qRes]) => {
           setClientsList(cRes.data || []);
           setProjectsList(pRes.data || []);
+          setInvoicesList((qRes.data || []).filter((q) => q.invoice_number));
         })
         .catch((err) => {
           console.error('Failed to load projects for payment modal:', err);
@@ -119,7 +123,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
   const activeProject = projectData || projectsList.find((p) => String(p.id) === String(selectedProjectId));
 
   const formatCurrency = (val) => {
-    if (val === null || val === undefined || isNaN(val)) return '₹0';
+    if (val === null || val === undefined || isNaN(val)) return 'â‚¹0';
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
@@ -130,6 +134,21 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
   const filteredProjects = selectedClientId
     ? projectsList.filter((p) => String(p.client_id) === String(selectedClientId))
     : projectsList;
+  const filteredInvoices = selectedClientId
+    ? invoicesList.filter((q) => String(q.client_id) === String(selectedClientId))
+    : invoicesList;
+
+  const kickoffAmount = (invoice) => {
+    if (!invoice) return '';
+    let milestones = invoice.payment_milestones || [];
+    if (typeof milestones === 'string') {
+      try { milestones = JSON.parse(milestones); } catch { milestones = []; }
+    }
+    const percent = Array.isArray(milestones) && milestones.length
+      ? Math.max(0, Number(milestones[0].percent) || 0)
+      : 40;
+    return String(Math.round(Number(invoice.total_amount || 0) * percent) / 100);
+  };
 
   const applyProjectFields = (chosen) => {
     if (!chosen) {
@@ -155,10 +174,27 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
       applyProjectFields(null);
       return;
     }
+    const cInvoices = invoicesList.filter((q) => String(q.client_id) === String(cid));
+    const preferredInvoice = cInvoices.find((q) => !q.project_id) || cInvoices[0] || null;
+    setInvoiceNumber(preferredInvoice?.invoice_number || '');
     const cProjs = projectsList.filter((p) => String(p.client_id) === String(cid));
-    const preferred = cProjs.find((p) => Number(p.due_balance || 0) > 0) || cProjs[0] || null;
-    setSelectedProjectId(preferred ? String(preferred.id) : '');
-    applyProjectFields(preferred);
+    const linkedProject = preferredInvoice?.project_id
+      ? cProjs.find((p) => String(p.id) === String(preferredInvoice.project_id))
+      : null;
+    setSelectedProjectId(linkedProject ? String(linkedProject.id) : '');
+    if (preferredInvoice) setAmount(kickoffAmount(preferredInvoice));
+    else applyProjectFields(cProjs.find((p) => Number(p.due_balance || 0) > 0) || cProjs[0] || null);
+  };
+
+  const handleInvoiceSelect = (e) => {
+    const invoice = invoicesList.find((q) => q.invoice_number === e.target.value);
+    setInvoiceNumber(invoice?.invoice_number || '');
+    if (!invoice) return;
+    setSelectedClientId(String(invoice.client_id));
+    setAmount(kickoffAmount(invoice));
+    const linked = projectsList.find((p) => String(p.id) === String(invoice.project_id));
+    setSelectedProjectId(linked ? String(linked.id) : '');
+    setNotes(`Payment received for ${invoice.title || invoice.invoice_number}`);
   };
 
   const handleProjectSelect = (e) => {
@@ -175,8 +211,8 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
     e.preventDefault();
     setError('');
 
-    if (!activeProject && !selectedProjectId) {
-      setError('Please select a project to credit payment against.');
+    if (!activeProject && !selectedProjectId && !invoiceNumber.trim()) {
+      setError('Please select an issued invoice or an existing project.');
       return;
     }
 
@@ -190,13 +226,13 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
 
     try {
       const payload = {
-        project_id: activeProject?.id || selectedProjectId,
+        project_id: activeProject?.id || selectedProjectId || null,
         amount_paid: numericAmount,
         payment_date: paymentDate,
         payment_method: paymentMethod,
         transaction_reference: transactionRef.trim() || null,
         invoice_number: invoiceNumber.trim() || null,
-        invoice_amount: activeProject?.total_cost || null,
+        invoice_amount: activeProject?.total_cost || invoicesList.find((q) => q.invoice_number === invoiceNumber)?.total_amount || null,
         payment_status: paymentStatus,
         notes: notes.trim() || null
       };
@@ -206,7 +242,10 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
         toast.success(`Payment installment of ${formatCurrency(numericAmount)} updated successfully!`);
       } else {
         const res = await paymentService.recordPayment(payload);
-        toast.success(`Payment recorded! Official Receipt ${res.data?.receipt_number || 'Generated'} issued.`);
+        const receiptMessage = `Payment recorded! Official Receipt ${res.data?.receipt_number || 'Generated'} issued.`;
+        toast.success(res.data?.project_activated
+          ? `${receiptMessage} Project is now active with the Estimate scope.`
+          : receiptMessage);
       }
 
       if (onSuccess) onSuccess();
@@ -287,26 +326,20 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
-                    <FolderKanban className="w-3.5 h-3.5 text-[#0077B6]" />
-                    <span>Target Project <span className="text-red-500 font-bold">*</span></span>
+                    <FileText className="w-3.5 h-3.5 text-[#0077B6]" />
+                    <span>Issued Estimate / Invoice <span className="text-red-500 font-bold">*</span></span>
                   </label>
                   <select
-                    value={selectedProjectId}
-                    onChange={handleProjectSelect}
-                    required
+                    value={invoiceNumber}
+                    onChange={handleInvoiceSelect}
                     className="w-full max-w-full px-3 py-2 bg-white text-slate-900 text-xs sm:text-sm rounded-md border border-slate-300 focus:border-[#0077B6] outline-none cursor-pointer truncate"
                   >
-                    <option value="">-- Choose a Project to credit --</option>
-                    {filteredProjects.map((p) => {
-                      const shortTitle = p.title.length > 32 ? p.title.slice(0, 32) + '...' : p.title;
-                      const client = p.client_company || p.client_name || 'Client';
-                      const shortClient = client.length > 20 ? client.slice(0, 20) + '...' : client;
-                      return (
-                        <option key={p.id} value={p.id} title={`${p.title} (${client})`}>
-                          {shortTitle} ({shortClient}) — Due: {formatCurrency(p.due_balance)}
-                        </option>
-                      );
-                    })}
+                    <option value="">-- Choose an issued invoice --</option>
+                    {filteredInvoices.map((invoice) => (
+                      <option key={invoice.id} value={invoice.invoice_number}>
+                        {invoice.invoice_number} · {invoice.title} · {formatCurrency(invoice.total_amount)}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -354,7 +387,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
             </label>
             <div className="flex rounded-md shadow-2xs border border-slate-300 focus-within:border-[#0077B6] focus-within:ring-1 focus-within:ring-[#0077B6] overflow-hidden bg-white">
               <span className="inline-flex items-center px-3.5 bg-slate-100 text-slate-700 font-bold text-sm border-r border-slate-300 select-none">
-                ₹
+                â‚¹
               </span>
               <input
                 type="number"
@@ -363,8 +396,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="80,000"
-                className="flex-1 px-3.5 py-2.5 bg-white text-slate-900 text-base font-bold outline-none font-mono placeholder:text-slate-400 placeholder:font-normal"
+                className="flex-1 px-3.5 py-2.5 bg-white text-slate-900 text-base font-bold outline-none font-mono"
               />
             </div>
           </div>
@@ -380,7 +412,6 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
                 type="text"
                 value={invoiceNumber}
                 onChange={(e) => setInvoiceNumber(e.target.value)}
-                placeholder="e.g. HIN26001 (Optional)"
                 className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-md border border-slate-300 focus:border-[#0077B6] outline-none font-mono uppercase"
               />
             </div>
@@ -443,7 +474,6 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
               type="text"
               value={transactionRef}
               onChange={(e) => setTransactionRef(e.target.value)}
-              placeholder="e.g. UTR / IMPS / Transaction Reference No."
               className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-md border border-slate-300 focus:border-[#0077B6] outline-none font-mono uppercase"
             />
           </div>
@@ -457,7 +487,6 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
               rows="2"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. 40% kick-off installment credited via UPI..."
               className="w-full px-3.5 py-2 bg-white text-slate-900 text-xs rounded-md border border-slate-300 focus:border-[#0077B6] outline-none resize-none"
             />
           </div>

@@ -226,17 +226,9 @@ function ProjectsContent() {
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setEditingProject(null);
-                  setIsProjectModalOpen(true);
-                }}
-                className="btn btn-sm inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#0077B6] hover:bg-[#005f92] rounded shadow-xs transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create New Project</span>
-              </button>
-
+              <div className="hidden md:block text-xs text-[#71869B] bg-[#F4F8FC] border border-[#DFEAF2] rounded-lg px-3 py-2">
+                Projects start automatically after the invoice kickoff payment.
+              </div>
               <button
                 onClick={() => fetchProjects(true)}
                 disabled={loading}
@@ -577,7 +569,7 @@ function ProjectsContent() {
                           <p className="text-[11px] text-[#71869B] mt-0.5">
                             {searchQuery || selectedStatus !== 'All'
                               ? 'Try resetting the search or status filter.'
-                              : 'Click "+ Create New Project" to initiate a client contract.'}
+                              : 'An approved invoice project appears here after its kickoff payment reaches the first payment milestone.'}
                           </p>
                         </td>
                       </tr>

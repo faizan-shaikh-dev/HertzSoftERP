@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import AppLayout from '@/components/AppLayout';
 import TableActionMenu from '@/components/TableActionMenu';
 import employeeService from '@/services/employeeService';
@@ -28,7 +29,6 @@ import {
 } from 'lucide-react';
 import { 
   EmployeeModal, 
-  EmployeeViewModal, 
   ConfirmDeleteModal,
   CertificateModal,
   CertificatePreviewModal 
@@ -51,6 +51,7 @@ const STATUS_OPTIONS = ['All Statuses', 'Active', 'Probation', 'On Leave', 'Exit
 const WORK_MODES = ['All Modes', 'On-site', 'Hybrid', 'Remote'];
 
 export default function FullTimeEmployeesPage() {
+  const router = useRouter();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -64,7 +65,6 @@ export default function FullTimeEmployeesPage() {
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
-  const [viewEmployee, setViewEmployee] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -112,7 +112,7 @@ export default function FullTimeEmployeesPage() {
   };
 
   const handleOpenView = (emp) => {
-    setViewEmployee(emp);
+    router.push(`/hr/people/view?id=${encodeURIComponent(emp.id)}`);
   };
 
   const handleOpenOfferLetter = (emp) => {
@@ -652,13 +652,6 @@ export default function FullTimeEmployeesPage() {
         initialType="Full-time"
         editingEmployee={editingEmployee}
         onSuccess={() => fetchEmployees(false)}
-      />
-
-      {/* View Full Profile Modal */}
-      <EmployeeViewModal
-        isOpen={!!viewEmployee}
-        employee={viewEmployee}
-        onClose={() => setViewEmployee(null)}
       />
 
       {/* Confirm Delete Modal */}

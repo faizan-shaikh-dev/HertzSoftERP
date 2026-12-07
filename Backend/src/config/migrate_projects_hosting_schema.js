@@ -7,12 +7,31 @@ export async function migrateProjectsHostingSchema() {
     const [pCols] = await conn.query('DESCRIBE projects');
     const existingCols = pCols.map((c) => c.Field);
 
+    if (!existingCols.includes('source_quotation_id')) {
+      await conn.query('ALTER TABLE projects ADD COLUMN source_quotation_id CHAR(36) NULL UNIQUE AFTER client_id');
+    }
+
+    // Payments can be recorded against an issued invoice before the 40% kickoff
+    // payment creates its project. Keep the invoice as the source until then.
+    const [paymentCols] = await conn.query('DESCRIBE payments');
+    if (paymentCols.some((c) => c.Field === 'project_id' && c.Null === 'NO')) {
+      await conn.query('ALTER TABLE payments MODIFY COLUMN project_id CHAR(36) NULL');
+    }
+
     if (!existingCols.includes('category')) {
       await conn.query(
         "ALTER TABLE projects ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'Website / Web App' AFTER title"
       );
       console.log('✅ Added category column to projects table.');
     }
+
+    const [quotationCols] = await conn.query('DESCRIBE quotations');
+    if (!quotationCols.some((c) => c.Field === 'invoice_date')) {
+      await conn.query('ALTER TABLE quotations ADD COLUMN invoice_date DATE NULL AFTER invoice_number');
+    }
+    await conn.query(
+      'UPDATE quotations SET invoice_date = quotation_date WHERE invoice_number IS NOT NULL AND invoice_date IS NULL'
+    );
 
     // 2. Create project_subprojects table (e.g. Website, Enterprise ERP, Mobile App under one Main Project contract)
     await conn.query(`

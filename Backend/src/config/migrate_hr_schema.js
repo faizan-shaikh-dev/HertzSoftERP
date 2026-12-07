@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS employees (
   -- Education & College Background (Both Full-time and Interns)
   college_name VARCHAR(200) NULL,
   degree VARCHAR(120) NULL,
+  qualification_status VARCHAR(30) NOT NULL DEFAULT 'Not specified',
   university_name VARCHAR(200) NULL,
   passing_year VARCHAR(20) NULL,
 
@@ -64,6 +65,13 @@ CREATE TABLE IF NOT EXISTS employees (
 
   try {
     await pool.query(sql);
+    const [columns] = await pool.query(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employees' AND COLUMN_NAME = 'qualification_status'`
+    );
+    if (columns.length === 0) {
+      await pool.query("ALTER TABLE employees ADD COLUMN qualification_status VARCHAR(30) NOT NULL DEFAULT 'Not specified' AFTER degree");
+    }
     console.log('✅ employees table created/verified successfully in MySQL!');
   } catch (err) {
     console.error('❌ Error creating employees table:', err.message);

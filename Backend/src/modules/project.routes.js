@@ -3,6 +3,7 @@ import {
   createProject,
   getProjects,
   getProjectById,
+  getProjectAccountStatement,
   updateProject,
   deleteProject,
   createProjectActivity,
@@ -43,6 +44,7 @@ router.post('/:id/sub-projects', addProjectSubProject);
 router.get('/:id/modules', getProjectModules);
 router.post('/:id/modules', addProjectModule);
 router.get('/:id/activities', getProjectActivities);
+router.get('/:id/account-statement', getProjectAccountStatement);
 router.post('/:id/activities', createProjectActivity);
 router.get('/:id', getProjectById);
 router.put('/:id', updateProject);

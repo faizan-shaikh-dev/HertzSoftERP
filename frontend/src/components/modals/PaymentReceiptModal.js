@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ReceiptDocument from '@/components/templates/ReceiptDocument';
 import { X, Printer, Receipt } from 'lucide-react';
+import GmailComposeButton from '@/components/GmailComposeButton';
 
 export default function PaymentReceiptModal({ isOpen, onClose, payment }) {
   const [mounted, setMounted] = useState(false);
@@ -68,6 +69,11 @@ export default function PaymentReceiptModal({ isOpen, onClose, payment }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <GmailComposeButton
+              recipient={payment.client_email}
+              subject={`Payment Receipt ${receiptNo} - ${payment.project_title || 'Project'}`}
+              body={`Hello ${payment.client_name || 'there'},\n\nThank you for your payment. Please find the receipt in the attached document.\nReceipt: ${receiptNo}\nAmount received: INR ${Number(payment.amount_paid || 0).toLocaleString('en-IN')}\nDate: ${payment.payment_date || payment.created_at || ''}\n\nRegards,\nHertzsoft\n\nSave this receipt as a PDF and attach it before sending.`}
+            />
             <button
               onClick={handlePrint}
               type="button"

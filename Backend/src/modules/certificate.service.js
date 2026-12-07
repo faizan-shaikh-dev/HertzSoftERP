@@ -165,7 +165,7 @@ export const createCertificate = async (data, userId) => {
 };
 
 // 2. Get All Issued Certificates
-export const getCertificates = async ({ document_type, search } = {}) => {
+export const getCertificates = async ({ document_type, search, employee_id } = {}) => {
   let query = `
     SELECT c.*, u.full_name as issued_by_name, e.employee_code, e.department, e.type as employee_type
     FROM certificates c
@@ -174,6 +174,11 @@ export const getCertificates = async ({ document_type, search } = {}) => {
     WHERE 1=1
   `;
   const params = [];
+
+  if (employee_id) {
+    query += ' AND c.employee_id = ?';
+    params.push(employee_id);
+  }
 
   if (document_type && document_type !== 'All Documents') {
     query += ' AND c.document_type = ?';

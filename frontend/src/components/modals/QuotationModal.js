@@ -26,13 +26,6 @@ import {
 
 const DEFAULT_TERMS = `Estimate valid for 15 days. Third party fees (hosting, domain, app store accounts, SMS / WhatsApp / email credits, paid APIs and gateway transaction fees) are extra. Client to provide content, branding and access credentials. Additional features / scope changes will be quoted separately. Includes 30 day defect fix warranty after handover; ongoing maintenance is excluded. GST invoicing will follow applicable law. This estimate is not a tax invoice or receipt.`;
 
-const DEFAULT_SCOPE_MODULES = [
-  { module: 'Core Application & Interface', deliverables: 'Responsive user interface, core functional workflows, user authentication & dashboard.' },
-  { module: 'Backend & Database Architecture', deliverables: 'Secure database setup, REST APIs, business logic execution & notification workflows.' },
-  { module: 'Admin Dashboard & Control', deliverables: 'Role-based access, management dashboards, reporting & data exports.' },
-  { module: 'Testing & Cloud Deployment', deliverables: 'Quality assurance testing, bug fixing, cloud server configuration & deployment.' }
-];
-
 const DEFAULT_THIRD_PARTY_COSTS = [];
 
 const DEFAULT_PAYMENT_MILESTONES = [
@@ -75,7 +68,7 @@ export default function QuotationModal({
   const [validUntil, setValidUntil] = useState('');
 
   // Tab 2: Scope Modules
-  const [scopeModules, setScopeModules] = useState(DEFAULT_SCOPE_MODULES);
+  const [scopeModules, setScopeModules] = useState([]);
 
   // Tab 3: Cost & Discount
   const [items, setItems] = useState([DEFAULT_EMPTY_ITEM]);
@@ -163,7 +156,7 @@ export default function QuotationModal({
       if (quotation.scope_modules && Array.isArray(quotation.scope_modules) && quotation.scope_modules.length > 0) {
         setScopeModules(quotation.scope_modules);
       } else {
-        setScopeModules(DEFAULT_SCOPE_MODULES);
+        setScopeModules([]);
       }
 
       // Third party
@@ -213,7 +206,7 @@ export default function QuotationModal({
       setTaxRate(0);
       setTerms(DEFAULT_TERMS);
       setNotes('');
-      setScopeModules(DEFAULT_SCOPE_MODULES);
+      setScopeModules([]);
       setThirdPartyCosts([]);
       setPaymentMilestones(DEFAULT_PAYMENT_MILESTONES);
       setItems([DEFAULT_EMPTY_ITEM]);
@@ -304,11 +297,7 @@ export default function QuotationModal({
           : sp.description || `${sp.category || 'Deliverable'} design, development & deployment.`
     }));
 
-    const isUsingDefaultScope =
-      scopeModules.length === DEFAULT_SCOPE_MODULES.length &&
-      scopeModules.every((s, idx) => s.module === DEFAULT_SCOPE_MODULES[idx]?.module);
-
-    if (force || isUsingDefaultScope || scopeModules.length === 0) {
+    if (force || scopeModules.length === 0) {
       setScopeModules(generatedScope);
     }
 
@@ -800,7 +789,6 @@ export default function QuotationModal({
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Enterprise ERP & Mobile Application"
                     className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-lg border border-slate-300 focus:border-[#0077B6] outline-none"
                   />
                 </div>
@@ -813,7 +801,6 @@ export default function QuotationModal({
                     type="text"
                     value={projectType}
                     onChange={(e) => setProjectType(e.target.value)}
-                    placeholder="e.g. Web Application / Mobile App / ERP"
                     className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-lg border border-slate-300 focus:border-[#0077B6] outline-none"
                   />
                 </div>
@@ -830,7 +817,6 @@ export default function QuotationModal({
                     required
                     value={timeline}
                     onChange={(e) => setTimeline(e.target.value)}
-                    placeholder="e.g. 45 Days / 2 Months"
                     className="w-full px-3 py-2 bg-white text-slate-900 text-xs rounded border border-slate-300 focus:border-[#0077B6] outline-none"
                   />
                 </div>
@@ -910,7 +896,6 @@ export default function QuotationModal({
                           <input
                             type="text"
                             required
-                            placeholder="e.g. User App / Admin Panel"
                             value={sm.module}
                             onChange={(e) => handleScopeChange(idx, 'module', e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs font-semibold text-slate-900 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -920,7 +905,6 @@ export default function QuotationModal({
                           <textarea
                             rows={2}
                             required
-                            placeholder="e.g. Login, profile, dashboard, browse services..."
                             value={sm.deliverables}
                             onChange={(e) => handleScopeChange(idx, 'deliverables', e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs text-slate-700 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1002,7 +986,6 @@ export default function QuotationModal({
                             <input
                               type="text"
                               required
-                              placeholder="e.g. Flutter Application Development Hybrid"
                               value={item.description}
                               onChange={(e) => handleItemChange(index, 'description', e.target.value)}
                               className="w-full px-2.5 py-1.5 text-xs bg-white text-slate-900 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1024,7 +1007,6 @@ export default function QuotationModal({
                               min="0"
                               step="any"
                               required
-                              placeholder="0"
                               value={item.rate}
                               onChange={(e) => handleItemChange(index, 'rate', e.target.value)}
                               className="w-full px-2 py-1.5 text-xs text-right bg-white text-slate-900 rounded border border-slate-300 focus:border-[#0077B6] outline-none font-mono font-semibold"
@@ -1094,7 +1076,6 @@ export default function QuotationModal({
                         step="any"
                         value={flatDiscount}
                         onChange={(e) => setFlatDiscount(e.target.value)}
-                        placeholder="e.g. 30000"
                         className="w-full px-3 py-2 bg-white text-slate-900 text-sm rounded border border-slate-300 font-mono font-bold focus:border-[#0077B6] outline-none"
                       />
                     </div>
@@ -1110,7 +1091,6 @@ export default function QuotationModal({
                         step="any"
                         value={discountRate}
                         onChange={(e) => setDiscountRate(e.target.value)}
-                        placeholder="e.g. 10"
                         className="w-full px-3 py-2 bg-white text-slate-900 text-sm rounded border border-slate-300 font-mono font-bold focus:border-[#0077B6] outline-none"
                       />
                     </div>
@@ -1206,7 +1186,6 @@ export default function QuotationModal({
                           <input
                             type="text"
                             required
-                            placeholder="e.g. Domain Registration"
                             value={tp.service}
                             onChange={(e) => handleThirdPartyChange(idx, 'service', e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs text-slate-900 font-semibold rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1216,7 +1195,6 @@ export default function QuotationModal({
                           <input
                             type="text"
                             required
-                            placeholder="e.g. Yearly / Monthly / Usage based"
                             value={tp.billing_basis}
                             onChange={(e) => handleThirdPartyChange(idx, 'billing_basis', e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs text-slate-700 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1226,7 +1204,6 @@ export default function QuotationModal({
                           <input
                             type="text"
                             required
-                            placeholder="e.g. 2000 or As per hit"
                             value={tp.amount}
                             onChange={(e) => handleThirdPartyChange(idx, 'amount', e.target.value)}
                             className="w-full px-2.5 py-1.5 text-xs text-right font-mono text-slate-900 font-semibold rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1288,7 +1265,6 @@ export default function QuotationModal({
                               min="1"
                               max="100"
                               required
-                              placeholder="40"
                               value={m.percent}
                               onChange={(e) => handleMilestoneChange(idx, 'percent', e.target.value)}
                               className="w-full px-2.5 py-1.5 text-xs text-center font-bold text-slate-900 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1298,7 +1274,6 @@ export default function QuotationModal({
                             <input
                               type="text"
                               required
-                              placeholder="e.g. on confirmation & kick off"
                               value={m.condition}
                               onChange={(e) => handleMilestoneChange(idx, 'condition', e.target.value)}
                               className="w-full px-2.5 py-1.5 text-xs text-slate-800 rounded border border-slate-300 focus:border-[#0077B6] outline-none"
@@ -1343,7 +1318,6 @@ export default function QuotationModal({
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Client requested ₹20k discount on final handover milestone."
                   className="w-full px-3.5 py-2 bg-white text-slate-800 text-xs rounded-lg border border-slate-300 focus:border-[#0077B6] outline-none"
                 />
               </div>

@@ -110,7 +110,7 @@ export const createEmployee = async (data, userId) => {
       gender, date_of_birth, department, designation, joining_date, status, work_mode,
       salary_monthly, probation_period_months, emergency_contact_name, emergency_contact_phone,
       pan_number, aadhaar_number, bank_name, account_number, ifsc_code, upi_id,
-      college_name, degree, university_name, passing_year,
+      college_name, degree, qualification_status, university_name, passing_year,
       internship_duration, internship_end_date, mentor_id, mentor_name,
       stipend_monthly, is_paid, certificate_id, address, city, notes, created_by
     ) VALUES (
@@ -118,7 +118,7 @@ export const createEmployee = async (data, userId) => {
       ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?,
+      ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?, ?
     )`,
@@ -149,6 +149,7 @@ export const createEmployee = async (data, userId) => {
       data.upi_id || null,
       data.college_name || null,
       data.degree || null,
+      data.qualification_status || 'Not specified',
       data.university_name || null,
       data.passing_year || null,
       data.internship_duration || null,
@@ -176,7 +177,7 @@ export const updateEmployee = async (id, data) => {
     'gender', 'date_of_birth', 'department', 'designation', 'joining_date', 'status', 'work_mode',
     'salary_monthly', 'probation_period_months', 'emergency_contact_name', 'emergency_contact_phone',
     'pan_number', 'aadhaar_number', 'bank_name', 'account_number', 'ifsc_code', 'upi_id',
-    'college_name', 'degree', 'university_name', 'passing_year', 'internship_duration', 'internship_end_date', 'mentor_id', 'mentor_name',
+    'college_name', 'degree', 'qualification_status', 'university_name', 'passing_year', 'internship_duration', 'internship_end_date', 'mentor_id', 'mentor_name',
     'stipend_monthly', 'is_paid', 'certificate_id', 'address', 'city', 'notes', 'resignation_date', 'exit_date'
   ];
 

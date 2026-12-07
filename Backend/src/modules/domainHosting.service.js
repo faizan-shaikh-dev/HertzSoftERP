@@ -565,12 +565,16 @@ export const notifyClientForRecord = async (
   const mailtoUrl = rec.client_email
     ? `mailto:${encodeURIComponent(rec.client_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageText)}`
     : null;
+  const gmailUrl = rec.client_email
+    ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(rec.client_email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(messageText)}`
+    : null;
 
   return {
     record: await getDomainHostingById(rec.id),
     message_text: messageText,
     whatsapp_url: whatsappUrl,
     mailto_url: mailtoUrl,
+    gmail_url: gmailUrl,
     auto_dispatched: autoDispatched,
     dispatch_info: dispatchInfo || 'Reminder logged & ready for instant WhatsApp/Email delivery'
   };

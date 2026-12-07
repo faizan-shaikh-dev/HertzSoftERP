@@ -347,6 +347,79 @@ tbody.table-striped-rows > tr:hover {
   print-color-adjust: exact !important;
 }
 
+/* Project account statement: readable in the preview and printable in landscape. */
+.account-statement-document {
+  width: 100%;
+  min-width: 980px;
+  padding: 28px;
+  margin: 0 auto;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.account-statement-header { display: flex !important; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 12px; }
+.account-statement-brand { display: flex; align-items: center; gap: 9px; color: #0077B6; }
+.account-statement-brand img { width: 42px; height: 42px; object-fit: contain; }
+.account-statement-brand strong { display: block; font-size: 21px; line-height: 1; }
+.account-statement-brand span { display: block; margin-top: 3px; color: #64748b; font-size: 9px; }
+.account-statement-contact { margin-top: 8px; color: #0077B6; font-size: 9px; font-weight: 700; }
+.account-statement-header h1 { margin: 0; color: #0077B6; font-size: 27px; line-height: 1; letter-spacing: .04em; text-align: right; }
+.account-statement-meta { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #0077B6; padding: 7px 0; margin-bottom: 15px; }
+.account-statement-meta div { display: flex; gap: 5px; }
+.account-statement-meta span, .account-statement-project-grid span, .account-statement-summary-grid span { color: #2563a4; font-weight: 700; }
+.account-statement-meta strong { color: #111827; }
+.account-statement-parties { border: 1px solid #dbe3ea; margin-bottom: 14px; }
+.account-statement-section-heading { display: grid; grid-template-columns: 1fr 1fr; color: #fff; background: #0077B6; text-align: center; font-weight: 700; padding: 6px; }
+.account-statement-party-grid { display: grid; grid-template-columns: 1fr 1fr; background: #f1f5f9; }
+.account-statement-party-grid > div { padding: 10px 13px; }
+.account-statement-party-grid > div + div { border-left: 1px solid #dbe3ea; }
+.account-statement-party-grid p { margin: 3px 0; }
+.account-statement-party-grid strong { font-size: 11px; }
+.account-statement-section { margin: 12px 0; break-inside: avoid; }
+.account-statement-section h2, .account-statement-closing h2, .account-statement-footer h2 { margin: 0 0 6px; color: #2563a4; font-size: 11px; font-weight: 800; }
+.account-statement-project-grid { display: grid; grid-template-columns: 1.25fr .8fr 1fr; border: 1px solid #dbe3ea; background: #f1f5f9; }
+.account-statement-project-grid > div { padding: 7px 9px; border-right: 1px solid #dbe3ea; }
+.account-statement-project-grid > div:last-child { border: 0; }
+.account-statement-project-grid span, .account-statement-project-grid strong { display: block; }
+.account-statement-project-grid strong { margin-top: 3px; }
+.account-statement-summary-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid #dbe3ea; background: #f1f5f9; }
+.account-statement-summary-grid > div { padding: 8px; border-right: 1px solid #dbe3ea; }
+.account-statement-summary-grid > div:last-child { border: 0; }
+.account-statement-summary-grid span, .account-statement-summary-grid strong { display: block; }
+.account-statement-summary-grid strong { margin-top: 5px; font-family: ui-monospace, monospace; font-size: 11px; }
+.account-statement-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8px; }
+.account-statement-table th { padding: 6px 5px; color: #fff; background: #0077B6; border: 1px solid #d5e1ea; text-align: left; font-size: 7.5px; }
+.account-statement-table td { padding: 5px; background: #f2f4f6; border: 1px solid #d5e1ea; overflow-wrap: anywhere; vertical-align: top; }
+.account-statement-table tbody tr:nth-child(even) td { background: #fff; }
+.account-statement-table td.numeric { text-align: right; white-space: nowrap; font-family: ui-monospace, monospace; }
+.account-statement-table .account-statement-empty { padding: 12px; color: #64748b; text-align: center; }
+.account-statement-table .account-statement-total-row td { background: #d9eaf7 !important; color: #174a7e; font-weight: 800; }
+.account-statement-two-column { display: grid; grid-template-columns: 1.25fr .75fr; gap: 14px; align-items: start; }
+.account-statement-closing { display: grid; grid-template-columns: 1.3fr 1fr 1.5fr 2fr; gap: 8px; align-items: center; padding: 8px 10px; margin: 14px 0; background: #e8f2fb; border-bottom: 2px solid #0077B6; }
+.account-statement-closing h2 { margin: 0; }
+.account-statement-closing div span, .account-statement-closing div strong { display: block; }
+.account-statement-closing div span { color: #64748b; }
+.account-statement-closing div strong { margin-top: 3px; }
+.account-statement-footer { display: grid !important; grid-template-columns: 2fr 1fr; gap: 28px; align-items: end; padding-top: 10px; border-top: 1px solid #dbe3ea; }
+.account-statement-footer p { margin: 4px 0; }
+.account-statement-thanks { margin-top: 9px !important; color: #2563a4; font-weight: 700; }
+.account-statement-signature { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; justify-content: flex-end; text-align: center; }
+.account-statement-signature strong { padding-top: 18px; border-top: 1px solid #64748b; min-width: 180px; }
+.account-statement-signature span { color: #64748b; }
+
+@media print {
+  .account-statement-document { width: 100% !important; min-width: 0 !important; padding: 0 !important; font-size: 8px; }
+  .account-statement-document > header, .account-statement-document > footer { display: flex !important; }
+  .account-statement-document > footer { display: grid !important; }
+  .account-statement-table { font-size: 7px; }
+  .account-statement-table th { font-size: 6.5px; }
+  .account-statement-table thead { display: table-header-group; }
+  .account-statement-table tr { break-inside: avoid; }
+  .account-statement-section, .account-statement-parties { break-inside: avoid; }
+  .account-statement-two-column { grid-template-columns: 1.25fr .75fr; }
+}
+
 /* Scrollbar hiding utilities (keeps mouse/touch scrolling fully functional while hiding bar) */
 .no-scrollbar::-webkit-scrollbar,
 .scrollbar-none::-webkit-scrollbar {

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import certificateService from '@/services/certificateService';
+import GmailComposeButton from '@/components/GmailComposeButton';
 import { 
   X, 
   Printer, 
@@ -104,6 +105,12 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
           </div>
 
           <div className="flex items-center gap-2">
+            <GmailComposeButton
+              recipient={certificate.candidate_email}
+              subject={`${certificate.document_type} - ${certificate.certificate_number || ''}`}
+              body={`Hello ${certificate.candidate_name || 'there'},\n\nPlease find your ${certificate.document_type || 'document'} in the attached file.\nDocument reference: ${certificate.certificate_number || 'N/A'}\n\nRegards,\nHertzsoft\n\nSave this document as a PDF and attach it before sending.`}
+              className="px-2 sm:px-4"
+            />
             <button
               onClick={handleCopySerial}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 rounded-lg border border-white/25 transition cursor-pointer"

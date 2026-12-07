@@ -88,6 +88,15 @@ export const getProjectById = async (req, res, next) => {
   }
 };
 
+export const getProjectAccountStatement = async (req, res, next) => {
+  try {
+    const statement = await projectService.getProjectAccountStatement(req.params.id);
+    res.status(200).json({ success: true, data: statement });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // 7. Update Project
 export const updateProject = async (req, res, next) => {
   try {

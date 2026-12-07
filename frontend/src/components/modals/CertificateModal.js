@@ -77,6 +77,23 @@ const TERMINATION_CATEGORIES = [
   'Breach of Confidentiality'
 ];
 
+const getCalendarMonthDuration = (startDate, endDate) => {
+  if (!startDate || !endDate) return 0;
+  const [startYear, startMonth, startDay] = String(startDate).slice(0, 10).split('-').map(Number);
+  const [endYear, endMonth, endDay] = String(endDate).slice(0, 10).split('-').map(Number);
+  if (![startYear, startMonth, startDay, endYear, endMonth, endDay].every(Number.isFinite)) return 0;
+  let months = (endYear - startYear) * 12 + endMonth - startMonth;
+  if (endDay < startDay) months -= 1;
+  return Math.max(1, months);
+};
+
+const getCandidateInternshipMonths = (candidate) => {
+  const fromDates = getCalendarMonthDuration(candidate?.joining_date, candidate?.internship_end_date);
+  if (fromDates) return fromDates;
+  const duration = String(candidate?.internship_duration || '').match(/\d+/)?.[0];
+  return duration ? Number(duration) : 5;
+};
+
 export default function CertificateModal({ 
   isOpen, 
   onClose, 
@@ -179,7 +196,9 @@ export default function CertificateModal({
         setAnnualCtc('720000');
       }
 
-      setProbationMonths(initialCandidate?.probation_period_months || (activeDoc.startsWith('Internship') ? 5 : 6));
+      setProbationMonths(activeDoc.startsWith('Internship')
+        ? getCandidateInternshipMonths(initialCandidate)
+        : (initialCandidate?.probation_period_months || 6));
       setExperienceYears(3);
       setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
       setSubject('');
@@ -218,6 +237,9 @@ export default function CertificateModal({
       setEndDate(todayIso);
     } else {
       setPerformanceRating('Excellent (A)');
+      if (newType.startsWith('Internship')) {
+        setProbationMonths(getCalendarMonthDuration(startDate, endDate) || getCandidateInternshipMonths(initialCandidate));
+      }
     }
 
     // If switching to Staff Offer Letter, verify selected candidate is not an intern
@@ -266,6 +288,9 @@ export default function CertificateModal({
       if (emp.internship_end_date && nextDocType !== 'Termination Letter') {
         setEndDate(emp.internship_end_date.slice(0, 10));
       }
+      if (emp.type === 'Intern' && nextDocType.startsWith('Internship')) {
+        setProbationMonths(getCandidateInternshipMonths(emp));
+      }
       if (emp.designation) {
         if (DOMAIN_OPTIONS.includes(emp.designation)) {
           setCourseOrDomain(emp.designation);
@@ -282,7 +307,7 @@ export default function CertificateModal({
         setStipend(emp.stipend_monthly);
         setAnnualCtc(String(Math.round(Number(emp.stipend_monthly) * 12)));
       }
-      if (emp.probation_period_months) {
+      if (emp.type !== 'Intern' && emp.probation_period_months) {
         setProbationMonths(emp.probation_period_months);
       }
 
@@ -1058,7 +1083,13 @@ export default function CertificateModal({
                 <input
                   type="date"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextStartDate = e.target.value;
+                    setStartDate(nextStartDate);
+                    if (documentType.startsWith('Internship')) {
+                      setProbationMonths(getCalendarMonthDuration(nextStartDate, endDate) || probationMonths);
+                    }
+                  }}
                   className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
                 />
               </div>
@@ -1076,7 +1107,13 @@ export default function CertificateModal({
                 <input
                   type="date"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextEndDate = e.target.value;
+                    setEndDate(nextEndDate);
+                    if (documentType.startsWith('Internship')) {
+                      setProbationMonths(getCalendarMonthDuration(startDate, nextEndDate) || probationMonths);
+                    }
+                  }}
                   className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
                 />
               </div>

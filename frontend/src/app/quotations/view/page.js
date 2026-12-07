@@ -37,6 +37,7 @@ import AppLayout from '@/components/AppLayout';
 import quotationService from '@/services/quotationService';
 import EstimateDocument from '@/components/templates/EstimateDocument';
 import InvoiceDocument from '@/components/templates/InvoiceDocument';
+import GmailComposeButton from '@/components/GmailComposeButton';
 import { 
   QuotationModal, 
   QuotationPreviewModal, 
@@ -236,6 +237,11 @@ function QuotationViewContent() {
             {/* Header Right Action Buttons */}
             {quotation && (
               <div className="flex items-center gap-2 flex-wrap">
+                <GmailComposeButton
+                  recipient={quotation.client_email}
+                  subject={`${viewTab === 'invoice' ? 'Invoice' : 'Estimate'} ${viewTab === 'invoice' ? quotation.invoice_number || '' : quotation.quotation_number || ''} - ${quotation.title || 'Project'}`}
+                  body={`Hello ${quotation.client_name || 'there'},\n\nPlease find the ${viewTab === 'invoice' ? 'tax invoice' : 'estimate'} for ${quotation.title || 'your project'} in the attached document.\n${viewTab === 'invoice' ? 'Invoice' : 'Estimate'} reference: ${viewTab === 'invoice' ? quotation.invoice_number || 'N/A' : quotation.quotation_number || 'N/A'}\nTotal: INR ${Number(quotation.total_amount || 0).toLocaleString('en-IN')}\n\nRegards,\nHertzsoft\n\nSave the document as a PDF and attach it before sending.`}
+                />
                 {/* Convert to Invoice Button if not yet converted */}
                 {!quotation.invoice_number && (
                   <button

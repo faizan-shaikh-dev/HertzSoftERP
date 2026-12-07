@@ -81,6 +81,7 @@ export default function EmployeeModal({
   // Education & College details (Both Full-time and Interns)
   const [collegeName, setCollegeName] = useState('');
   const [degree, setDegree] = useState('');
+  const [qualificationStatus, setQualificationStatus] = useState('Not specified');
   const [universityName, setUniversityName] = useState('');
   const [passingYear, setPassingYear] = useState('');
 
@@ -124,6 +125,7 @@ export default function EmployeeModal({
 
       setCollegeName(editingEmployee.college_name || '');
       setDegree(editingEmployee.degree || '');
+      setQualificationStatus(editingEmployee.qualification_status || 'Not specified');
       setUniversityName(editingEmployee.university_name || '');
       setPassingYear(editingEmployee.passing_year || '');
 
@@ -164,6 +166,7 @@ export default function EmployeeModal({
 
       setCollegeName('');
       setDegree('');
+      setQualificationStatus('Not specified');
       setUniversityName('');
       setPassingYear('');
 
@@ -235,6 +238,7 @@ export default function EmployeeModal({
       // College & Education details (Both Full-time and Interns)
       college_name: collegeName.trim() || undefined,
       degree: degree.trim() || undefined,
+      qualification_status: type === 'Intern' ? qualificationStatus : undefined,
       university_name: universityName.trim() || undefined,
       passing_year: passingYear.trim() || undefined,
 
@@ -537,12 +541,27 @@ export default function EmployeeModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. B.Tech / BCA / MCA / B.Sc IT / MBA"
+                  placeholder={type === 'Intern' ? 'e.g. B.Tech / BCA / MCA / B.Sc IT' : 'e.g. B.Tech / BCA / MCA / B.Sc IT / MBA'}
                   value={degree}
                   onChange={(e) => setDegree(e.target.value)}
                   className="w-full px-3 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] focus:border-[#0077B6] outline-none"
                 />
               </div>
+
+              {type === 'Intern' && (
+                <div>
+                  <label className="block text-[#19324D] font-bold mb-1">Study Status</label>
+                  <select
+                    value={qualificationStatus}
+                    onChange={(e) => setQualificationStatus(e.target.value)}
+                    className="w-full px-3 py-2 border border-[#DFEAF2] rounded-lg text-[#19324D] focus:border-[#0077B6] outline-none bg-white"
+                  >
+                    <option value="Not specified">Not specified</option>
+                    <option value="Pursuing">Currently pursuing</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              )}
 
               <div>
                 <label className="block text-[#19324D] font-bold mb-1">
@@ -572,7 +591,7 @@ export default function EmployeeModal({
 
               <div>
                 <label className="block text-[#19324D] font-bold mb-1">
-                  Passing Year
+                  {type === 'Intern' && qualificationStatus === 'Pursuing' ? 'Expected Passing Year' : 'Passing Year'}
                 </label>
                 <input
                   type="text"

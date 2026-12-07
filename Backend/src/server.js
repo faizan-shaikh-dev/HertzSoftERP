@@ -19,6 +19,7 @@ import quotationRoutes from './modules/quotation.routes.js';
 import employeeRoutes from './modules/employee.routes.js';
 import domainHostingRoutes from './modules/domainHosting.routes.js';
 import { migrateProjectsHostingSchema } from './config/migrate_projects_hosting_schema.js';
+import { migrateHrSchema } from './config/migrate_hr_schema.js';
 import { runDailyMaintenanceAlertScan } from './modules/domainHosting.service.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter.js';
 
@@ -124,6 +125,7 @@ app.listen(PORT, async () => {
   console.log(`Server is running on http://localhost:${PORT}`);
   try {
     await migrateProjectsHostingSchema();
+    await migrateHrSchema();
     const scanRes = await runDailyMaintenanceAlertScan();
     console.log(
       `🔔 Maintenance alert check complete (${scanRes.scanned} domain/hosting records scanned, ${scanRes.teamAlertsCreated} new alert(s) logged).`

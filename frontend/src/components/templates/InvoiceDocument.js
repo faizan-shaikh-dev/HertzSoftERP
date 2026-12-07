@@ -88,7 +88,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
         </div>
         <div>
           <span className="text-slate-600">Date:</span>{' '}
-          <strong className="text-slate-900">{formatDate(quotation.quotation_date)}</strong>
+            <strong className="text-slate-900">{formatDate(quotation.invoice_date || quotation.quotation_date)}</strong>
         </div>
         <div>
           <span className="text-slate-600">Due Date:</span>{' '}
