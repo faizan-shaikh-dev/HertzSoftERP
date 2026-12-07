@@ -180,6 +180,7 @@ export const createQuotation = async (data, userId) => {
       [itemValues]
     );
   }
+
   });
 
   // Audit Log
@@ -407,6 +408,57 @@ export const updateQuotation = async (id, data, userId) => {
        VALUES ?`,
       [itemValues]
     );
+  }
+
+  // Keep an already-created project aligned with an in-place estimate edit.
+  // The invoice is represented by this quotation row, so its updated total
+  // must also flow through project-based dashboard and receivable summaries.
+  const linkedProjectId = current.project_id || project_id || null;
+  if (linkedProjectId) {
+    await connection.query(
+      'UPDATE projects SET total_cost = ? WHERE id = ? AND client_id = ?',
+      [total_amount, linkedProjectId, current.client_id]
+    );
+
+    let parsedScope = scope_modules || [];
+    if (typeof parsedScope === 'string') {
+      try { parsedScope = JSON.parse(parsedScope); } catch { parsedScope = []; }
+    }
+    if (Array.isArray(parsedScope)) {
+      const [existingModules] = await connection.query(
+        'SELECT id, module_name FROM project_modules WHERE project_id = ? AND sub_project_id IS NULL',
+        [linkedProjectId]
+      );
+      const existingByName = new Map(
+        existingModules.map((module) => [String(module.module_name || '').trim().toLowerCase(), module.id])
+      );
+
+      for (const scope of parsedScope) {
+        const moduleName = String(scope?.module || '').trim();
+        if (!moduleName) continue;
+        const key = moduleName.toLowerCase();
+        const description = String(scope?.deliverables || '').trim() || null;
+        const existingId = existingByName.get(key);
+        if (existingByName.has(key)) {
+          // Preserve project status/progress while refreshing contracted deliverables.
+          if (existingId) {
+            await connection.query(
+              'UPDATE project_modules SET category = ?, description = ? WHERE id = ?',
+              [project_type || 'Website', description, existingId]
+            );
+          }
+          continue;
+        }
+
+        await connection.query(
+          `INSERT INTO project_modules
+            (id, project_id, sub_project_id, client_id, module_name, category, status, progress_percent, start_date, cost, description, created_by)
+           VALUES (UUID(), ?, NULL, ?, ?, ?, 'Planning', 0, NULL, 0, ?, ?)`,
+          [linkedProjectId, current.client_id, moduleName, project_type || 'Website', description, userId || null]
+        );
+        existingByName.set(key, null);
+      }
+    }
   }
   });
 
