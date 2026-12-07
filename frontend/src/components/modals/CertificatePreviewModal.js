@@ -107,9 +107,9 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-5xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-5xl bg-white rounded-2xl erp-modal-panel border border-border overflow-hidden my-auto h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
         {/* Top Control Bar */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] border-b border-white/20 text-white flex items-center justify-between shrink-0 shadow-md">
+        <div className="px-6 py-4 bg-linear-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] border-b border-white/20 text-white flex items-center justify-between shrink-0 shadow-md">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white/15 text-white border border-white/25 flex items-center justify-center shrink-0">
               <Award className="w-5 h-5 text-white" />
@@ -157,7 +157,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
             <button
               onClick={handlePrint}
               disabled={docLoading && !htmlDoc}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#19324D] bg-white hover:bg-[#F4F8FC] rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-text-primary bg-white hover:bg-background rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-60"
             >
               <Printer className="w-3.5 h-3.5 text-[#0072BC]" />
               <span>Print / Download PDF</span>

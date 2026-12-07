@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'react-toastify';
 import certificateService from '@/services/certificateService';
@@ -94,6 +94,10 @@ const getCandidateInternshipMonths = (candidate) => {
   return duration ? Number(duration) : 5;
 };
 
+const subscribeToNothing = () => () => {};
+const getClientMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
 export default function CertificateModal({ 
   isOpen, 
   onClose, 
@@ -102,7 +106,11 @@ export default function CertificateModal({
   initialDocType = null,
   allowedDocTypes = null
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    getClientMountedSnapshot,
+    getServerMountedSnapshot
+  );
 
   const activeDocTypes = allowedDocTypes && Array.isArray(allowedDocTypes) && allowedDocTypes.length > 0
     ? allowedDocTypes
@@ -142,14 +150,12 @@ export default function CertificateModal({
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
     if (isOpen) {
       const activeDoc = initialDocType && activeDocTypes.includes(initialDocType)
         ? initialDocType
         : activeDocTypes[0];
+      // Reset the form when the modal opens or its selected employee/document changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setDocumentType(activeDoc);
       
       setCandidateName(initialCandidate?.name || '');
@@ -406,20 +412,20 @@ export default function CertificateModal({
       onClick={onClose}
     >
       <div 
-        className="relative w-full max-w-2xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-white rounded-2xl erp-modal-panel border border-border overflow-hidden my-auto max-h-[92vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-[#DFEAF2] shrink-0">
+        <div className="erp-modal-header flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl ${isInternModalOnly ? 'bg-gradient-to-tr from-purple-600 to-indigo-600 shadow-purple-500/25' : 'bg-gradient-to-tr from-[#0072BC] to-[#00AEEF] shadow-[#0072BC]/25'} flex items-center justify-center text-white shadow-sm shrink-0`}>
+            <div className={`w-10 h-10 rounded-xl ${isInternModalOnly ? 'bg-linear-to-tr from-purple-600 to-indigo-600 shadow-purple-500/25' : 'bg-linear-to-tr from-[#0072bc] to-[#00aeef] shadow-[#0072bc]/25'} flex items-center justify-center text-white shadow-sm shrink-0`}>
               <Award className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
+              <h3 className="text-base sm:text-lg font-bold text-text-primary tracking-tight m-0">
                 {isInternModalOnly ? 'Issue Intern Document' : isStaffModalOnly ? 'Issue Staff Official Document' : 'Issue Official Document'}
               </h3>
-              <p className="text-xs text-[#71869B] mt-0.5">
+              <p className="text-xs text-text-secondary mt-0.5">
                 {isInternModalOnly 
                   ? 'Generate Internship Offer, Experience, Memo, Appreciation & Termination notices' 
                   : 'Generate authenticated Offer Letters, Agreements, Memos & Certificates'}
@@ -430,7 +436,7 @@ export default function CertificateModal({
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#71869B] hover:text-[#19324D] hover:bg-[#EAF3FB] transition cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-primary-soft transition cursor-pointer shrink-0"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -440,21 +446,21 @@ export default function CertificateModal({
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 flex-1 bg-white">
           {error && (
-            <div className="p-3 rounded-md bg-[#FDF2F2] border border-[#F5365C]/30 text-xs text-[#F5365C] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="p-3 rounded-md bg-[#fdf2f2] border border-[#f5365c]/30 text-xs text-[#f5365c] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Document Type Selector */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Document Category <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
+              Document Category <span className="text-[#f5365c] font-bold ml-0.5">*</span>
             </label>
             <select
               value={documentType}
               onChange={(e) => handleDocTypeChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-bold"
+              className="w-full px-3.5 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer font-bold"
             >
               {activeDocTypes.map((dt) => (
                 <option key={dt} value={dt}>{dt}</option>
@@ -465,14 +471,14 @@ export default function CertificateModal({
           {/* Eligibility & Notice Banners */}
           {documentType === 'Offer Letter' ? (
             <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-lg flex items-start gap-2.5 text-xs text-blue-900">
-              <ShieldCheck className="w-4 h-4 text-[#0072BC] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[#0072bc] shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Staff &amp; Core Team Only:</span> Authentic 9-page Offer Letter &amp; Employment Agreement signed by CEO Tahseen Ghatte, strictly reserved for permanent full-time staff members.
               </div>
             </div>
           ) : documentType === 'Internship Offer Letter' ? (
             <div className="p-3 bg-cyan-50/80 border border-cyan-200 rounded-lg flex items-start gap-2.5 text-xs text-cyan-900">
-              <Award className="w-4 h-4 text-[#00AEEF] shrink-0 mt-0.5" />
+              <Award className="w-4 h-4 text-[#00aeef] shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold">Internship &amp; Trainee Agreement:</span> Authentic 8-page Offer cum Appointment and Internship Agreement (Clauses 1-15, Annexures I &amp; II) signed by CEO Tahseen S. Ghatte with HRI serial numbering.
               </div>
@@ -530,14 +536,14 @@ export default function CertificateModal({
 
           {/* Quick Auto-fill from Employee Directory */}
           {eligibleEmployees.length > 0 && (
-            <div className="p-3 bg-[#F4F8FC] border border-[#DFEAF2] rounded-lg">
-              <label className="block text-xs font-bold text-[#0072BC] mb-1.5">
+            <div className="p-3 bg-background border border-border rounded-lg">
+              <label className="block text-xs font-bold text-[#0072bc] mb-1.5">
                 Auto-fill from Employee Directory ({isInternModalOnly ? 'Interns Only' : isStaffModalOnly ? 'Staff Only' : 'All'})
               </label>
               <select
                 value={selectedEmployeeId}
                 onChange={(e) => handleSelectEmployee(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none cursor-pointer"
+                className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden cursor-pointer"
               >
                 <option value="">-- Choose employee to pre-fill details --</option>
                 {!isInternModalOnly && (
@@ -564,8 +570,8 @@ export default function CertificateModal({
 
           {/* Candidate Name */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Candidate / Employee Full Name <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
+              Candidate / Employee Full Name <span className="text-[#f5365c] font-bold ml-0.5">*</span>
             </label>
             <input
               type="text"
@@ -573,14 +579,14 @@ export default function CertificateModal({
               value={candidateName}
               onChange={(e) => setCandidateName(e.target.value)}
               placeholder="e.g. FAIZAN FAROOK KAZI"
-              className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-semibold"
+              className="w-full px-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-semibold"
             />
           </div>
 
           {/* Candidate Contact */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+              <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                 Email Address
               </label>
               <input
@@ -588,12 +594,12 @@ export default function CertificateModal({
                 value={candidateEmail}
                 onChange={(e) => setCandidateEmail(e.target.value)}
                 placeholder="candidate@example.com"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                className="w-full px-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+              <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                 Phone Number
               </label>
               <input
@@ -601,7 +607,7 @@ export default function CertificateModal({
                 value={candidatePhone}
                 onChange={(e) => setCandidatePhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-mono"
+                className="w-full px-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-mono"
               />
             </div>
           </div>
@@ -609,7 +615,7 @@ export default function CertificateModal({
           {/* Residential Address (Crucial for Offer, Appraisal, Experience, Memo, Appreciation, & Termination Letters) */}
           {['Offer Letter', 'Internship Offer Letter', 'Appraisal Letter', 'Experience Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter'].includes(documentType) && (
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+              <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                 Residential Address (Printed on Document Header)
               </label>
               <textarea
@@ -617,21 +623,21 @@ export default function CertificateModal({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. 60, Tandel Street North, Badrunnisa Bldg, 1st Floor, Flat No. 13, Siddhi Mohalla, Dongri, Mumbai: 400 009"
-                className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                className="w-full px-3.5 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition"
               />
             </div>
           )}
 
           {/* Domain / Role */}
           <div>
-            <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-              Designation / Role Title <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+            <label className="block text-xs font-semibold text-text-secondary mb-1.5">
+              Designation / Role Title <span className="text-[#f5365c] font-bold ml-0.5">*</span>
             </label>
             <div className="space-y-2">
               <select
                 value={courseOrDomain}
                 onChange={(e) => setCourseOrDomain(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
+                className="w-full px-3.5 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer font-medium"
               >
                 {DOMAIN_OPTIONS.map((dm) => (
                   <option key={dm} value={dm}>{dm}</option>
@@ -646,7 +652,7 @@ export default function CertificateModal({
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   placeholder="Enter exact role (e.g. Project Manager, Senior Software Developer)..."
-                  className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-semibold"
+                  className="w-full px-3.5 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-semibold"
                 />
               )}
             </div>
@@ -655,14 +661,14 @@ export default function CertificateModal({
           {/* Specific Compensation & Tenure Grid by Document Type */}
           {documentType === 'Offer Letter' ? (
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-              <div className="text-xs font-bold text-[#0072BC] flex items-center gap-1.5">
+              <div className="text-xs font-bold text-[#0072bc] flex items-center gap-1.5">
                 <IndianRupee className="w-3.5 h-3.5" />
                 <span>Compensation &amp; Service Terms (Annexure I Breakdown)</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Annual Total CTC (₹)
                   </label>
                   <input
@@ -676,7 +682,7 @@ export default function CertificateModal({
                       }
                     }}
                     placeholder="e.g. 720000"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs font-bold font-mono rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs font-bold font-mono rounded border border-border focus:border-[#0072bc] outline-hidden"
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">
                     Gross: ₹{Math.round(Number(annualCtc || 0) / 12).toLocaleString('en-IN')}/mo
@@ -684,7 +690,7 @@ export default function CertificateModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Probation Period (Months)
                   </label>
                   <input
@@ -692,12 +698,12 @@ export default function CertificateModal({
                     value={probationMonths}
                     onChange={(e) => setProbationMonths(e.target.value)}
                     placeholder="6"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Relevant Exp Considered (Yrs)
                   </label>
                   <input
@@ -705,13 +711,13 @@ export default function CertificateModal({
                     value={experienceYears}
                     onChange={(e) => setExperienceYears(e.target.value)}
                     placeholder="3"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Reporting Office Location
                 </label>
                 <input
@@ -719,12 +725,12 @@ export default function CertificateModal({
                   value={reportingLocation}
                   onChange={(e) => setReportingLocation(e.target.value)}
                   placeholder="Sandhurst Road (Mumbai City), India"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Roles &amp; Responsibilities (Leave blank for default, or type custom / one point per line)
                 </label>
                 <textarea
@@ -732,21 +738,21 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Type roles & responsibilities for this employee's domain/stack (e.g. managing SEO campaigns, social media strategy, and analytics; or one bullet point per line)..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
           ) : documentType === 'Internship Offer Letter' ? (
             /* Internship Offer Specific Terms */
             <div className="p-3.5 bg-cyan-50/70 border border-cyan-200 rounded-lg space-y-3">
-              <div className="text-xs font-bold text-[#0072BC] flex items-center gap-1.5">
+              <div className="text-xs font-bold text-[#0072bc] flex items-center gap-1.5">
                 <IndianRupee className="w-3.5 h-3.5" />
                 <span>Internship Agreement Terms &amp; Duration</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Internship Duration (Months)
                   </label>
                   <input
@@ -754,7 +760,7 @@ export default function CertificateModal({
                     value={probationMonths || 5}
                     onChange={(e) => setProbationMonths(e.target.value)}
                     placeholder="e.g. 5"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none font-bold"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden font-bold"
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">
                     e.g. FIVE MONTHS (June 11, 2025 to October 31, 2025)
@@ -762,7 +768,7 @@ export default function CertificateModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Monthly Stipend (₹) <span className="text-slate-400 font-normal">(Leave 0 if Unpaid)</span>
                   </label>
                   <input
@@ -770,7 +776,7 @@ export default function CertificateModal({
                     value={stipend}
                     onChange={(e) => setStipend(e.target.value)}
                     placeholder="0 for Unpaid or e.g. 15000"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none font-bold font-mono"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden font-bold font-mono"
                   />
                   <span className="text-[10px] text-slate-500 mt-0.5 block">
                     {stipend && Number(stipend) > 0 ? `Paid: ₹${Number(stipend).toLocaleString('en-IN')}/month` : 'Unpaid skill development learning experience'}
@@ -779,7 +785,7 @@ export default function CertificateModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Reporting Office Location
                 </label>
                 <input
@@ -787,12 +793,12 @@ export default function CertificateModal({
                   value={reportingLocation}
                   onChange={(e) => setReportingLocation(e.target.value)}
                   placeholder="Dongri, Mumbai, India"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Roles &amp; Responsibilities (Leave blank for default, or one bullet point per line)
                 </label>
                 <textarea
@@ -800,7 +806,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Type responsibilities for this intern's domain (each line becomes a bullet point in Clause 5, e.g. Assisting in SEO & social media campaigns)..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
@@ -812,8 +818,8 @@ export default function CertificateModal({
                 <span>Revised Compensation (Annexure I Breakdown)</span>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
-                  Annual Revised Total CTC (₹) <span className="text-[#F5365C] font-bold">*</span>
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
+                  Annual Revised Total CTC (₹) <span className="text-[#f5365c] font-bold">*</span>
                 </label>
                 <input
                   type="number"
@@ -826,7 +832,7 @@ export default function CertificateModal({
                     }
                   }}
                   placeholder="e.g. 720000"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs font-bold font-mono rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary text-xs font-bold font-mono rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
                 <span className="text-[10px] text-slate-500 mt-0.5 block">
                   Gross Monthly: ₹{Math.round(Number(annualCtc || 0) / 12).toLocaleString('en-IN')}/mo
@@ -837,7 +843,7 @@ export default function CertificateModal({
             /* Employment Letter Details */
             <div className="p-3.5 bg-indigo-50/70 border border-indigo-200 rounded-lg space-y-2">
               <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                   Roles &amp; Responsibilities (Leave blank for default, or describe domain/stack)
                 </label>
                 <textarea
@@ -845,7 +851,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Type employee's responsibilities for their role (e.g. managing full-stack web apps in React & Node.js, or executing SEO & performance marketing campaigns)..."
-                  className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                  className="w-full px-3.5 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition"
                 />
               </div>
             </div>
@@ -854,7 +860,7 @@ export default function CertificateModal({
             <div className="p-3.5 bg-teal-50/70 border border-teal-200 rounded-lg space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Internship Duration (Months)
                   </label>
                   <input
@@ -862,18 +868,18 @@ export default function CertificateModal({
                     value={probationMonths || 4}
                     onChange={(e) => setProbationMonths(e.target.value)}
                     placeholder="4"
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none font-bold"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded border border-border focus:border-[#0072bc] outline-hidden font-bold"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Performance Evaluation
                   </label>
                   <select
                     value={performanceRating}
                     onChange={(e) => setPerformanceRating(e.target.value)}
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer"
                   >
                     {PERFORMANCE_RATINGS.map((r) => (
                       <option key={r} value={r}>{r}</option>
@@ -883,7 +889,7 @@ export default function CertificateModal({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Tools / Technologies / Skills Worked On (Printed on Page 2)
                 </label>
                 <input
@@ -891,7 +897,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Leave blank for general wording, or enter skills/stack (e.g. SEO, Meta Ads & Google Analytics or React & Node.js)"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
@@ -899,7 +905,7 @@ export default function CertificateModal({
             /* Office Memorandum Specific Fields */
             <div className="p-3.5 bg-orange-50/70 border border-orange-200 rounded-lg space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Memo Subject (Sub:) <span className="text-slate-400 font-normal">(Leave blank for Late Reporting warning)</span>
                 </label>
                 <input
@@ -907,12 +913,12 @@ export default function CertificateModal({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Official Warning Regarding Repeated Late Reporting to Office"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Observation Paragraph <span className="text-slate-400 font-normal">(Leave blank for default late reporting text)</span>
                 </label>
                 <textarea
@@ -920,12 +926,12 @@ export default function CertificateModal({
                   value={observation}
                   onChange={(e) => setObservation(e.target.value)}
                   placeholder="It has been observed by the management that you have repeatedly failed to report to the office..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Instructions (&quot;You are hereby instructed to:&quot; — One bullet per line, leave blank for default)
                 </label>
                 <textarea
@@ -933,7 +939,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Leave blank for default 4 instructions, or type custom points (one per line)..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
@@ -941,7 +947,7 @@ export default function CertificateModal({
             /* Appreciation Letter Specific Fields */
             <div className="p-3.5 bg-lime-50/70 border border-lime-200 rounded-lg space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Appreciation Subject (Sub:) <span className="text-slate-400 font-normal">(Leave blank for default subject)</span>
                 </label>
                 <input
@@ -949,12 +955,12 @@ export default function CertificateModal({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Appreciation for Outstanding Performance and Contribution"
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Key Achievements / Additional Note <span className="text-slate-400 font-normal">(Optional — paragraph or one bullet per line)</span>
                 </label>
                 <textarea
@@ -962,7 +968,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Leave blank for the standard appreciation letter, or add specific achievements / project highlights..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
@@ -971,13 +977,13 @@ export default function CertificateModal({
             <div className="p-3.5 bg-rose-50/70 border border-rose-200 rounded-lg space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Default Reason Category
                   </label>
                   <select
                     value={performanceRating}
                     onChange={(e) => setPerformanceRating(e.target.value)}
-                    className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer font-medium"
+                    className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer font-medium"
                   >
                     {TERMINATION_CATEGORIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -986,7 +992,7 @@ export default function CertificateModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                  <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                     Custom Notice Subject <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
                   <input
@@ -994,13 +1000,13 @@ export default function CertificateModal({
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder="Termination of employment / internship at Hertzsoft..."
-                    className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                    className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#71869B] mb-1">
+                <label className="block text-[11px] font-semibold text-text-secondary mb-1">
                   Reason for Termination <span className="text-slate-400 font-normal">(&quot;...on account of [Reason for Termination]&quot;)</span>
                 </label>
                 <textarea
@@ -1008,7 +1014,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Type exact reason (e.g. repeated violation of company attendance policy), or leave blank to use the selected category above..."
-                  className="w-full px-3 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded border border-[#DFEAF2] focus:border-[#0072BC] outline-none"
+                  className="w-full px-3 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded border border-border focus:border-[#0072bc] outline-hidden"
                 />
               </div>
             </div>
@@ -1017,11 +1023,11 @@ export default function CertificateModal({
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                  <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                     Monthly Stipend / Compensation
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71869B]">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-text-secondary">
                       <IndianRupee className="w-4 h-4" />
                     </div>
                     <input
@@ -1029,19 +1035,19 @@ export default function CertificateModal({
                       value={stipend}
                       onChange={(e) => setStipend(e.target.value)}
                       placeholder="e.g. 15000"
-                      className="w-full pl-9 pr-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                      className="w-full pl-9 pr-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                  <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                     Performance Evaluation
                   </label>
                   <select
                     value={performanceRating}
                     onChange={(e) => setPerformanceRating(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer"
                   >
                     {PERFORMANCE_RATINGS.map((r) => (
                       <option key={r} value={r}>{r}</option>
@@ -1051,7 +1057,7 @@ export default function CertificateModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                   Key Responsibilities / Skills Handled <span className="text-slate-400 font-normal">(Optional - Printed on Page 2)</span>
                 </label>
                 <textarea
@@ -1059,7 +1065,7 @@ export default function CertificateModal({
                   value={rolesResponsibilities}
                   onChange={(e) => setRolesResponsibilities(e.target.value)}
                   placeholder="Leave blank for standard experience wording, or describe key responsibilities / skills handled (one point per line for bullets)..."
-                  className="w-full px-3.5 py-2 bg-white text-[#19324D] placeholder-[#adb5bd] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition"
+                  className="w-full px-3.5 py-2 bg-white text-text-primary placeholder-[#adb5bd] text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition"
                 />
               </div>
             </div>
@@ -1069,7 +1075,7 @@ export default function CertificateModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {!['Memo', 'Appreciation Letter'].includes(documentType) && (
               <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                   {documentType === 'Offer Letter' || documentType === 'Internship Offer Letter'
                     ? 'Expected Joining Date' 
                     : documentType === 'Appraisal Letter'
@@ -1090,14 +1096,14 @@ export default function CertificateModal({
                       setProbationMonths(getCalendarMonthDuration(nextStartDate, endDate) || probationMonths);
                     }
                   }}
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
+                  className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-medium"
                 />
               </div>
             )}
 
             {['Experience Letter', 'Internship Experience Letter', 'Internship Offer Letter', 'Termination Letter'].includes(documentType) && (
               <div>
-                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                   {documentType === 'Internship Offer Letter'
                     ? 'Internship End Date'
                     : documentType === 'Termination Letter'
@@ -1114,38 +1120,38 @@ export default function CertificateModal({
                       setProbationMonths(getCalendarMonthDuration(startDate, nextEndDate) || probationMonths);
                     }
                   }}
-                  className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
+                  className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-medium"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
-                Issue / Execution Date <span className="text-[#F5365C] font-bold ml-0.5">*</span>
+              <label className="block text-xs font-semibold text-text-secondary mb-1.5">
+                Issue / Execution Date <span className="text-[#f5365c] font-bold ml-0.5">*</span>
               </label>
               <input
                 type="date"
                 required
                 value={issueDate}
                 onChange={(e) => setIssueDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-[#19324D] text-xs rounded-md border border-[#DFEAF2] focus:border-[#0072BC] outline-none transition font-medium"
+                className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-medium"
               />
             </div>
           </div>
 
           {/* Dual-Button Modal Footer */}
-          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#DFEAF2]">
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-lg border border-[#DFEAF2] bg-white text-[#71869B] hover:text-[#19324D] hover:bg-[#F4F8FC] font-semibold text-xs sm:text-sm shadow-xs tracking-wide transition cursor-pointer"
+              className="px-4 py-2.5 rounded-lg border border-border bg-white text-text-secondary hover:text-text-primary hover:bg-background font-semibold text-xs sm:text-sm shadow-xs tracking-wide transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#0072BC] via-[#0284c7] to-[#00AEEF] hover:from-[#005fa3] hover:to-[#0072BC] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md shadow-[#0072BC]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-linear-to-r from-[#0072bc] via-[#0284c7] to-[#00aeef] hover:from-[#005fa3] hover:to-[#0072bc] text-white font-bold text-xs sm:text-sm tracking-wide shadow-md shadow-[#0072bc]/25 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? (
                 <>
