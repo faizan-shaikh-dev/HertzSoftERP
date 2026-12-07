@@ -3,6 +3,7 @@ import { generateReceiptNumber } from '../utils/financeNumbering.js';
 import { numberToIndianWords } from '../utils/numberToWords.js';
 import { logAudit } from '../utils/auditLogger.js';
 import { withTransaction } from '../utils/withTransaction.js';
+import { getContractFinancialSummary } from '../utils/contractFinancialSummary.js';
 
 // 1. Record a New Payment for a Project
 export const recordPayment = async (paymentData, userId) => {
@@ -331,19 +332,5 @@ export const deletePayment = async (id, userId) => {
 
 // 6. Overall Financial Summary (Dashboard Metrics)
 export const getFinancialSummary = async () => {
-  // Total Project Value
-  const [totalCostRows] = await pool.query('SELECT COALESCE(SUM(total_cost), 0) AS total_project_value FROM projects');
-  
-  // Total Collected Amount
-  const [totalPaidRows] = await pool.query('SELECT COALESCE(SUM(amount_paid), 0) AS total_collected FROM payments');
-
-  const totalProjectValue = Number(totalCostRows[0].total_project_value);
-  const totalCollected = Number(totalPaidRows[0].total_collected);
-  const totalPendingDue = totalProjectValue - totalCollected;
-
-  return {
-    total_project_value: totalProjectValue,
-    total_collected: totalCollected,
-    total_pending_due: totalPendingDue
-  };
+  return getContractFinancialSummary();
 };

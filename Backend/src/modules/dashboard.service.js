@@ -1,5 +1,6 @@
 import pool from '../config/db.js';
 import { getMaintenanceAlerts } from './domainHosting.service.js';
+import { getContractFinancialSummary } from '../utils/contractFinancialSummary.js';
 
 // Get Consolidated ERP Dashboard Metrics
 export const getDashboardMetrics = async () => {
@@ -23,12 +24,8 @@ export const getDashboardMetrics = async () => {
     FROM projects
   `);
 
-  // 3. Payment Metrics
-  const [paymentStats] = await pool.query(`
-    SELECT 
-      COALESCE(SUM(amount_paid), 0) AS total_collected
-    FROM payments
-  `);
+  // 3. Financial Metrics (issued invoice values + unbilled projects)
+  const financialSummary = await getContractFinancialSummary();
 
   // 4. Certificates & Documents Metrics
   const [certStats] = await pool.query(`
@@ -63,10 +60,6 @@ export const getDashboardMetrics = async () => {
     LIMIT 10
   `);
 
-  const totalDealValue = Number(projectStats[0]?.total_deal_value || 0);
-  const totalCollected = Number(paymentStats[0]?.total_collected || 0);
-  const totalPendingDue = Math.max(0, totalDealValue - totalCollected);
-
   let maintenanceAlerts = {
     total_alerts: 0,
     expiring_soon_count: 0,
@@ -93,9 +86,9 @@ export const getDashboardMetrics = async () => {
       completed: Number(projectStats[0]?.completed_projects || 0)
     },
     financials: {
-      total_deal_value: totalDealValue,
-      total_collected: totalCollected,
-      total_pending_due: totalPendingDue
+      total_deal_value: financialSummary.total_project_value,
+      total_collected: financialSummary.total_collected,
+      total_pending_due: financialSummary.total_pending_due
     },
     documents: {
       total_certificates_issued: Number(certStats[0]?.total_certificates_issued || 0)
