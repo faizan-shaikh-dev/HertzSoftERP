@@ -1008,29 +1008,18 @@ export const getCertificateHtml = async (id) => {
             <p><strong>Place: MUMBAI</strong><br>
             <strong>Date: _______________________</strong></p>
 
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 25px;">
-              <div style="line-height: 1.5; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the )<br>
-                Within named the Company )<br>
-                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> )<br>
-                <strong>MRS. TAHSEEN S. GHATTE</strong> )<br>
-                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) )
-              </div>
-              <div style="text-align: center; margin-top: 5px;">
-                ${stampSrc ? `<img src="${stampSrc}" style="height: 70px; display: block; margin: 0 auto 5px auto;" alt="Official Seal" />` : ''}
-                <strong>SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-top: 28px; font-size: 13px; line-height: 1.5;">
+              <div><strong>FOR THE COMPANY</strong><br>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.<br><strong>MR. TAHSEEN S. GHATTE</strong><br>CEO, M/s. Hertzsoft Technologies Pvt. Ltd.</div>
+              <div style="min-height: 95px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;">
+                ${stampSrc ? `<img src="${stampSrc}" style="max-height: 65px; max-width: 100%; object-fit: contain; margin: 0 auto 5px;" alt="Official Company Seal" />` : ''}
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Authorized Signature &amp; Seal</strong></div>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 45px;">
-              <div style="line-height: 1.5; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the )<br>
-                Within named the Employee )<br>
-                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> )<br>
-                )
-              </div>
-              <div style="text-align: center;">
-                <strong>SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-top: 38px; font-size: 13px; line-height: 1.5;">
+              <div><strong>EMPLOYEE</strong><br><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong></div>
+              <div style="min-height: 58px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center;">
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Employee Signature</strong></div>
               </div>
             </div>
           </div>
@@ -1348,32 +1337,21 @@ export const getCertificateHtml = async (id) => {
               <strong>Date: _______________________</strong>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 45px;">
-              <div style="line-height: 1.45; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
-                Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
-                <strong>MR. TAHSEEN S. GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
-              </div>
-              <div style="text-align: center; min-width: 200px;">
-                ${stampSrc ? `<img src="${stampSrc}" style="height: 68px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp & Signature" />` : ''}
-                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-bottom: 34px; font-size: 13px; line-height: 1.5;">
+              <div><strong>FOR THE COMPANY</strong><br>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.<br><strong>MR. TAHSEEN S. GHATTE</strong><br>CEO, M/s. Hertzsoft Technologies Pvt. Ltd.</div>
+              <div style="min-height: 95px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;">
+                ${stampSrc ? `<img src="${stampSrc}" style="max-height: 65px; max-width: 100%; object-fit: contain; margin: 0 auto 5px;" alt="Official Company Seal" />` : ''}
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Authorized Signature &amp; Seal</strong></div>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-              <div style="line-height: 1.45; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
-                Within named the Employee &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
-              </div>
-              <div style="text-align: center; min-width: 200px; padding-bottom: 5px;">
-                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; font-size: 13px; line-height: 1.5;">
+              <div><strong>EMPLOYEE</strong><br><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong></div>
+              <div style="min-height: 58px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center;">
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Employee Signature</strong></div>
               </div>
             </div>
+
           </div>
           ${footerOfficeAddressHtml}
         </div>
@@ -1788,33 +1766,21 @@ export const getCertificateHtml = async (id) => {
               <strong>Date: _______________________</strong>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px;">
-              <div style="line-height: 1.45; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
-                Within named the Company &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                <strong>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.</strong> &nbsp;)<br>
-                <strong>MR. TAHSEEN S. GHATTE</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                (CEO, M/s. Hertzsoft Technologies Pvt. Ltd.) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                In the presence of ............. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
-              </div>
-              <div style="text-align: center; min-width: 200px;">
-                ${stampSrc ? `<img src="${stampSrc}" style="height: 65px; display: block; margin: 0 auto 4px auto;" alt="Official Stamp & Signature" />` : ''}
-                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-bottom: 34px; font-size: 13px; line-height: 1.5;">
+              <div><strong>FOR THE COMPANY</strong><br>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.<br><strong>MR. TAHSEEN S. GHATTE</strong><br>CEO, M/s. Hertzsoft Technologies Pvt. Ltd.</div>
+              <div style="min-height: 95px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;">
+                ${stampSrc ? `<img src="${stampSrc}" style="max-height: 65px; max-width: 100%; object-fit: contain; margin: 0 auto 5px;" alt="Official Company Seal" />` : ''}
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Authorized Signature &amp; Seal</strong></div>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: space-between; align-items: flex-end;">
-              <div style="line-height: 1.45; font-size: 13px;">
-                SIGNED, SEALED AND DELIVERED by the &nbsp;)<br>
-                Within named the Intern &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                In the presence of ............. &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)<br>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)
-              </div>
-              <div style="text-align: center; min-width: 200px; padding-bottom: 5px;">
-                <strong style="letter-spacing: 0.5px; font-size: 13px;">SIGNATURE</strong>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; font-size: 13px; line-height: 1.5;">
+              <div><strong>INTERN</strong><br><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>Witness: ______________________________</div>
+              <div style="min-height: 58px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center;">
+                <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Intern Signature</strong></div>
               </div>
             </div>
+
           </div>
           <div class="page-number-footer">- 6 -</div>
           ${footerOfficeAddressHtml}
