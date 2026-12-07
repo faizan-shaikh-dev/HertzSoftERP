@@ -218,6 +218,55 @@ export const getCertificateById = async (id) => {
   return rows[0];
 };
 
+// Update editable document details while preserving the original verification serial.
+export const updateCertificate = async (id, data) => {
+  const editableFields = [
+    'employee_id', 'candidate_name', 'candidate_email', 'candidate_phone', 'address',
+    'subject', 'observation', 'course_or_domain', 'start_date', 'end_date', 'issue_date',
+    'stipend', 'annual_ctc', 'probation_months', 'experience_years', 'reporting_location',
+    'roles_responsibilities', 'performance_rating'
+  ];
+  const fields = editableFields.filter((field) => Object.hasOwn(data, field));
+
+  if (fields.length === 0) {
+    const error = new Error('No editable document details were provided');
+    error.statusCode = 400;
+    error.code = 'VALIDATION_ERROR';
+    throw error;
+  }
+
+  const [existing] = await pool.query('SELECT id FROM certificates WHERE id = ?', [id]);
+  if (existing.length === 0) {
+    const error = new Error('Certificate or document not found');
+    error.statusCode = 404;
+    error.code = 'NOT_FOUND';
+    throw error;
+  }
+
+  const values = fields.map((field) => {
+    const value = data[field];
+    if (field === 'candidate_name' || field === 'course_or_domain') return String(value || '').trim();
+    return value === '' || value === undefined ? null : value;
+  });
+
+  if (!values[fields.indexOf('candidate_name')] && fields.includes('candidate_name')) {
+    const error = new Error('Candidate name cannot be empty');
+    error.statusCode = 400;
+    error.code = 'VALIDATION_ERROR';
+    throw error;
+  }
+  if (!values[fields.indexOf('course_or_domain')] && fields.includes('course_or_domain')) {
+    const error = new Error('Role or specialization cannot be empty');
+    error.statusCode = 400;
+    error.code = 'VALIDATION_ERROR';
+    throw error;
+  }
+
+  const assignments = fields.map((field) => `${field} = ?`).join(', ');
+  await pool.query(`UPDATE certificates SET ${assignments} WHERE id = ?`, [...values, id]);
+  return getCertificateById(id);
+};
+
 // 4. Public Verification Endpoint
 export const verifyCertificate = async (certificateNumber) => {
   const [rows] = await pool.query(

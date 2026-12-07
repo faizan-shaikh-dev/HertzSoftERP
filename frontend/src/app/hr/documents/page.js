@@ -11,6 +11,7 @@ import {
   Copy, 
   Check, 
   Eye, 
+  Pencil,
   Trash2,
   Loader2, 
   RefreshCw, 
@@ -58,6 +59,7 @@ export default function DocumentIssuancePage() {
 
   // Modals
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
+  const [editingCertificate, setEditingCertificate] = useState(null);
   const [previewCert, setPreviewCert] = useState(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -88,6 +90,7 @@ export default function DocumentIssuancePage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchDocuments(false);
   }, []);
 
@@ -102,6 +105,12 @@ export default function DocumentIssuancePage() {
   const handlePreview = (doc) => {
     setPreviewCert(doc);
     setIsPreviewModalOpen(true);
+  };
+
+  const handleEditDocument = (doc) => {
+    setDetailDoc(null);
+    setIsIssueModalOpen(false);
+    setEditingCertificate(doc);
   };
 
   const handleDeleteConfirm = async () => {
@@ -369,6 +378,14 @@ export default function DocumentIssuancePage() {
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
+                            onClick={() => handleEditDocument(doc)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
+                            title="Edit document details"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
                             onClick={() => handlePreview(doc)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#0077B6] cursor-pointer"
                             title="Preview / Download PDF"
@@ -524,6 +541,11 @@ export default function DocumentIssuancePage() {
                                 onClick: () => handlePreview(doc)
                               },
                               {
+                                label: 'Edit Document Details',
+                                icon: Pencil,
+                                onClick: () => handleEditDocument(doc)
+                              },
+                              {
                                 label: 'Copy Verification Serial',
                                 icon: Copy,
                                 onClick: () => handleCopyCode(doc.certificate_number)
@@ -580,8 +602,12 @@ export default function DocumentIssuancePage() {
 
       {/* Issue Document Modal */}
       <CertificateModal
-        isOpen={isIssueModalOpen}
-        onClose={() => setIsIssueModalOpen(false)}
+        isOpen={isIssueModalOpen || Boolean(editingCertificate)}
+        editingCertificate={editingCertificate}
+        onClose={() => {
+          setIsIssueModalOpen(false);
+          setEditingCertificate(null);
+        }}
         onSuccess={() => fetchDocuments(false)}
       />
 
@@ -627,6 +653,18 @@ export default function DocumentIssuancePage() {
             >
               {copiedId === detailDoc.certificate_number ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               <span>Copy Code</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = detailDoc;
+                setDetailDoc(null);
+                handleEditDocument(target);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-[#0077B6] bg-[#EAF3FB] border border-[#78A9D7]/40 cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit</span>
             </button>
             <button
               type="button"

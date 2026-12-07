@@ -20,6 +20,12 @@ export const certificateService = {
     return response.data;
   },
 
+  // Update an issued document while keeping its original verification number.
+  updateCertificate: async (id, data) => {
+    const response = await api.put(`/certificates/${id}`, data);
+    return response.data;
+  },
+
   // 4. Public certificate verification by certificate number
   verifyCertificate: async (serialNo) => {
     const response = await api.get(`/certificates/verify/${serialNo}`);

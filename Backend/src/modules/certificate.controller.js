@@ -37,6 +37,38 @@ export const issueCertificate = async (req, res, next) => {
   }
 };
 
+// Update the details of an already-issued document without changing its serial number.
+export const updateCertificate = async (req, res, next) => {
+  try {
+    const candidate_name = req.body.candidate_name || req.body.recipient_name;
+    const course_or_domain = req.body.course_or_domain || req.body.course_or_role;
+
+    if (!candidate_name || !course_or_domain) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'candidate_name and course_or_domain are required'
+        }
+      });
+    }
+
+    const doc = await certService.updateCertificate(req.params.id, {
+      ...req.body,
+      candidate_name,
+      course_or_domain
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Issued document updated successfully',
+      data: doc
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // 2. Get All Certificates
 export const getCertificates = async (req, res, next) => {
   try {

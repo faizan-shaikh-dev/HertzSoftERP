@@ -104,7 +104,8 @@ export default function CertificateModal({
   onSuccess, 
   initialCandidate = null,
   initialDocType = null,
-  allowedDocTypes = null
+  allowedDocTypes = null,
+  editingCertificate = null
 }) {
   const mounted = useSyncExternalStore(
     subscribeToNothing,
@@ -112,13 +113,18 @@ export default function CertificateModal({
     getServerMountedSnapshot
   );
 
+  const editingIntern = Boolean(editingCertificate && (
+    editingCertificate.employee_type === 'Intern'
+    || editingCertificate.document_type?.startsWith('Internship')
+    || editingCertificate.certificate_number?.startsWith('HRI')
+  ));
   const activeDocTypes = allowedDocTypes && Array.isArray(allowedDocTypes) && allowedDocTypes.length > 0
     ? allowedDocTypes
-    : (initialCandidate?.type === 'Intern'
+    : (initialCandidate?.type === 'Intern' || editingIntern
         ? ['Internship Offer Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']
         : DOCUMENT_TYPES);
 
-  const isInternModalOnly = initialCandidate?.type === 'Intern' || (activeDocTypes.some(t => t.startsWith('Internship')) && !activeDocTypes.includes('Offer Letter'));
+  const isInternModalOnly = initialCandidate?.type === 'Intern' || editingIntern || (activeDocTypes.some(t => t.startsWith('Internship')) && !activeDocTypes.includes('Offer Letter'));
   const isStaffModalOnly = !isInternModalOnly && !activeDocTypes.some(t => t.startsWith('Internship'));
 
   const [documentType, setDocumentType] = useState(initialDocType && activeDocTypes.includes(initialDocType) ? initialDocType : activeDocTypes[0]);
@@ -151,25 +157,29 @@ export default function CertificateModal({
 
   useEffect(() => {
     if (isOpen) {
-      const activeDoc = initialDocType && activeDocTypes.includes(initialDocType)
+      const activeDoc = editingCertificate?.document_type && activeDocTypes.includes(editingCertificate.document_type)
+        ? editingCertificate.document_type
+        : initialDocType && activeDocTypes.includes(initialDocType)
         ? initialDocType
         : activeDocTypes[0];
       // Reset the form when the modal opens or its selected employee/document changes.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDocumentType(activeDoc);
       
-      setCandidateName(initialCandidate?.name || '');
-      setCandidateEmail(initialCandidate?.email || initialCandidate?.personal_email || '');
-      setCandidatePhone(initialCandidate?.phone || '');
+      setCandidateName(editingCertificate?.candidate_name ?? initialCandidate?.name ?? '');
+      setCandidateEmail(editingCertificate?.candidate_email ?? initialCandidate?.email ?? initialCandidate?.personal_email ?? '');
+      setCandidatePhone(editingCertificate?.candidate_phone ?? initialCandidate?.phone ?? '');
       
       // Address
-      const empAddr = initialCandidate?.address 
-        ? (initialCandidate?.city ? `${initialCandidate.address}, ${initialCandidate.city}` : initialCandidate.address)
-        : '60, Tandel Street North, Badrunnisa Bldg, 1st Floor, Flat No. 13, Siddhi Mohalla, Dongri, Mumbai: 400 009';
+      const empAddr = editingCertificate
+        ? (editingCertificate.address || '')
+        : initialCandidate?.address
+          ? (initialCandidate?.city ? `${initialCandidate.address}, ${initialCandidate.city}` : initialCandidate.address)
+          : '60, Tandel Street North, Badrunnisa Bldg, 1st Floor, Flat No. 13, Siddhi Mohalla, Dongri, Mumbai: 400 009';
       setAddress(empAddr);
 
       // Domain / Designation
-      const initDesig = initialCandidate?.designation || '';
+      const initDesig = editingCertificate?.course_or_domain || initialCandidate?.designation || '';
       if (initDesig && DOMAIN_OPTIONS.includes(initDesig)) {
         setCourseOrDomain(initDesig);
         setCustomDomain('');
@@ -181,38 +191,48 @@ export default function CertificateModal({
         setCustomDomain('');
       }
       
-      setStartDate(initialCandidate?.joining_date ? initialCandidate.joining_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
-      setEndDate(initialCandidate?.internship_end_date ? initialCandidate.internship_end_date.slice(0, 10) : (activeDoc === 'Memo' ? '' : new Date().toISOString().slice(0, 10)));
-      setIssueDate(new Date().toISOString().slice(0, 10));
+      setStartDate(editingCertificate
+        ? (editingCertificate.start_date?.slice(0, 10) || '')
+        : (initialCandidate?.joining_date?.slice(0, 10) || new Date().toISOString().slice(0, 10)));
+      setEndDate(editingCertificate
+        ? (editingCertificate.end_date?.slice(0, 10) || '')
+        : (initialCandidate?.internship_end_date?.slice(0, 10) || (activeDoc === 'Memo' ? '' : new Date().toISOString().slice(0, 10))));
+      setIssueDate(editingCertificate?.issue_date?.slice(0, 10) || new Date().toISOString().slice(0, 10));
       setPerformanceRating(
-        activeDoc === 'Memo'
+        editingCertificate?.performance_rating || (activeDoc === 'Memo'
           ? MEMO_CATEGORIES[0]
           : activeDoc === 'Appreciation Letter'
           ? APPRECIATION_CATEGORIES[0]
           : activeDoc === 'Termination Letter'
           ? TERMINATION_CATEGORIES[0]
-          : 'Excellent (A)'
+          : 'Excellent (A)')
       );
       
-      const monSalary = initialCandidate?.salary_monthly || initialCandidate?.stipend_monthly || '';
+      const monSalary = editingCertificate
+        ? (editingCertificate.stipend ?? '')
+        : (initialCandidate?.salary_monthly ?? initialCandidate?.stipend_monthly ?? '');
       setStipend(monSalary);
-      if (monSalary) {
+      if (editingCertificate) {
+        setAnnualCtc(editingCertificate.annual_ctc == null ? '' : String(editingCertificate.annual_ctc));
+      } else if (monSalary) {
         setAnnualCtc(String(Math.round(Number(monSalary) * 12)));
       } else {
         setAnnualCtc('720000');
       }
 
-      setProbationMonths(activeDoc.startsWith('Internship')
+      setProbationMonths(editingCertificate?.probation_months ?? (activeDoc.startsWith('Internship')
         ? getCandidateInternshipMonths(initialCandidate)
-        : (initialCandidate?.probation_period_months || 6));
-      setExperienceYears(3);
-      setReportingLocation(activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India');
-      setSubject('');
-      setObservation('');
-      setRolesResponsibilities('');
+        : (initialCandidate?.probation_period_months || 6)));
+      setExperienceYears(editingCertificate?.experience_years ?? 3);
+      setReportingLocation(editingCertificate?.reporting_location || (activeDoc.startsWith('Internship') ? 'Dongri, Mumbai, India' : 'Sandhurst Road (Mumbai City), India'));
+      setSubject(editingCertificate?.subject || '');
+      setObservation(editingCertificate?.observation || '');
+      setRolesResponsibilities(editingCertificate?.roles_responsibilities || '');
 
       setError('');
-      setSelectedEmployeeId(initialCandidate?.id ? String(initialCandidate.id) : '');
+      setSelectedEmployeeId(editingCertificate
+        ? (editingCertificate.employee_id ? String(editingCertificate.employee_id) : '')
+        : (initialCandidate?.id ? String(initialCandidate.id) : ''));
 
       // Load employees list
       employeeService.getEmployees().then(res => {
@@ -222,7 +242,7 @@ export default function CertificateModal({
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, initialCandidate?.id, initialDocType]);
+  }, [isOpen, initialCandidate?.id, initialDocType, editingCertificate?.id]);
 
   // Handle document type changes with strict eligibility check
   const handleDocTypeChange = (newType) => {
@@ -380,8 +400,12 @@ export default function CertificateModal({
         roles_responsibilities: rolesResponsibilities.trim() || null
       };
 
-      const res = await certificateService.issueCertificate(payload);
-      toast.success(`${documentType} issued successfully! (${res.data?.certificate_number || ''})`);
+      const res = editingCertificate
+        ? await certificateService.updateCertificate(editingCertificate.id, payload)
+        : await certificateService.issueCertificate(payload);
+      toast.success(editingCertificate
+        ? `${documentType} details updated successfully.`
+        : `${documentType} issued successfully! (${res.data?.certificate_number || ''})`);
 
       if (onSuccess) onSuccess(res.data);
       onClose();
@@ -423,10 +447,14 @@ export default function CertificateModal({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-text-primary tracking-tight m-0">
-                {isInternModalOnly ? 'Issue Intern Document' : isStaffModalOnly ? 'Issue Staff Official Document' : 'Issue Official Document'}
+                {editingCertificate
+                  ? 'Edit Issued Document'
+                  : isInternModalOnly ? 'Issue Intern Document' : isStaffModalOnly ? 'Issue Staff Official Document' : 'Issue Official Document'}
               </h3>
               <p className="text-xs text-text-secondary mt-0.5">
-                {isInternModalOnly 
+                {editingCertificate
+                  ? `Update ${editingCertificate.document_type} details without changing its verification number.`
+                  : isInternModalOnly
                   ? 'Generate Internship Offer, Experience, Memo, Appreciation & Termination notices' 
                   : 'Generate authenticated Offer Letters, Agreements, Memos & Certificates'}
               </p>
@@ -460,6 +488,7 @@ export default function CertificateModal({
             <select
               value={documentType}
               onChange={(e) => handleDocTypeChange(e.target.value)}
+              disabled={Boolean(editingCertificate)}
               className="w-full px-3.5 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition cursor-pointer font-bold"
             >
               {activeDocTypes.map((dt) => (
@@ -1162,7 +1191,9 @@ export default function CertificateModal({
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
-                    {documentType === 'Offer Letter'
+                    {editingCertificate
+                      ? 'Save Document Changes'
+                      : documentType === 'Offer Letter'
                       ? 'Generate 9-Page Staff Offer Letter'
                       : documentType === 'Internship Offer Letter'
                       ? 'Generate 8-Page Internship Offer Letter'

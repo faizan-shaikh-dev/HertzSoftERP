@@ -10,7 +10,7 @@ import certificateService from '@/services/certificateService';
 import { CertificateModal, CertificatePreviewModal } from '@/components/modals';
 import {
   ArrowLeft, Award, CalendarDays, Clock3, Eye, FilePlus2, FileText,
-  GraduationCap, Loader2, Mail, MapPin, Phone, RefreshCw, UserRound
+  GraduationCap, Loader2, Mail, MapPin, Pencil, Phone, RefreshCw, UserRound
 } from 'lucide-react';
 
 const dateLabel = (value) => {
@@ -46,6 +46,7 @@ function PersonnelProfileContent() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [editingCertificate, setEditingCertificate] = useState(null);
   const [previewDocument, setPreviewDocument] = useState(null);
   const isIntern = person?.type === 'Intern';
 
@@ -198,6 +199,9 @@ function PersonnelProfileContent() {
                           <td className="px-4 py-3 text-[#71869B]">{document.start_date || document.end_date ? `${dateLabel(document.start_date)} – ${dateLabel(document.end_date)}` : '—'}</td>
                           <td className="px-4 py-3"><span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">{document.status || 'Issued'}</span></td>
                           <td className="px-4 py-3 text-right">
+                            <button type="button" onClick={() => setEditingCertificate(document)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFEAF2] bg-white px-2.5 py-1.5 font-bold text-[#19324D] hover:bg-[#F4F8FC]">
+                              <Pencil className="h-3.5 w-3.5" /> Edit
+                            </button>
                             <button type="button" onClick={() => setPreviewDocument(document)} className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFEAF2] bg-white px-2.5 py-1.5 font-bold text-[#0077B6] hover:bg-[#EAF3FB]">
                               <Eye className="h-3.5 w-3.5" /> Preview
                             </button>
@@ -214,10 +218,14 @@ function PersonnelProfileContent() {
       </div>
 
       <CertificateModal
-        isOpen={issueOpen}
-        onClose={() => setIssueOpen(false)}
+        isOpen={issueOpen || Boolean(editingCertificate)}
+        editingCertificate={editingCertificate}
+        onClose={() => {
+          setIssueOpen(false);
+          setEditingCertificate(null);
+        }}
         initialCandidate={person}
-        initialDocType={isIntern ? 'Internship Offer Letter' : 'Offer Letter'}
+        initialDocType={editingCertificate?.document_type || (isIntern ? 'Internship Offer Letter' : 'Offer Letter')}
         allowedDocTypes={isIntern
           ? ['Internship Offer Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']
           : ['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']}
