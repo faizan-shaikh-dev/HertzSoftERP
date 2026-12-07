@@ -564,16 +564,22 @@ export const getCertificateHtml = async (id) => {
       font-size: 13px;
       line-height: 1.42;
       color: #000000;
-      text-align: justify;
+      text-align: left;
     }
 
     .p-indent {
-      text-indent: 28px;
+      text-indent: 0;
       margin: 0 0 8px 0;
     }
 
     p {
       margin: 0 0 8px 0;
+    }
+
+    .page-content p {
+      text-align: justify;
+      text-align-last: left;
+      text-indent: 0;
     }
 
     .meta-row {
@@ -634,8 +640,15 @@ export const getCertificateHtml = async (id) => {
 
     .acceptance-sign-grid {
       display: flex;
-      align-items: flex-start;
+      align-items: flex-end;
       width: 100%;
+    }
+
+    .candidate-sign-space {
+      width: 82%;
+      height: 12mm;
+      border-bottom: 1px solid #000000;
+      margin-bottom: 3mm;
     }
 
     .candidate-sign-col {
@@ -643,7 +656,23 @@ export const getCertificateHtml = async (id) => {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
+      justify-content: flex-end;
       min-width: 200px;
+    }
+
+    .acceptance-section .candidate-sign-col,
+    .acceptance-section .meta-sign-col {
+      min-height: 24mm;
+    }
+
+    .annexure-acceptance-sign-grid {
+      min-height: 34mm;
+      margin-top: 24mm !important;
+    }
+
+    .annexure-acceptance-sign-grid .candidate-sign-col,
+    .annexure-acceptance-sign-grid .meta-sign-col {
+      min-height: 34mm;
     }
 
     .candidate-sign-name {
@@ -667,6 +696,7 @@ export const getCertificateHtml = async (id) => {
       margin-right: 28mm;
       display: flex;
       flex-direction: column;
+      justify-content: flex-end;
       min-width: 160px;
     }
 
@@ -893,6 +923,7 @@ export const getCertificateHtml = async (id) => {
               <p class="acceptance-note">I have read, understood, and accept the above-mentioned terms.</p>
               <div class="acceptance-sign-grid">
                 <div class="candidate-sign-col">
+                  <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
@@ -1212,8 +1243,9 @@ export const getCertificateHtml = async (id) => {
 
               <p style="margin-top: 20px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
-              <div class="acceptance-sign-grid" style="margin-top: 18px;">
+              <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 18px;">
                 <div class="candidate-sign-col">
+                  <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
@@ -1242,8 +1274,9 @@ export const getCertificateHtml = async (id) => {
 
             <p style="margin-top: 18px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
 
-            <div class="acceptance-sign-grid" style="margin-top: 24px;">
+            <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 24px;">
               <div class="candidate-sign-col">
+                <div class="candidate-sign-space"></div>
                 <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                 <div class="candidate-sign-label">Signature</div>
               </div>
@@ -1671,6 +1704,7 @@ export const getCertificateHtml = async (id) => {
               <p class="acceptance-note">I have read, understood and accept the above-mentioned terms.</p>
               <div class="acceptance-sign-grid">
                 <div class="candidate-sign-col">
+                  <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
@@ -1892,8 +1926,9 @@ export const getCertificateHtml = async (id) => {
 
               <p style="margin-top: 16px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
-              <div class="acceptance-sign-grid" style="margin-top: 18px;">
+              <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 18px;">
                 <div class="candidate-sign-col">
+                  <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                   <div class="candidate-sign-label">Signature</div>
                 </div>
@@ -1923,8 +1958,9 @@ export const getCertificateHtml = async (id) => {
 
             <p style="margin-top: 20px; font-weight: 600;">This offer letter is valid subject to the verification of details provided by the candidate.</p>
 
-            <div class="acceptance-sign-grid" style="margin-top: 24px;">
+            <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 24px;">
               <div class="candidate-sign-col">
+                <div class="candidate-sign-space"></div>
                 <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
                 <div class="candidate-sign-label">Signature</div>
               </div>
@@ -2300,7 +2336,7 @@ export const getCertificateHtml = async (id) => {
           .meta { font-size: 12px; color: #475569; text-align: right; }
           .title-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; padding: 4px 12px; border-radius: 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; border: 1px solid #bfdbfe; }
           .salutation { font-size: 15px; font-weight: 700; margin-bottom: 15px; }
-          .content { font-size: 14px; margin-bottom: 16px; text-align: justify; }
+          .content { font-size: 14px; margin-bottom: 16px; text-align: justify; text-align-last: left; }
           .highlight { font-weight: 700; color: #1e3a8a; }
           .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin: 20px 0; font-size: 13px; }
           .info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
