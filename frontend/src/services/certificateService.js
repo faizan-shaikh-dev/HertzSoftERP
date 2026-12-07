@@ -32,6 +32,12 @@ export const certificateService = {
     return response.data;
   },
 
+  // Send the issued HR document with its generated PDF attached
+  sendCertificateEmail: async (id) => {
+    const response = await api.post(`/certificates/${id}/email`);
+    return response.data;
+  },
+
   // 6. Delete an Issued Certificate or Document
   deleteCertificate: async (id) => {
     const response = await api.delete(`/certificates/${id}`);

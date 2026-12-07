@@ -9,6 +9,7 @@ router.get('/verify/:serial_no', certController.verifyCertificate);
 
 //Protected routes
 router.post('/', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.issueCertificate);
+router.post('/:id/email', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.emailCertificate);
 router.get('/', authenticateToken, certController.getCertificates);
 router.get('/:id', authenticateToken, certController.getCertificateById);
 router.delete('/:id', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.deleteCertificate);

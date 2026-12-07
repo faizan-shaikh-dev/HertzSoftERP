@@ -1,4 +1,5 @@
 import * as certService from './certificate.service.js';
+import { sendCertificateEmail } from './certificateEmail.service.js';
 
 // 1. Issue Certificate / Offer Letter
 export const issueCertificate = async (req, res, next) => {
@@ -97,6 +98,19 @@ export const previewCertificateHtml = async (req, res, next) => {
     res.setHeader('Content-Security-Policy', "frame-ancestors *");
     res.setHeader('Content-Type', 'text/html');
     return res.send(html);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const emailCertificate = async (req, res, next) => {
+  try {
+    const result = await sendCertificateEmail(req.params.id, req.user?.id || null);
+    return res.status(200).json({
+      success: true,
+      message: 'Document email sent with PDF attachment.',
+      data: result
+    });
   } catch (error) {
     next(error);
   }

@@ -12,7 +12,8 @@ import {
   ExternalLink, 
   Award, 
   Check, 
-  Loader2 
+  Loader2,
+  Send
 } from 'lucide-react';
 
 export default function CertificatePreviewModal({ isOpen, onClose, certificate = null }) {
@@ -20,6 +21,7 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
   const [copied, setCopied] = useState(false);
   const [htmlDoc, setHtmlDoc] = useState('');
   const [docLoading, setDocLoading] = useState(true);
+  const [sendingEmail, setSendingEmail] = useState(false);
   const iframeRef = useRef(null);
 
   useEffect(() => {
@@ -74,6 +76,29 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
     window.setTimeout(() => URL.revokeObjectURL(previewObjectUrl), 60_000);
   };
 
+  const handleSendEmail = async () => {
+    if (!certificate.candidate_email) {
+      toast.error('This document has no recipient email address.');
+      return;
+    }
+    const isIntern = certificate.employee_type === 'Intern' || String(certificate.certificate_number || '').startsWith('HRI');
+    const confirmed = window.confirm(
+      `Send ${certificate.document_type} PDF to ${certificate.candidate_email}?\n\nThe message will be tailored for this ${isIntern ? 'intern' : 'core staff'} document.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setSendingEmail(true);
+      const result = await certificateService.sendCertificateEmail(certificate.id);
+      toast.success(`PDF email sent to ${result?.data?.recipient || certificate.candidate_email}.`);
+    } catch (err) {
+      const message = err?.response?.data?.error?.message || err?.response?.data?.message || err.message;
+      toast.error(message || 'Could not send the document email.');
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-900/65 backdrop-blur-sm animate-in fade-in duration-150">
       <div 
@@ -105,6 +130,15 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleSendEmail}
+              disabled={sendingEmail || !certificate.candidate_email}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[#0b8a62] hover:bg-[#087452] rounded-lg shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
+              title={certificate.candidate_email ? `Send PDF to ${certificate.candidate_email}` : 'Recipient email is unavailable'}
+            >
+              {sendingEmail ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{sendingEmail ? 'Sending…' : 'Send PDF Email'}</span>
+            </button>
             <GmailComposeButton
               recipient={certificate.candidate_email}
               subject={`${certificate.document_type} - ${certificate.certificate_number || ''}`}

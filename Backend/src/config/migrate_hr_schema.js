@@ -61,10 +61,27 @@ CREATE TABLE IF NOT EXISTS employees (
   INDEX idx_emp_code (employee_code),
   INDEX idx_emp_department (department)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+`;
+
+const certificateEmailLogSql = `
+CREATE TABLE IF NOT EXISTS certificate_email_logs (
+  id CHAR(36) PRIMARY KEY DEFAULT (UUID()),
+  certificate_id CHAR(36) NOT NULL,
+  recipient_email VARCHAR(255) NOT NULL,
+  subject VARCHAR(255) NOT NULL,
+  delivery_status ENUM('Sent', 'Failed') NOT NULL,
+  error_message TEXT NULL,
+  sent_by CHAR(36) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_certificate_email_logs_certificate (certificate_id),
+  INDEX idx_certificate_email_logs_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 `;
 
   try {
     await pool.query(sql);
+    await pool.query(certificateEmailLogSql);
     const [columns] = await pool.query(
       `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'employees' AND COLUMN_NAME = 'qualification_status'`
