@@ -555,31 +555,44 @@ export const getCertificateHtml = async (id) => {
     .page-content {
       position: relative;
       z-index: 1;
-      padding: 48mm 18mm 25mm 18mm;
+      padding: 44mm 18mm 25mm 18mm;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
       height: 100%;
       box-sizing: border-box;
-      font-size: 13px;
-      line-height: 1.42;
+      font-size: 12.6px;
+      line-height: 1.4;
       color: #000000;
       text-align: left;
+      overflow-wrap: break-word;
+      word-break: normal;
     }
 
     .p-indent {
       text-indent: 0;
-      margin: 0 0 8px 0;
+      margin: 0 0 7px 0;
     }
 
     p {
-      margin: 0 0 8px 0;
+      margin: 0 0 7px 0;
     }
 
-    .page-content p {
+    .page-content p,
+    .page-content li {
       text-align: justify;
+      text-justify: inter-word;
       text-align-last: left;
       text-indent: 0;
+      overflow-wrap: break-word;
+    }
+
+    .page-content .meta-row,
+    .page-content .candidate-address-box,
+    .page-content .acceptance-note,
+    .page-content .no-justify {
+      text-align: left !important;
+      text-align-last: left !important;
     }
 
     .meta-row {
@@ -587,53 +600,53 @@ export const getCertificateHtml = async (id) => {
       justify-content: space-between;
       font-weight: 700;
       font-size: 13.5px;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
       color: #000000;
     }
 
     .candidate-address-box {
-      font-size: 13px;
+      font-size: 12.8px;
       line-height: 1.35;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       color: #000000;
     }
 
     .subject-heading {
-      font-size: 14px;
+      font-size: 13.8px;
       font-weight: 700;
-      text-align: center;
-      margin: 10px 0;
+      text-align: center !important;
+      margin: 9px 0;
       color: #000000;
     }
 
     .clause-heading {
       font-size: 15.5px;
       font-weight: 800;
-      text-align: center;
+      text-align: center !important;
       letter-spacing: 0.5px;
-      margin: 0 0 14px 0;
+      margin: 0 0 12px 0;
       color: #000000;
     }
 
     .bullet-list {
-      margin: 2px 0 10px 20px;
+      margin: 2px 0 8px 20px;
       padding: 0;
     }
 
     .bullet-list li {
-      margin-bottom: 4px;
-      line-height: 1.4;
+      margin-bottom: 3.5px;
+      line-height: 1.38;
     }
 
     .acceptance-section {
       margin-top: auto;
-      padding-top: 14px;
-      padding-bottom: 3mm;
+      padding-top: 8px;
+      padding-bottom: 2mm;
     }
 
     .acceptance-note {
-      margin: 0 0 16px 0;
-      font-size: 13px;
+      margin: 0 0 8px 0;
+      font-size: 12.6px;
       line-height: 1.4;
       color: #000000;
     }
@@ -646,9 +659,9 @@ export const getCertificateHtml = async (id) => {
 
     .candidate-sign-space {
       width: 82%;
-      height: 12mm;
+      height: 9mm;
       border-bottom: 1px solid #000000;
-      margin-bottom: 3mm;
+      margin-bottom: 2mm;
     }
 
     .candidate-sign-col {
@@ -662,17 +675,17 @@ export const getCertificateHtml = async (id) => {
 
     .acceptance-section .candidate-sign-col,
     .acceptance-section .meta-sign-col {
-      min-height: 24mm;
+      min-height: 16mm;
     }
 
     .annexure-acceptance-sign-grid {
-      min-height: 34mm;
-      margin-top: 24mm !important;
+      min-height: 20mm;
+      margin-top: 10mm !important;
     }
 
     .annexure-acceptance-sign-grid .candidate-sign-col,
     .annexure-acceptance-sign-grid .meta-sign-col {
-      min-height: 34mm;
+      min-height: 20mm;
     }
 
     .candidate-sign-name {
@@ -780,7 +793,7 @@ export const getCertificateHtml = async (id) => {
     }
 
     .ceo-stamp-img {
-      height: 52px;
+      height: 48px;
       display: block;
       margin: 2px 0;
     }
@@ -826,10 +839,13 @@ export const getCertificateHtml = async (id) => {
     }
 
     @media print {
-      body {
+      html, body {
         background: none !important;
+        background-color: #ffffff !important;
         padding: 0 !important;
         margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
       .page {
         margin: 0 !important;
@@ -838,10 +854,15 @@ export const getCertificateHtml = async (id) => {
         height: 297mm !important;
         min-height: 297mm !important;
         max-height: 297mm !important;
+        overflow: hidden !important;
+        position: relative !important;
+        break-after: page !important;
         page-break-after: always !important;
+        break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
       .page:last-child {
+        break-after: auto !important;
         page-break-after: auto !important;
       }
       .letterhead-bg {
@@ -1085,7 +1106,7 @@ export const getCertificateHtml = async (id) => {
 
             <p style="margin-top: 25px;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
 
-            <p><strong>Place: MUMBAI</strong><br>
+            <p class="no-justify"><strong>Place: MUMBAI</strong><br>
             <strong>Date: _______________________</strong></p>
 
             <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-top: 28px; font-size: 13px; line-height: 1.5;">
@@ -1234,16 +1255,16 @@ export const getCertificateHtml = async (id) => {
               </tbody>
             </table>
 
-            <div style="margin-top: 25px;">
+            <div style="margin-top: 14px;">
               <p><strong>Note:</strong></p>
-              <ol style="margin: 0 0 16px 20px; padding: 0;">
-                <li style="margin-bottom: 6px;">All documents should be submitted not later than 10 days from the date of joining, failing which will be considered as non-compliance.</li>
+              <ol style="margin: 0 0 10px 20px; padding: 0;">
+                <li style="margin-bottom: 5px;">All documents should be submitted not later than 10 days from the date of joining, failing which will be considered as non-compliance.</li>
                 <li>All documents should be self-attested Photocopy. Medical Certificate should be submitted Original.</li>
               </ol>
 
-              <p style="margin-top: 20px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
+              <p style="margin-top: 12px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
-              <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 18px;">
+              <div class="acceptance-sign-grid annexure-acceptance-sign-grid">
                 <div class="candidate-sign-col">
                   <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
@@ -1836,30 +1857,30 @@ export const getCertificateHtml = async (id) => {
 
             <p><strong>15) Background Check &amp; Medical Fitness Certificate:</strong></p>
             <p>The Intern\'s appointment is subject to the fulfillment of the following conditions:</p>
-            <div style="margin-left: 15px; margin-bottom: 12px;">
+            <div style="margin-left: 15px; margin-bottom: 8px;">
               <p>i) <strong>Acquisition of a Medical Fitness Certificate:</strong> The medical certificate must be issued by a qualified medical practitioner holding at least an M.B.B.S. Degree and registered with the Medical Council of India. The certificate\'s issuance date should not exceed one year from the date of application. Please refer to the attached email for the certificate format.</p>
               <p>ii) <strong>Completion of Background Checks:</strong> This includes verifying the Intern\'s application materials, education, and employment history.</p>
               <p>iii) Additionally, the Intern\'s employment is contingent upon their ability to work for the Company without any restrictions, such as being free from non-compete obligations or other restrictive clauses from previous employment.</p>
             </div>
 
-            <p style="margin-top: 18px;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
+            <p style="margin-top: 10px;"><strong>IN WITNESS WHEREOF</strong> the parties hereto have hereunto set and subscribed their respective hands to this writing on the day, month and year herein mentioned below.</p>
 
-            <div style="margin-bottom: 20px; font-size: 13.5px; line-height: 1.5;">
+            <div class="no-justify" style="margin-bottom: 12px; font-size: 13px; line-height: 1.5;">
               <strong>Place: MUMBAI</strong><br>
               <strong>Date: _______________________</strong>
             </div>
 
-            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-bottom: 34px; font-size: 13px; line-height: 1.5;">
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; margin-bottom: 18px; font-size: 12.8px; line-height: 1.45;">
               <div><strong>FOR THE COMPANY</strong><br>M/s. HERTZSOFT TECHNOLOGIES PVT. LTD.<br><strong>MR. TAHSEEN S. GHATTE</strong><br>CEO, M/s. Hertzsoft Technologies Pvt. Ltd.</div>
-              <div style="min-height: 95px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;">
-                ${stampSrc ? `<img src="${stampSrc}" style="max-height: 65px; max-width: 100%; object-fit: contain; margin: 0 auto 5px;" alt="Official Company Seal" />` : ''}
+              <div style="min-height: 80px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;">
+                ${stampSrc ? `<img src="${stampSrc}" style="max-height: 58px; max-width: 100%; object-fit: contain; margin: 0 auto 4px;" alt="Official Company Seal" />` : ''}
                 <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Authorized Signature &amp; Seal</strong></div>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; font-size: 13px; line-height: 1.5;">
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 28px; align-items: end; font-size: 12.8px; line-height: 1.45;">
               <div><strong>INTERN</strong><br><strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong><br>Witness: ______________________________</div>
-              <div style="min-height: 58px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center;">
+              <div style="min-height: 46px; display: flex; flex-direction: column; justify-content: flex-end; text-align: center;">
                 <div style="width: 100%; border-top: 1px solid #111; padding-top: 4px;"><strong>Intern Signature</strong></div>
               </div>
             </div>
@@ -1917,16 +1938,16 @@ export const getCertificateHtml = async (id) => {
               </tbody>
             </table>
 
-            <div style="margin-top: 20px;">
+            <div style="margin-top: 14px;">
               <p><strong>Note:</strong></p>
-              <ol style="margin: 0 0 14px 20px; padding: 0;">
+              <ol style="margin: 0 0 10px 20px; padding: 0;">
                 <li style="margin-bottom: 5px;">All documents should be submitted not later than 10 days from the date of joining, failing which this will be considered as non-compliance.</li>
                 <li>All documents should be self-attested Photocopy. Medical Certificate should be submitted Original.</li>
               </ol>
 
-              <p style="margin-top: 16px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
+              <p style="margin-top: 12px;">I <strong>${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</strong> acknowledge and agree to submit all required documents within 10 days of my joining date. Furthermore, I affirm that all submitted documents will be accurate and truthful.</p>
 
-              <div class="acceptance-sign-grid annexure-acceptance-sign-grid" style="margin-top: 18px;">
+              <div class="acceptance-sign-grid annexure-acceptance-sign-grid">
                 <div class="candidate-sign-col">
                   <div class="candidate-sign-space"></div>
                   <div class="candidate-sign-name">${genderHonorificUpper} ${cleanCandidateName.toUpperCase()}</div>
@@ -2336,7 +2357,7 @@ export const getCertificateHtml = async (id) => {
           .meta { font-size: 12px; color: #475569; text-align: right; }
           .title-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; padding: 4px 12px; border-radius: 4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; border: 1px solid #bfdbfe; }
           .salutation { font-size: 15px; font-weight: 700; margin-bottom: 15px; }
-          .content { font-size: 14px; margin-bottom: 16px; text-align: justify; text-align-last: left; }
+          .content { font-size: 14px; margin-bottom: 16px; text-align: justify; text-justify: inter-word; text-align-last: left; overflow-wrap: break-word; }
           .highlight { font-weight: 700; color: #1e3a8a; }
           .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin: 20px 0; font-size: 13px; }
           .info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
