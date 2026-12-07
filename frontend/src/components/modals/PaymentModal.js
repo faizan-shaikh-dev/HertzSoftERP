@@ -503,7 +503,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
             </button>
             <button
               type="submit"
-              disabled={loading || (!activeProject && !selectedProjectId)}
+              disabled={loading || (!activeProject && !selectedProjectId && !invoiceNumber.trim())}
               className="px-6 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
