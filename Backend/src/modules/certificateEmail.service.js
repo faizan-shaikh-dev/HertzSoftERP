@@ -8,21 +8,73 @@ const escapeHtml = (value = '') => String(value)
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
 
-const documentSummary = (documentType, isIntern) => {
-  const subjectNames = {
-    'Offer Letter': 'Your offer letter',
-    'Internship Offer Letter': 'Your internship offer letter',
-    'Experience Letter': 'Your experience letter',
-    'Internship Experience Letter': 'Your internship experience letter',
-    'Appraisal Letter': 'Your appraisal letter',
-    'Employment Letter': 'Your employment confirmation letter',
-    Memo: 'An official memorandum',
-    'Appreciation Letter': 'Your appreciation letter',
-    'Termination Letter': 'An official employment notice'
-  };
-  const detail = subjectNames[documentType] || `Your ${String(documentType || 'official').toLowerCase()}`;
+const DOCUMENT_EMAIL_TEMPLATES = {
+  'Offer Letter': {
+    subject: 'Employment Offer Letter',
+    message: (role) => `We are pleased to share your employment offer${role ? ` for the ${role} role` : ''}. Please review the attached offer letter and its terms, and contact Human Resources if you need clarification.`
+  },
+  'Internship Offer Letter': {
+    subject: 'Internship Offer Letter',
+    message: (role) => `We are pleased to share your internship offer${role ? ` for the ${role} role` : ''}. Please review the attached offer letter and internship terms, and contact Human Resources if you have questions.`
+  },
+  'Experience Letter': {
+    subject: 'Employment Experience Letter',
+    message: () => 'Please find your employment experience letter attached. Review the employment details and contact Human Resources if you need any correction.'
+  },
+  'Internship Experience Letter': {
+    subject: 'Internship Experience Letter',
+    message: () => 'Please find your internship experience letter attached. Review the internship details and contact Human Resources if you need any correction.'
+  },
+  'Appraisal Letter': {
+    subject: 'Performance Appraisal Letter',
+    message: () => 'Please find your performance appraisal letter attached. It contains the appraisal and compensation details for your records. Contact Human Resources if you need clarification.'
+  },
+  'Employment Letter': {
+    subject: 'Employment Confirmation Letter',
+    message: () => 'Please find your employment confirmation letter attached for your records. Contact Human Resources if you need any clarification.'
+  },
+  Memo: {
+    subject: (isIntern) => isIntern ? 'Internship Memorandum' : 'Official Staff Memorandum',
+    message: (_role, isIntern) => `Please find the official memorandum attached to your ${isIntern ? 'internship' : 'employment'} records. Kindly review its contents and contact Human Resources if you need clarification.`
+  },
+  'Appreciation Letter': {
+    subject: 'Appreciation Letter',
+    message: (_role, isIntern) => `Please find your appreciation letter attached. We appreciate your contribution during your ${isIntern ? 'internship' : 'employment'} and are sharing this letter for your records.`
+  },
+  'Termination Letter': {
+    subject: (isIntern) => isIntern ? 'Internship Termination Notice' : 'Employment Termination Notice',
+    message: (_role, isIntern) => `Please find the official ${isIntern ? 'internship' : 'employment'} notice attached. Kindly review the effective and last working dates, and contact Human Resources regarding any questions or required handover.`
+  }
+};
+
+const buildDocumentEmail = ({ documentType, serial, candidateName, role, isIntern }) => {
+  const template = DOCUMENT_EMAIL_TEMPLATES[documentType];
   const context = isIntern ? 'internship records' : 'employment records';
-  return { detail, context };
+  const detail = documentType || 'Official Document';
+  const message = template?.message(role, isIntern)
+    || `Please find the attached ${detail.toLowerCase()} issued by Hertzsoft Technologies for your ${context}. Contact Human Resources if you have any questions.`;
+  const subjectLabel = typeof template?.subject === 'function' ? template.subject(isIntern) : template?.subject;
+  const subject = `${subjectLabel || detail} | ${serial}`;
+  const name = candidateName || (isIntern ? 'Intern' : 'Team Member');
+  const text = [
+    `Dear ${name},`,
+    '',
+    message,
+    '',
+    `Document reference: ${serial}`,
+    '',
+    'Regards,',
+    'Human Resources',
+    'Hertzsoft Technologies Pvt. Ltd.'
+  ].join('\n');
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#19324D;line-height:1.6;max-width:640px">
+      <p>Dear ${escapeHtml(name)},</p>
+      <p>${escapeHtml(message)}</p>
+      <p><strong>Document reference:</strong> ${escapeHtml(serial)}</p>
+      <p>Regards,<br /><strong>Human Resources</strong><br />Hertzsoft Technologies Pvt. Ltd.</p>
+    </div>`;
+  return { subject, text, html };
 };
 
 const logDelivery = async ({ certificateId, recipient, subject, status, errorMessage, userId }) => {
@@ -52,30 +104,13 @@ export const sendCertificateEmail = async (certificateId, userId = null) => {
   const serial = certificate.certificate_number || certificateId;
   const isIntern = certificate.employee_type === 'Intern' || String(serial).startsWith('HRI');
   const recipientType = isIntern ? 'Intern' : 'Core Staff';
-  const { detail, context } = documentSummary(documentType, isIntern);
-  const subject = `${documentType} | ${serial}`;
-  const plainText = [
-    `Dear ${certificate.candidate_name || (isIntern ? 'Intern' : 'Team Member')},`,
-    '',
-    `Please find attached ${detail.toLowerCase()} issued by Hertzsoft Technologies.`,
-    `Document reference: ${serial}`,
-    `This document is provided for your ${context}.`,
-    '',
-    'Please contact Human Resources if you have any questions.',
-    '',
-    'Regards,',
-    'Human Resources',
-    'Hertzsoft Technologies Pvt. Ltd.'
-  ].join('\n');
-  const htmlBody = `
-    <div style="font-family:Arial,sans-serif;color:#19324D;line-height:1.6;max-width:640px">
-      <p>Dear ${escapeHtml(certificate.candidate_name || (isIntern ? 'Intern' : 'Team Member'))},</p>
-      <p>Please find attached ${escapeHtml(detail.toLowerCase())} issued by Hertzsoft Technologies.</p>
-      <p><strong>Document reference:</strong> ${escapeHtml(serial)}<br />
-      This document is provided for your ${escapeHtml(context)}.</p>
-      <p>Please contact Human Resources if you have any questions.</p>
-      <p>Regards,<br /><strong>Human Resources</strong><br />Hertzsoft Technologies Pvt. Ltd.</p>
-    </div>`;
+  const { subject, text: plainText, html: htmlBody } = buildDocumentEmail({
+    documentType,
+    serial,
+    candidateName: certificate.candidate_name,
+    role: certificate.course_or_domain,
+    isIntern
+  });
 
   try {
     const requiredEnv = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
@@ -112,10 +147,13 @@ export const sendCertificateEmail = async (certificateId, userId = null) => {
 
     const nodemailerModule = await import('nodemailer');
     const nodemailer = nodemailerModule.default || nodemailerModule;
+    const smtpPort = Number(process.env.SMTP_PORT || 587);
+    const secureSetting = String(process.env.SMTP_SECURE || '').trim().toLowerCase();
+    const smtpSecure = smtpPort === 465 || ['true', 'ssl', 'smtps'].includes(secureSetting);
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === 'true',
+      port: smtpPort,
+      secure: smtpSecure,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
     });
     const info = await transporter.sendMail({

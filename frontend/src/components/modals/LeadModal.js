@@ -64,6 +64,7 @@ const SOURCE_OPTIONS = [
   'Tech Expo / Conference',
   'Other'
 ];
+const CUSTOM_SOURCE_VALUE = '__custom_source__';
 
 const STATUS_OPTIONS = [
   'New',
@@ -110,6 +111,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
   const [status, setStatus] = useState('New');
   const [priority, setPriority] = useState('Normal');
   const [source, setSource] = useState(SOURCE_OPTIONS[0]);
+  const [customSource, setCustomSource] = useState('');
   const [sourceDetails, setSourceDetails] = useState('');
   const [lostReason, setLostReason] = useState('');
   const [onHoldReason, setOnHoldReason] = useState('');
@@ -180,7 +182,9 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       setAssignedTo(lead.assigned_to || currentUser?.id || '');
       setStatus(lead.status || 'New');
       setPriority(lead.priority || 'Normal');
-      setSource(lead.source || SOURCE_OPTIONS[0]);
+      const savedSource = lead.source || SOURCE_OPTIONS[0];
+      setSource(SOURCE_OPTIONS.includes(savedSource) ? savedSource : CUSTOM_SOURCE_VALUE);
+      setCustomSource(SOURCE_OPTIONS.includes(savedSource) ? '' : savedSource);
       setSourceDetails(lead.source_details || '');
       setLostReason(lead.lost_reason || '');
       setOnHoldReason(lead.on_hold_reason || '');
@@ -209,6 +213,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       setStatus('New');
       setPriority('Normal');
       setSource(SOURCE_OPTIONS[0]);
+      setCustomSource('');
       setSourceDetails('');
       setLostReason('');
       setOnHoldReason('');
@@ -282,6 +287,11 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       return;
     }
 
+    if (source === CUSTOM_SOURCE_VALUE && !customSource.trim()) {
+      setError('Please enter the custom lead source.');
+      return;
+    }
+
     if (status === 'Lost' && !lostReason.trim()) {
       setError('Lost reason is required when marking a lead as Lost.');
       return;
@@ -304,7 +314,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       website: website.trim() || null,
       requirement: serviceInterest.trim() || 'General Inquiry',
       service_interest: serviceInterest.trim() || requirement.trim() || null,
-      source,
+      source: source === CUSTOM_SOURCE_VALUE ? customSource.trim() : source,
       source_details: sourceDetails.trim() || null,
       estimated_budget: null,
       expected_decision_date: null,
@@ -531,14 +541,35 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
               </label>
               <select
                 value={source}
-                onChange={(e) => setSource(e.target.value)}
+                onChange={(e) => {
+                  setSource(e.target.value);
+                  if (e.target.value !== CUSTOM_SOURCE_VALUE) setCustomSource('');
+                }}
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition cursor-pointer"
               >
                 {SOURCE_OPTIONS.map((src) => (
                   <option key={src} value={src}>{src}</option>
                 ))}
+                <option value={CUSTOM_SOURCE_VALUE}>Custom source...</option>
               </select>
             </div>
+
+            {source === CUSTOM_SOURCE_VALUE && (
+              <div>
+                <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                  Custom Lead Source<span className="text-[#F5365C] font-bold ml-0.5">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={customSource}
+                  onChange={(e) => setCustomSource(e.target.value)}
+                  placeholder="e.g. Google Ads, Trade Fair, Existing Client"
+                  className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+                />
+              </div>
+            )}
 
             {/* Assigned Employee / Owner* */}
             <div>

@@ -869,6 +869,15 @@ export const getCertificateHtml = async (id) => {
         width: 210mm !important;
         height: 297mm !important;
       }
+      body.print-on-physical-letterhead .letterhead-bg,
+      body.print-on-physical-letterhead .letterhead-footer-address,
+      body.print-on-physical-letterhead .page-number-footer {
+        display: none !important;
+      }
+      body.print-on-physical-letterhead .page-content {
+        padding-top: 44mm !important;
+        padding-bottom: 25mm !important;
+      }
     }
   `;
 
