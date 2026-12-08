@@ -11,8 +11,10 @@ import {
   KeyRound, 
   ShieldCheck, 
   Loader2, 
-  CheckCircle2, 
-  AlertCircle 
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 export default function EditProfileModal({ isOpen, onClose }) {
@@ -23,6 +25,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
   const [email, setEmail] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [visiblePasswords, setVisiblePasswords] = useState({ current: false, new: false, confirm: false });
   const [showPasswordSection, setShowPasswordSection] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -41,6 +45,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
       setEmail(user.email || '');
       setCurrentPassword('');
       setNewPassword('');
+      setConfirmPassword('');
+      setVisiblePasswords({ current: false, new: false, confirm: false });
       setShowPasswordSection(false);
       setError('');
       setSuccess('');
@@ -61,9 +67,10 @@ export default function EditProfileModal({ isOpen, onClose }) {
         email: email.trim().toLowerCase()
       };
 
-      if (showPasswordSection && newPassword) {
-        if (!currentPassword) {
-          const msg = 'Please provide your current password to set a new password.';
+      const changingPassword = showPasswordSection && Boolean(currentPassword || newPassword || confirmPassword);
+      if (changingPassword) {
+        if (!currentPassword || !newPassword || !confirmPassword) {
+          const msg = 'Enter your current password, new password, and confirmation to change your password.';
           setError(msg);
           toast.warning(msg);
           setLoading(false);
@@ -71,6 +78,13 @@ export default function EditProfileModal({ isOpen, onClose }) {
         }
         if (newPassword.length < 6) {
           const msg = 'New password must be at least 6 characters long.';
+          setError(msg);
+          toast.warning(msg);
+          setLoading(false);
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          const msg = 'New password and confirmation do not match.';
           setError(msg);
           toast.warning(msg);
           setLoading(false);
@@ -85,6 +99,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
       setSuccess('Profile updated successfully!');
       setCurrentPassword('');
       setNewPassword('');
+      setConfirmPassword('');
+      setVisiblePasswords({ current: false, new: false, confirm: false });
       setShowPasswordSection(false);
 
       // Auto-close after brief confirmation
@@ -223,6 +239,8 @@ export default function EditProfileModal({ isOpen, onClose }) {
                       setShowPasswordSection(false);
                       setCurrentPassword('');
                       setNewPassword('');
+                      setConfirmPassword('');
+                      setVisiblePasswords({ current: false, new: false, confirm: false });
                     }}
                     className="text-[11px] font-semibold text-[#F5365C] hover:underline cursor-pointer"
                   >
@@ -234,26 +252,57 @@ export default function EditProfileModal({ isOpen, onClose }) {
                   <label className="block text-xs font-semibold text-[#71869B] mb-1">
                     Current Password
                   </label>
-                  <input
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Enter current password"
-                    className="w-full px-3.5 py-2 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={visiblePasswords.current ? 'text' : 'password'}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Enter current password"
+                      autoComplete="current-password"
+                      className="w-full px-3.5 py-2 pr-11 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
+                    />
+                    <button type="button" onClick={() => setVisiblePasswords((state) => ({ ...state, current: !state.current }))} aria-label={visiblePasswords.current ? 'Hide current password' : 'Show current password'} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[#71869B] hover:text-[#0077B6]">
+                      {visiblePasswords.current ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#71869B] mb-1">
                     New Password
                   </label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter at least 6 characters"
-                    className="w-full px-3.5 py-2 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={visiblePasswords.new ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Enter at least 6 characters"
+                      autoComplete="new-password"
+                      className="w-full px-3.5 py-2 pr-11 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
+                    />
+                    <button type="button" onClick={() => setVisiblePasswords((state) => ({ ...state, new: !state.new }))} aria-label={visiblePasswords.new ? 'Hide new password' : 'Show new password'} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[#71869B] hover:text-[#0077B6]">
+                      {visiblePasswords.new ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#71869B] mb-1">
+                    Confirm New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={visiblePasswords.confirm ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your new password"
+                      autoComplete="new-password"
+                      className="w-full px-3.5 py-2 pr-11 bg-white text-[#19324D] text-sm rounded-lg border border-[#DFEAF2] focus:border-[#0077B6] outline-none"
+                    />
+                    <button type="button" onClick={() => setVisiblePasswords((state) => ({ ...state, confirm: !state.confirm }))} aria-label={visiblePasswords.confirm ? 'Hide confirmed password' : 'Show confirmed password'} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-[#71869B] hover:text-[#0077B6]">
+                      {visiblePasswords.confirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

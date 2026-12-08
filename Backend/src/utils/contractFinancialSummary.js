@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import pool from '../models/db.js';
 
 // Prefer the live issued invoice amount for a project. This keeps dashboard
 // receivables correct when an estimate is edited after invoice issuance, even
@@ -39,3 +39,4 @@ export const getContractFinancialSummary = async () => {
     total_pending_due: Math.max(0, totalProjectValue - totalCollected)
   };
 };
+

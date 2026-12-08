@@ -14,6 +14,16 @@ export const authService = {
     return response.data;
   },
 
+  forgotPassword: async (email) => {
+    const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  resetPassword: async ({ token, new_password, confirm_password }) => {
+    const response = await api.post('/auth/reset-password', { token, new_password, confirm_password });
+    return response.data;
+  },
+
   // 3. Refresh Access Token using stored Refresh Token
   refreshToken: async (refreshToken) => {
     const response = await api.post('/auth/refresh', { refreshToken });

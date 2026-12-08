@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import pool from '../models/db.js';
 
 /**
  * Returns the 2-digit Financial Year (e.g., April 2026 -> '26', Feb 2027 -> '26')
@@ -89,4 +89,5 @@ export const generateReceiptNumber = async (invoiceNumber, date = new Date(), db
   const nextNum = isNaN(lastNum) ? 1 : lastNum + 1;
   return `${prefix}${String(nextNum).padStart(3, '0')}`;
 };
+
 

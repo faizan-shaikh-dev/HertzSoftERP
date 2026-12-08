@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import pool from '../models/db.js';
 
 /**
  * Record an audit log entry for actions across the CRM/ERP system
@@ -34,4 +34,5 @@ export const getAuditLogs = async (entity_type, entity_id) => {
     return [];
   }
 };
+
 

@@ -44,7 +44,8 @@ const DOC_TYPES = [
   'Employment Letter',
   'Memo',
   'Appreciation Letter',
-  'Termination Letter'
+  'Termination Letter',
+  'Salary Slip'
 ];
 
 export default function DocumentIssuancePage() {

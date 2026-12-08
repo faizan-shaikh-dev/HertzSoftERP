@@ -4,23 +4,24 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
-import pool  from './config/db.js';
+import pool  from './models/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 //Routes Import
-import authRoutes from './modules/auth.routes.js';
-import leadRoutes from './modules/lead.routes.js';
-import clientRoutes from './modules/client.routes.js';
-import projectRoutes from './modules/project.routes.js';
-import paymentRoutes from './modules/payment.routes.js';
-import certificateRoutes from './modules/certificate.routes.js';
-import dashboardRoutes from './modules/dashboard.routes.js';
-import quotationRoutes from './modules/quotation.routes.js';
-import employeeRoutes from './modules/employee.routes.js';
-import domainHostingRoutes from './modules/domainHosting.routes.js';
+import authRoutes from './routes/auth.routes.js';
+import leadRoutes from './routes/lead.routes.js';
+import clientRoutes from './routes/client.routes.js';
+import projectRoutes from './routes/project.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
+import certificateRoutes from './routes/certificate.routes.js';
+import dashboardRoutes from './routes/dashboard.routes.js';
+import quotationRoutes from './routes/quotation.routes.js';
+import employeeRoutes from './routes/employee.routes.js';
+import domainHostingRoutes from './routes/domainHosting.routes.js';
 import { migrateProjectsHostingSchema } from './config/migrate_projects_hosting_schema.js';
-import { migrateHrSchema } from './config/migrate_hr_schema.js';
-import { runDailyMaintenanceAlertScan } from './modules/domainHosting.service.js';
+import { migrateHrSchema, migrateSalarySlipSchema } from './config/migrate_hr_schema.js';
+import { initPasswordResetTable } from './services/auth.service.js';
+import { runDailyMaintenanceAlertScan } from './services/domainHosting.service.js';
 import { apiLimiter, authLimiter } from './middleware/rateLimiter.js';
 
 dotenv.config();
@@ -126,6 +127,8 @@ app.listen(PORT, async () => {
   try {
     await migrateProjectsHostingSchema();
     await migrateHrSchema();
+    await migrateSalarySlipSchema();
+    await initPasswordResetTable();
     const scanRes = await runDailyMaintenanceAlertScan();
     console.log(
       `🔔 Maintenance alert check complete (${scanRes.scanned} domain/hosting records scanned, ${scanRes.teamAlertsCreated} new alert(s) logged).`
@@ -139,3 +142,4 @@ app.listen(PORT, async () => {
     runDailyMaintenanceAlertScan().catch(() => {});
   }, 12 * 60 * 60 * 1000);
 });
+

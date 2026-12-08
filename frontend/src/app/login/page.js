@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { toast } from 'react-toastify';
 import { useAuth } from '@/context/AuthContext';
-import { Mail, Lock, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { Mail, Lock, AlertCircle, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,6 +21,7 @@ export default function LoginPage() {
       sessionStorage.removeItem('hz_clear_login_form');
       setEmail('');
       setPassword('');
+      setShowPassword(false);
       setError('');
     };
 
@@ -36,6 +39,7 @@ export default function LoginPage() {
       const res = await login({ email, password });
       setEmail('');
       setPassword('');
+      setShowPassword(false);
       toast.success(`Welcome back, ${res?.data?.user?.full_name || 'Admin'}!`);
       // AuthContext automatically redirects to '/'
     } catch (err) {
@@ -121,23 +125,32 @@ export default function LoginPage() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-[#19324D]">
                     Password
                   </label>
-                  <span className="text-xs text-[#71869B] hover:text-[#4689C8] transition-colors cursor-pointer font-medium">
+                  <Link href="/forgot-password" className="text-xs text-[#71869B] hover:text-[#4689C8] transition-colors cursor-pointer font-medium">
                     Forgot password?
-                  </span>
+                  </Link>
                 </div>
                 <div className="relative rounded-lg shadow-xs transition-all focus-within:shadow-md border border-[#DFEAF2] focus-within:border-[#4689C8] focus-within:ring-2 focus-within:ring-[#5FC8D6]/20 bg-white overflow-hidden">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#71869B]">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     autoComplete="off"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
-                    className="w-full pl-10 pr-3.5 py-2.5 sm:py-3 text-sm text-[#19324D] bg-transparent outline-none placeholder-[#71869B] font-medium"
+                    className="w-full pl-10 pr-11 py-2.5 sm:py-3 text-sm text-[#19324D] bg-transparent outline-none placeholder-[#71869B] font-medium"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-[#71869B] hover:text-[#4689C8] focus-visible:outline-2 focus-visible:outline-[#4689C8]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 

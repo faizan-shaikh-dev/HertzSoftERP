@@ -9,7 +9,7 @@ import {
   X, 
   Printer, 
   Copy, 
-  ExternalLink, 
+  ExternalLink,
   Award, 
   Check, 
   Loader2,

@@ -228,7 +228,7 @@ function PersonnelProfileContent() {
         initialDocType={editingCertificate?.document_type || (isIntern ? 'Internship Offer Letter' : 'Offer Letter')}
         allowedDocTypes={isIntern
           ? ['Internship Offer Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']
-          : ['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter', 'Memo', 'Appreciation Letter', 'Termination Letter']}
+          : ['Offer Letter', 'Experience Letter', 'Appraisal Letter', 'Employment Letter', 'Salary Slip', 'Memo', 'Appreciation Letter', 'Termination Letter']}
         onSuccess={(newDocument) => {
           loadProfile();
           if (newDocument) setPreviewDocument(newDocument);

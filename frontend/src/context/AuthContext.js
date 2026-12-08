@@ -89,7 +89,7 @@ export function AuthProvider({ children }) {
   // 5. Update user profile and refresh active session state
   const updateProfile = async (profileData) => {
     const res = await authService.updateProfile(profileData);
-    const { user: updatedUser, token: updatedToken, accessToken } = res.data;
+    const { user: updatedUser, token: updatedToken, accessToken, refreshToken } = res.data;
     const finalToken = accessToken || updatedToken;
 
     if (finalToken) {
@@ -97,6 +97,7 @@ export function AuthProvider({ children }) {
       document.cookie = `token=${finalToken}; path=/; max-age=604800; SameSite=Lax`;
       setToken(finalToken);
     }
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
     if (updatedUser) {
       localStorage.setItem('user', JSON.stringify(updatedUser));
       setUser(updatedUser);

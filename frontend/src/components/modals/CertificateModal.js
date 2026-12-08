@@ -30,7 +30,8 @@ const DOCUMENT_TYPES = [
   'Employment Letter',
   'Memo',
   'Appreciation Letter',
-  'Termination Letter'
+  'Termination Letter',
+  'Salary Slip'
 ];
 
 const DOMAIN_OPTIONS = [
@@ -148,6 +149,10 @@ export default function CertificateModal({
   const [subject, setSubject] = useState('');
   const [observation, setObservation] = useState('');
   const [rolesResponsibilities, setRolesResponsibilities] = useState('');
+  const [salaryPeriod, setSalaryPeriod] = useState(new Date().toISOString().slice(0, 7));
+  const [paidDays, setPaidDays] = useState('30');
+  const [lopDays, setLopDays] = useState('0');
+  const [salaryComponents, setSalaryComponents] = useState({ basic: '', da: '', hra: '', medical: '', professional_tax: '200' });
 
   const [employees, setEmployees] = useState([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
@@ -228,6 +233,29 @@ export default function CertificateModal({
       setSubject(editingCertificate?.subject || '');
       setObservation(editingCertificate?.observation || '');
       setRolesResponsibilities(editingCertificate?.roles_responsibilities || '');
+
+      let savedSalary = editingCertificate?.salary_slip_data || null;
+      if (typeof savedSalary === 'string') {
+        try { savedSalary = JSON.parse(savedSalary); } catch { savedSalary = null; }
+      }
+      const monthlySalary = Number(editingCertificate?.salary_monthly ?? initialCandidate?.salary_monthly ?? 0);
+      const splitMonthlySalary = monthlySalary > 0 ? {
+        basic: Math.round(monthlySalary * 35000 / 60000),
+        da: Math.round(monthlySalary * 5280 / 60000),
+        hra: Math.round(monthlySalary * 15824 / 60000),
+        medical: 0,
+        professional_tax: 200
+      } : { basic: '', da: '', hra: '', medical: '', professional_tax: '200' };
+      if (monthlySalary > 0) {
+        splitMonthlySalary.medical = Math.max(0, Math.round(monthlySalary) - splitMonthlySalary.basic - splitMonthlySalary.da - splitMonthlySalary.hra);
+      }
+      setSalaryComponents(savedSalary ? {
+        basic: String(savedSalary.basic ?? ''), da: String(savedSalary.da ?? ''), hra: String(savedSalary.hra ?? ''),
+        medical: String(savedSalary.medical ?? ''), professional_tax: String(savedSalary.professional_tax ?? 0)
+      } : splitMonthlySalary);
+      setSalaryPeriod(savedSalary?.salary_period || new Date().toISOString().slice(0, 7));
+      setPaidDays(String(savedSalary?.paid_days ?? 30));
+      setLopDays(String(savedSalary?.lop_days ?? 0));
 
       setError('');
       setSelectedEmployeeId(editingCertificate
@@ -333,6 +361,13 @@ export default function CertificateModal({
         setStipend(emp.stipend_monthly);
         setAnnualCtc(String(Math.round(Number(emp.stipend_monthly) * 12)));
       }
+      if (documentType === 'Salary Slip') {
+        const monthly = Number(emp.salary_monthly || 0);
+        const basic = Math.round(monthly * 35000 / 60000);
+        const da = Math.round(monthly * 5280 / 60000);
+        const hra = Math.round(monthly * 15824 / 60000);
+        setSalaryComponents({ basic: monthly ? String(basic) : '', da: monthly ? String(da) : '', hra: monthly ? String(hra) : '', medical: monthly ? String(Math.max(0, Math.round(monthly) - basic - da - hra)) : '', professional_tax: '200' });
+      }
       if (emp.type !== 'Intern' && emp.probation_period_months) {
         setProbationMonths(emp.probation_period_months);
       }
@@ -353,7 +388,7 @@ export default function CertificateModal({
     }
 
     const domainFinal = customDomain.trim() || courseOrDomain;
-    if (!domainFinal.trim()) {
+    if (documentType !== 'Salary Slip' && !domainFinal.trim()) {
       setError('Role or specialization domain is required.');
       return;
     }
@@ -363,6 +398,19 @@ export default function CertificateModal({
       const selectedEmp = employees.find(e => String(e.id) === String(selectedEmployeeId));
       if (selectedEmp && selectedEmp.type === 'Intern') {
         setError('Strict Eligibility Rule: Offer Letters can only be issued to Full-time Staff & Core Team members, not Interns or Trainees.');
+        return;
+      }
+    }
+
+    if (documentType === 'Salary Slip') {
+      const selectedEmp = employees.find(e => String(e.id) === String(selectedEmployeeId));
+      if (!selectedEmp || selectedEmp.type !== 'Full-time') {
+        setError('Select a full-time core employee from the employee directory to issue a salary slip.');
+        return;
+      }
+      const amounts = Object.values(salaryComponents).map(Number);
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(salaryPeriod) || amounts.some(value => !Number.isFinite(value) || value < 0) || !Number.isFinite(Number(paidDays)) || Number(paidDays) < 0 || Number(paidDays) > 31 || !Number.isFinite(Number(lopDays)) || Number(lopDays) < 0 || Number(lopDays) > 31) {
+        setError('Enter a valid salary month, paid days, LOP days (0–31), and non-negative salary amounts.');
         return;
       }
     }
@@ -399,6 +447,19 @@ export default function CertificateModal({
         reporting_location: reportingLocation.trim() || 'Sandhurst Road (Mumbai City), India',
         roles_responsibilities: rolesResponsibilities.trim() || null
       };
+      if (documentType === 'Salary Slip') {
+        payload.salary_slip_data = {
+          salary_period: salaryPeriod,
+          paid_days: Number(paidDays),
+          lop_days: Number(lopDays),
+          basic: Number(salaryComponents.basic), da: Number(salaryComponents.da),
+          hra: Number(salaryComponents.hra), medical: Number(salaryComponents.medical),
+          professional_tax: Number(salaryComponents.professional_tax)
+        };
+        payload.course_or_domain = selectedEmp?.designation || domainFinal || 'Employee';
+        payload.issue_date = issueDate;
+        payload.start_date = selectedEmp?.joining_date?.slice(0, 10) || startDate || null;
+      }
 
       const res = editingCertificate
         ? await certificateService.updateCertificate(editingCertificate.id, payload)
@@ -421,7 +482,7 @@ export default function CertificateModal({
 
   // Filter employee list based on Document Type & activeDocTypes
   const eligibleEmployees = employees.filter(emp => {
-    if (isStaffModalOnly || documentType === 'Offer Letter') {
+    if (isStaffModalOnly || documentType === 'Offer Letter' || documentType === 'Salary Slip') {
       return emp.type !== 'Intern'; // Strictly staff & core team only
     }
     if (isInternModalOnly) {
@@ -498,7 +559,12 @@ export default function CertificateModal({
           </div>
 
           {/* Eligibility & Notice Banners */}
-          {documentType === 'Offer Letter' ? (
+          {documentType === 'Salary Slip' ? (
+            <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-lg flex items-start gap-2.5 text-xs text-emerald-900">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div><span className="font-bold">Core Employees Only:</span> Salary slips are linked to a full-time employee record. Monthly salary components are prefilled from the employee profile and can be adjusted before issue.</div>
+            </div>
+          ) : documentType === 'Offer Letter' ? (
             <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-lg flex items-start gap-2.5 text-xs text-blue-900">
               <ShieldCheck className="w-4 h-4 text-[#0072bc] shrink-0 mt-0.5" />
               <div>
@@ -598,7 +664,7 @@ export default function CertificateModal({
           )}
 
           {/* Candidate Name */}
-          <div>
+          {documentType !== 'Salary Slip' && <div>
             <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               Candidate / Employee Full Name <span className="text-[#f5365c] font-bold ml-0.5">*</span>
             </label>
@@ -610,10 +676,10 @@ export default function CertificateModal({
               placeholder="e.g. FAIZAN FAROOK KAZI"
               className="w-full px-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-semibold"
             />
-          </div>
+          </div>}
 
           {/* Candidate Contact */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {documentType !== 'Salary Slip' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-text-secondary mb-1.5">
                 Email Address
@@ -639,7 +705,7 @@ export default function CertificateModal({
                 className="w-full px-3.5 py-2.5 bg-white text-text-primary placeholder-[#adb5bd] text-sm rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-mono"
               />
             </div>
-          </div>
+          </div>}
 
           {/* Residential Address (Crucial for Offer, Appraisal, Experience, Memo, Appreciation, & Termination Letters) */}
           {['Offer Letter', 'Internship Offer Letter', 'Appraisal Letter', 'Experience Letter', 'Internship Experience Letter', 'Memo', 'Appreciation Letter', 'Termination Letter'].includes(documentType) && (
@@ -658,7 +724,7 @@ export default function CertificateModal({
           )}
 
           {/* Domain / Role */}
-          <div>
+          {documentType !== 'Salary Slip' && <div>
             <label className="block text-xs font-semibold text-text-secondary mb-1.5">
               Designation / Role Title <span className="text-[#f5365c] font-bold ml-0.5">*</span>
             </label>
@@ -685,10 +751,47 @@ export default function CertificateModal({
                 />
               )}
             </div>
-          </div>
+          </div>}
 
           {/* Specific Compensation & Tenure Grid by Document Type */}
-          {documentType === 'Offer Letter' ? (
+          {documentType === 'Salary Slip' ? (
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#0072bc]"><IndianRupee className="w-4 h-4" />Monthly Payroll Details</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <label className="block text-xs font-semibold text-text-secondary">Salary Month *
+                  <input type="month" required value={salaryPeriod} onChange={e => setSalaryPeriod(e.target.value)} className="mt-1 w-full px-3 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border" />
+                </label>
+                <label className="block text-xs font-semibold text-text-secondary">Paid Days *
+                  <input type="number" required min="0" max="31" step="0.5" value={paidDays} onChange={e => setPaidDays(e.target.value)} className="mt-1 w-full px-3 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border" />
+                </label>
+                <label className="block text-xs font-semibold text-text-secondary">LOP Days
+                  <input type="number" min="0" max="31" step="0.5" value={lopDays} onChange={e => setLopDays(e.target.value)} className="mt-1 w-full px-3 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border" />
+                </label>
+                <label className="block text-xs font-semibold text-text-secondary">Pay Date *
+                  <input type="date" required value={issueDate} onChange={e => setIssueDate(e.target.value)} className="mt-1 w-full px-3 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border" />
+                </label>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  ['basic', 'Basic'], ['da', 'Dearness Allowance (DA)'], ['hra', 'House Rent Allowance (HRA)'],
+                  ['medical', 'Medical Allowance'], ['professional_tax', 'Professional Tax']
+                ].map(([key, label]) => (
+                  <label key={key} className="block text-xs font-semibold text-text-secondary">{label} (₹)
+                    <input type="number" min="0" step="0.01" required value={salaryComponents[key]} onChange={e => setSalaryComponents(current => ({ ...current, [key]: e.target.value }))} className="mt-1 w-full px-3 py-2.5 bg-white text-text-primary text-sm rounded-md border border-border" />
+                  </label>
+                ))}
+              </div>
+              {(() => {
+                const gross = ['basic', 'da', 'hra', 'medical'].reduce((sum, key) => sum + (Number(salaryComponents[key]) || 0), 0);
+                const deductions = Number(salaryComponents.professional_tax) || 0;
+                return <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm space-y-1">
+                  <div className="flex justify-between"><span>Gross Earnings</span><strong>₹{gross.toLocaleString('en-IN')}</strong></div>
+                  <div className="flex justify-between"><span>Total Deductions</span><strong>₹{deductions.toLocaleString('en-IN')}</strong></div>
+                  <div className="flex justify-between border-t border-sky-200 pt-2 text-[#0072bc]"><span className="font-bold">Net Payable</span><strong>₹{(gross - deductions).toLocaleString('en-IN')}</strong></div>
+                </div>;
+              })()}
+            </div>
+          ) : documentType === 'Offer Letter' ? (
             <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
               <div className="text-xs font-bold text-[#0072bc] flex items-center gap-1.5">
                 <IndianRupee className="w-3.5 h-3.5" />
@@ -1101,7 +1204,7 @@ export default function CertificateModal({
           )}
 
           {/* Dates Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {documentType !== 'Salary Slip' && <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {!['Memo', 'Appreciation Letter'].includes(documentType) && (
               <div>
                 <label className="block text-xs font-semibold text-text-secondary mb-1.5">
@@ -1166,7 +1269,7 @@ export default function CertificateModal({
                 className="w-full px-3 py-2 bg-white text-text-primary text-xs rounded-md border border-border focus:border-[#0072bc] outline-hidden transition font-medium"
               />
             </div>
-          </div>
+          </div>}
 
           {/* Dual-Button Modal Footer */}
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-border">

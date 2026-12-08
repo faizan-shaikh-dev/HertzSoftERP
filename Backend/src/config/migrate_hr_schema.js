@@ -96,6 +96,28 @@ CREATE TABLE IF NOT EXISTS certificate_email_logs (
   }
 }
 
+// Add the salary slip document type without dropping any existing ENUM values.
+export async function migrateSalarySlipSchema() {
+  const [tables] = await pool.query("SHOW TABLES LIKE 'certificates'");
+  if (tables.length === 0) return;
+
+  const [documentTypeColumn] = await pool.query("SHOW COLUMNS FROM certificates LIKE 'document_type'");
+  if (documentTypeColumn.length) {
+    const currentType = String(documentTypeColumn[0].Type || '');
+    const values = [...currentType.matchAll(/'((?:[^']|'')*)'/g)].map((match) => match[1].replace(/''/g, "'"));
+    if (currentType.startsWith('enum(') && !values.includes('Salary Slip')) {
+      const allValues = [...values, 'Salary Slip'].map((value) => `'${value.replace(/'/g, "''")}'`).join(', ');
+      await pool.query(`ALTER TABLE certificates MODIFY COLUMN document_type ENUM(${allValues}) NOT NULL`);
+    }
+  }
+
+  const [salaryDataColumn] = await pool.query("SHOW COLUMNS FROM certificates LIKE 'salary_slip_data'");
+  if (salaryDataColumn.length === 0) {
+    await pool.query('ALTER TABLE certificates ADD COLUMN salary_slip_data JSON NULL AFTER observation');
+  }
+  console.log('Salary Slip document schema verified.');
+}
+
 // Auto-run if executed directly
 if (process.argv[1]?.includes('migrate_hr_schema')) {
   migrateHrSchema()

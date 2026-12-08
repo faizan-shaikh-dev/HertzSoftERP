@@ -1,4 +1,4 @@
-import pool from '../config/db.js';
+import pool from '../models/db.js';
 
 export const withTransaction = async (operation) => {
   const connection = await pool.getConnection();
@@ -19,3 +19,4 @@ export const withTransaction = async (operation) => {
     connection.release();
   }
 };
+
