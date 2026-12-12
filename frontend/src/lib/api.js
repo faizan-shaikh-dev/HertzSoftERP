@@ -1,8 +1,11 @@
 import axios from 'axios';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '')
+  || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5000/api');
+
 // 1. Initialize Axios instance with backend API base URL
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -126,7 +129,7 @@ api.interceptors.response.use(
 
     try {
       // Use clean axios call directly to avoid recursion
-      const baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+      const baseURL = API_BASE_URL;
       const refreshEndpoint = baseURL.endsWith('/') ? `${baseURL}auth/refresh` : `${baseURL}/auth/refresh`;
 
       const response = await axios.post(refreshEndpoint, {

@@ -57,7 +57,7 @@ export const quotationService = {
 
   // 10. Printable HTML URL
   getPrintableUrl: (id) => {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+    const baseUrl = api.defaults.baseURL;
     return `${baseUrl}/quotations/${id}/print`;
   }
 };

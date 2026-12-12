@@ -79,7 +79,7 @@ export default function AccountStatementModal({ isOpen, onClose, statement }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-sm printable-modal-backdrop">
       <div className="fixed inset-0 -z-10 print:hidden" onClick={close} aria-hidden="true" />
-      <div className="relative w-full max-w-6xl bg-slate-100 rounded-2xl border border-[#DFEAF2] overflow-hidden my-auto max-h-[95vh] flex flex-col printable-modal-box print:bg-white print:border-none print:shadow-none print:p-0 print:m-0">
+      <div className="relative w-full max-w-6xl bg-slate-100 rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[95vh] flex flex-col printable-modal-box print:bg-white print:border-none print:shadow-none print:p-0 print:m-0">
         <div className="px-5 sm:px-6 py-3.5 bg-gradient-to-r from-[#0077B6] to-[#005f92] text-white flex items-center justify-between gap-3 shrink-0 print:hidden">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">

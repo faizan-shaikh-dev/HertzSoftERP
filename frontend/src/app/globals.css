@@ -166,7 +166,7 @@ main > div {
   html,
   body {
     width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   main {
@@ -175,6 +175,10 @@ main > div {
 
   main > div {
     gap: 1rem;
+  }
+
+  .erp-workspace .grid.grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   /* Let content shrink without overriding page-specific responsive grids. */
@@ -206,6 +210,76 @@ main > div {
   table td {
     padding-left: 0.625rem;
     padding-right: 0.625rem;
+  }
+
+  /* Keep all shared module dialogs inside the visual viewport on narrow phones. */
+  .erp-modal-panel {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 1rem);
+    min-width: 0;
+    border-radius: 1rem;
+  }
+
+  .erp-modal-panel form,
+  .erp-modal-panel section,
+  .erp-modal-panel [class*="grid-cols-"] > *,
+  .erp-modal-panel .flex > * {
+    min-width: 0;
+  }
+
+  .erp-modal-panel [class*="grid-cols-"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .erp-modal-header,
+  .erp-modal-footer {
+    gap: 0.625rem;
+    flex-wrap: wrap;
+  }
+
+  .erp-modal-footer > *,
+  .erp-modal-footer button,
+  .erp-modal-footer a {
+    max-width: 100%;
+  }
+
+  /* Account statements are wide on paper; reflow the on-screen preview for phones. */
+  .account-statement-document {
+    min-width: 0;
+    padding: 1rem;
+    font-size: 9px;
+  }
+
+  .account-statement-header,
+  .account-statement-meta {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .account-statement-header h1 {
+    font-size: 1.4rem;
+  }
+
+  .account-statement-party-grid,
+  .account-statement-project-grid,
+  .account-statement-summary-grid,
+  .account-statement-two-column,
+  .account-statement-footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-statement-party-grid > div + div,
+  .account-statement-project-grid > div {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid #dbe3ea;
+  }
+
+  .account-statement-summary-grid > div {
+    border-right: 0;
+    border-bottom: 1px solid #dbe3ea;
   }
 }
 
