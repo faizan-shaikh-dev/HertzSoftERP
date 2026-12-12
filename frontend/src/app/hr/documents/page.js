@@ -13,6 +13,7 @@ import {
   Eye, 
   Pencil,
   Trash2,
+  Download,
   Loader2, 
   RefreshCw, 
   Calendar,
@@ -57,6 +58,7 @@ export default function DocumentIssuancePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('All Documents');
   const [copiedId, setCopiedId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
 
   // Modals
   const [isIssueModalOpen, setIsIssueModalOpen] = useState(false);
@@ -106,6 +108,31 @@ export default function DocumentIssuancePage() {
   const handlePreview = (doc) => {
     setPreviewCert(doc);
     setIsPreviewModalOpen(true);
+  };
+
+  const handleDownloadPdf = async (doc) => {
+    if (!doc?.id || downloadingId) return;
+    try {
+      setDownloadingId(doc.id);
+      const pdf = await certificateService.downloadCertificatePdf(doc.id);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      const filename = `${doc.document_type || 'HR-Document'}-${doc.certificate_number || 'document'}`
+        .replace(/[^a-z0-9._-]+/gi, '-')
+        .replace(/^-+|-+$/g, '');
+      link.href = url;
+      link.download = `${filename}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast.success('Branded PDF downloaded.');
+    } catch (err) {
+      const message = err?.response?.data?.error?.message || err.message;
+      toast.error(message || 'Could not download the document PDF.');
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   const handleEditDocument = (doc) => {
@@ -379,6 +406,15 @@ export default function DocumentIssuancePage() {
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
+                            onClick={() => handleDownloadPdf(doc)}
+                            disabled={downloadingId === doc.id || Boolean(downloadingId)}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#0077B6] bg-white border border-[#DFEAF2] hover:bg-[#EAF3FB] disabled:opacity-50 cursor-pointer"
+                            title="Download branded PDF"
+                            aria-label={`Download ${doc.document_type || 'document'} PDF for ${doc.candidate_name}`}
+                          >
+                            {downloadingId === doc.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                          </button>
+                          <button
                             onClick={() => handleEditDocument(doc)}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
                             title="Edit document details"
@@ -419,7 +455,7 @@ export default function DocumentIssuancePage() {
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[180px]">Role / Specialization</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">Verification Code</th>
                     <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">Issue Date</th>
-                    <th className="py-3.5 px-4 text-center whitespace-nowrap w-20">Actions</th>
+                    <th className="py-3.5 px-4 text-center whitespace-nowrap min-w-[120px]">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#DFEAF2]">
@@ -532,9 +568,20 @@ export default function DocumentIssuancePage() {
 
                         {/* Actions (Three-Dots Menu) */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <TableActionMenu
-                            label={`Actions for ${doc.certificate_number}`}
-                            items={[
+                          <div className="inline-flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPdf(doc)}
+                              disabled={downloadingId === doc.id || Boolean(downloadingId)}
+                              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#DFEAF2] bg-white text-[#0077B6] hover:bg-[#EAF3FB] disabled:opacity-50 cursor-pointer"
+                              title="Download branded PDF"
+                              aria-label={`Download ${doc.document_type || 'document'} PDF for ${doc.candidate_name}`}
+                            >
+                              {downloadingId === doc.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                            </button>
+                            <TableActionMenu
+                              label={`Actions for ${doc.certificate_number}`}
+                              items={[
                               {
                                 label: 'Preview & Print PDF',
                                 icon: Eye,
@@ -558,8 +605,9 @@ export default function DocumentIssuancePage() {
                                 dividerBefore: true,
                                 onClick: () => setDeleteTarget(doc)
                               }
-                            ]}
-                          />
+                              ]}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

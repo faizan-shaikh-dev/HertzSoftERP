@@ -164,10 +164,11 @@ export default function CertificatePreviewModal({ isOpen, onClose, certificate =
             <button
               onClick={handlePrint}
               disabled={docLoading && !htmlDoc}
+              title="Print the document text on pre-printed company letterhead. Use Download PDF for a branded digital copy."
               className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-bold text-text-primary bg-white hover:bg-background rounded-lg shadow-sm transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
             >
               <Printer className="w-3.5 h-3.5 text-[#0072BC]" />
-              <span className="hidden sm:inline">Print / Download PDF</span>
+              <span className="hidden sm:inline">Print</span>
             </button>
 
             <button

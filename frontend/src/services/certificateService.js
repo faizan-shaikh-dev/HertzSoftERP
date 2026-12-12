@@ -38,6 +38,12 @@ export const certificateService = {
     return response.data;
   },
 
+  // Download a branded digital PDF (separate from printing on physical letterhead).
+  downloadCertificatePdf: async (id) => {
+    const response = await api.get(`/certificates/${id}/pdf`, { responseType: 'blob' });
+    return response.data;
+  },
+
   // Send the issued HR document with its generated PDF attached
   sendCertificateEmail: async (id) => {
     const response = await api.post(`/certificates/${id}/email`);

@@ -12,6 +12,7 @@ router.post('/', authenticateToken, authorizeRoles('Administrator', 'HR'), certC
 router.put('/:id', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.updateCertificate);
 router.post('/:id/email', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.emailCertificate);
 router.get('/', authenticateToken, certController.getCertificates);
+router.get('/:id/pdf', authenticateToken, authorizeRoles('Administrator'), certController.downloadCertificatePdf);
 router.get('/:id', authenticateToken, certController.getCertificateById);
 router.delete('/:id', authenticateToken, authorizeRoles('Administrator', 'HR'), certController.deleteCertificate);
 

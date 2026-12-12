@@ -1,5 +1,6 @@
 import * as certService from '../services/certificate.service.js';
 import { sendCertificateEmail } from '../services/certificateEmail.service.js';
+import { renderCertificatePdf } from '../services/certificatePdf.service.js';
 
 // 1. Issue Certificate / Offer Letter
 export const issueCertificate = async (req, res, next) => {
@@ -130,6 +131,26 @@ export const previewCertificateHtml = async (req, res, next) => {
     res.setHeader('Content-Security-Policy', "frame-ancestors *");
     res.setHeader('Content-Type', 'text/html');
     return res.send(html);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Download a branded digital PDF. Physical-letterhead printing remains in the preview.
+export const downloadCertificatePdf = async (req, res, next) => {
+  try {
+    const certificate = await certService.getCertificateById(req.params.id);
+    const html = await certService.getCertificateHtml(req.params.id);
+    const pdf = await renderCertificatePdf(html);
+    const name = `${certificate.document_type || 'HR-Document'}-${certificate.certificate_number || 'document'}`
+      .replace(/[^a-z0-9._-]+/gi, '-')
+      .replace(/^-+|-+$/g, '');
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${name}.pdf"`);
+    res.setHeader('Content-Length', pdf.length);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(pdf);
   } catch (error) {
     next(error);
   }

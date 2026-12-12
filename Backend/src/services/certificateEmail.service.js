@@ -1,5 +1,7 @@
 import pool from '../models/db.js';
+import { getRecipientGreetingName } from '../utils/recipientName.js';
 import { getCertificateById, getCertificateHtml } from './certificate.service.js';
+import { renderCertificatePdf } from './certificatePdf.service.js';
 
 const escapeHtml = (value = '') => String(value)
   .replace(/&/g, '&amp;')
@@ -61,7 +63,7 @@ const buildDocumentEmail = ({ documentType, serial, candidateName, role, isInter
     || `Please find the attached ${detail.toLowerCase()} issued by Hertzsoft Technologies for your ${context}. Contact Human Resources if you have any questions.`;
   const subjectLabel = typeof template?.subject === 'function' ? template.subject(isIntern) : template?.subject;
   const subject = `${subjectLabel || detail} | ${serial}`;
-  const name = candidateName || (isIntern ? 'Intern' : 'Team Member');
+  const name = getRecipientGreetingName(candidateName || (isIntern ? 'Intern' : 'Team Member'));
   const text = [
     `Dear ${name},`,
     '',
@@ -129,27 +131,7 @@ export const sendCertificateEmail = async (certificateId, userId = null) => {
     }
 
     const html = await getCertificateHtml(certificateId);
-    const puppeteerModule = await import('puppeteer');
-    const browser = await puppeteerModule.default.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    });
-
-    let pdf;
-    try {
-      const page = await browser.newPage();
-      const emailPdfHtml = html.replace(/@import\s+url\([^;]+\);?/gi, '');
-      await page.setContent(emailPdfHtml, { waitUntil: 'load', timeout: 30000 });
-      await page.emulateMediaType('print');
-      pdf = await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        preferCSSPageSize: true,
-        margin: { top: 0, right: 0, bottom: 0, left: 0 }
-      });
-    } finally {
-      await browser.close();
-    }
+    const pdf = await renderCertificatePdf(html);
 
     const nodemailerModule = await import('nodemailer');
     const nodemailer = nodemailerModule.default || nodemailerModule;

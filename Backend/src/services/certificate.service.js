@@ -1,4 +1,5 @@
 import pool from '../models/db.js';
+import { getRecipientGreetingName } from '../utils/recipientName.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -1868,8 +1869,7 @@ export const getCertificateHtml = async (id) => {
 
   // 5. Internship Offer Letter (8 Pages - 1:1 Pixel Identical with Authentic Letterhead)
   if (cert.document_type === 'Internship Offer Letter') {
-    const nameParts = cleanCandidateName.split(/\s+/).filter(Boolean);
-    const firstName = nameParts.length > 2 ? nameParts[1] : (nameParts[0] || cleanCandidateName);
+    const greetingName = escapeCertificateHtml(getRecipientGreetingName(cleanCandidateName));
     const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 5);
     const internDurationWords = internDurationMonths === 1 ? 'ONE MONTH' : internDurationMonths === 2 ? 'TWO MONTHS' : internDurationMonths === 3 ? 'THREE MONTHS' : internDurationMonths === 4 ? 'FOUR MONTHS' : internDurationMonths === 5 ? 'FIVE MONTHS' : internDurationMonths === 6 ? 'SIX MONTHS' : `${internDurationMonths} MONTHS`;
     const internEndDateStr = cert.end_date ? formatLongDate(cert.end_date) : formatLongDate(new Date(new Date(cert.start_date || cert.issue_date).getTime() + (internDurationMonths * 30.5 * 24 * 3600 * 1000)));
@@ -1921,7 +1921,7 @@ export const getCertificateHtml = async (id) => {
               Sub: Offer cum Appointment of Internship as ${cert.course_or_domain}
             </div>
 
-            <p><strong>Dear ${firstName},</strong></p>
+            <p><strong>Dear ${greetingName},</strong></p>
 
             <p class="p-indent">Congratulations! Following your application and the subsequent selection process, we are thrilled to extend an offer for the Internship as <strong>${cert.course_or_domain}</strong> at Hertzsoft Technologies Pvt. Ltd.</p>
 
@@ -2227,8 +2227,7 @@ export const getCertificateHtml = async (id) => {
   // 6. Internship Experience Letter Template (2 Pages Pixel-Identical with Authentic Letterhead)
   if (cert.document_type === 'Internship Experience Letter') {
     const relievingRefNo = cert.certificate_number.replace('EXPERIENCE', 'RELIEVING').replace('/EXP/', '/RELIEVING/');
-    const nameParts = cleanCandidateName.split(/\s+/).filter(Boolean);
-    const firstName = nameParts.length > 2 ? nameParts[1] : (nameParts[0] || cleanCandidateName);
+    const greetingName = escapeCertificateHtml(getRecipientGreetingName(cleanCandidateName));
     const relievingDateStr = formatLongDate(cert.end_date || cert.issue_date);
     const internDurationMonths = cert.probation_months || (cert.start_date && cert.end_date ? Math.max(1, Math.round((new Date(cert.end_date) - new Date(cert.start_date)) / (30.44 * 24 * 3600 * 1000))) : 4);
     const durationMonthsStr = `${internDurationMonths} months`;
@@ -2270,7 +2269,7 @@ export const getCertificateHtml = async (id) => {
               Sub: Relieve from the post of ${cert.course_or_domain} at Hertzsoft Technologies Pvt. Ltd.
             </div>
 
-            <p><strong>Dear ${firstName},</strong></p>
+            <p><strong>Dear ${greetingName},</strong></p>
 
             <p class="p-indent">We have received your communication indicating the completion of your internship with our company, effective <strong>${relievingDateStr}</strong>. We would like to express our appreciation for your contributions and dedication during your tenure with us. Your commitment and hard work have been invaluable to the team.</p>
 
