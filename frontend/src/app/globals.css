@@ -769,3 +769,122 @@ tbody.table-striped-rows > tr:hover {
   }
 }
 
+/* ==========================================================================
+   Professional UI polish pass — same brand palette, sharper presentation
+   ========================================================================== */
+
+/* Refined brand selection highlight */
+::selection {
+  background: rgba(70, 137, 200, 0.18);
+  color: #19324D;
+}
+
+/* Headings: slightly tighter, more editorial rhythm */
+.erp-workspace h1,
+.erp-workspace h2,
+.erp-workspace h3 {
+  text-wrap: balance;
+}
+
+.erp-workspace h2,
+.erp-workspace h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Figures align vertically in tables and KPI values */
+.erp-workspace td,
+.erp-stat-card {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card headers: subtle bottom accent so panels read as structured, not floating */
+.mainCard > .card-header,
+.erp-card-header {
+  border-bottom: 1px solid rgba(223, 234, 242, 0.9);
+}
+
+/* Sidebar nav links: consistent spacing rhythm */
+.erp-sidebar a,
+.erp-sidebar button {
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.erp-sidebar a:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Topbar: crisper divider between chrome and workspace */
+.erp-topbar::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+/* Inputs: hover affordance before focus */
+.erp-workspace input:not([type="checkbox"]):not([type="radio"]):hover:not(:focus),
+.erp-workspace select:hover:not(:focus),
+.erp-workspace textarea:hover:not(:focus) {
+  border-color: #b9d2e6;
+}
+
+/* Buttons: consistent hover lift across cards and toolbars */
+.erp-workspace .btn {
+  will-change: transform;
+}
+
+/* Tables: sticky-feel header with soft inner divider */
+.erp-workspace table thead th {
+  position: relative;
+}
+
+.erp-workspace table thead th:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  right: 0;
+  width: 1px;
+  background: rgba(223, 234, 242, 0.8);
+}
+
+/* Modals: gentle entrance for panels opened from cards */
+.erp-modal-panel {
+  animation: erpModalEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes erpModalEnter {
+  from {
+    opacity: 0.6;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Links inside workspace: consistent underline on hover only */
+.erp-workspace a[class*="font-bold"]:hover {
+  text-decoration-skip-ink: auto;
+}
+
+/* Empty-state polish: softer placeholder text */
+.erp-workspace .text-center.text-\[\#71869B\] svg {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-modal-panel {
+    animation: none !important;
+  }
+
+  .erp-sidebar a,
+  .erp-sidebar button {
+    transition: none !important;
+  }
+}
+
