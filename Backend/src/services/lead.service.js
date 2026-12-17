@@ -30,6 +30,7 @@ export const createLead = async (leadData, userId) => {
     service_interest = null,
     source = 'Direct',
     source_details = null,
+    lead_date = null,
     estimated_budget = null,
     expected_decision_date = null,
     domain_available = 'Unknown',
@@ -43,13 +44,16 @@ export const createLead = async (leadData, userId) => {
 
   const normalized_phone = normalizePhone(phone);
   const assigneeId = assigned_to || userId;
+  const effectiveLeadDate = lead_date
+    ? String(lead_date).trim().slice(0, 10)
+    : new Date().toLocaleDateString('en-CA');
 
   await pool.query(
     `INSERT INTO leads 
       (lead_type, name, phone, whatsapp_no, normalized_phone, alternate_phone, email, company_name, website, designation, city, 
-       requirement, service_interest, source, source_details, estimated_budget, expected_decision_date, 
+       requirement, service_interest, source, source_details, lead_date, estimated_budget, expected_decision_date, 
        domain_available, hosting_available, status, priority, internal_notes, duplicate_override, assigned_to, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       lead_type,
       name,
@@ -66,6 +70,7 @@ export const createLead = async (leadData, userId) => {
       service_interest || null,
       source || 'Direct',
       source_details || null,
+      effectiveLeadDate,
       estimated_budget ? Number(estimated_budget) : null,
       expected_decision_date || null,
       ['Yes', 'No', 'Unknown'].includes(domain_available) ? domain_available : 'Unknown',
@@ -155,7 +160,8 @@ export const getLeads = async ({ status, search, lead_type, assigned_to, priorit
 
   // Sorting
   const allowedSortCols = {
-    created_at: 'l.created_at',
+    created_at: 'COALESCE(l.lead_date, DATE(l.created_at))',
+    lead_date: 'COALESCE(l.lead_date, DATE(l.created_at))',
     converted_at: 'l.converted_at',
     name: 'l.name',
     company_name: 'l.company_name',
@@ -165,10 +171,12 @@ export const getLeads = async ({ status, search, lead_type, assigned_to, priorit
     next_follow_up_at: 'next_follow_up_at'
   };
 
-  const sortCol = allowedSortCols[sort_by] || 'l.created_at';
+  const sortCol = allowedSortCols[sort_by] || allowedSortCols.created_at;
   const order = sort_order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-  query += ` ORDER BY ${sortCol} ${order}`;
+  query += sortCol === allowedSortCols.created_at
+    ? ` ORDER BY ${sortCol} ${order}, l.created_at ${order}`
+    : ` ORDER BY ${sortCol} ${order}`;
 
   const [rows] = await pool.query(query, params);
   return rows;
@@ -211,6 +219,9 @@ export const updateLead = async (id, updateData) => {
     if (key === 'phone') {
       fields.push('phone = ?', 'normalized_phone = ?');
       values.push(val, normalizePhone(val));
+    } else if (key === 'lead_date') {
+      fields.push('lead_date = ?');
+      values.push(val ? String(val).trim().slice(0, 10) : null);
     } else if (
       key !== 'id' && 
       key !== 'created_at' && 
