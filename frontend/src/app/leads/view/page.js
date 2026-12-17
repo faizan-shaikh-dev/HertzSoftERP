@@ -823,10 +823,21 @@ function LeadViewContent() {
                         </div>
                       </div>
 
+                      {/* Lead Date */}
+                      <div className="border border-[#DFEAF2] p-2.5 rounded-lg bg-white hover:border-[#4689C8]/40 transition">
+                        <div className="text-[11px] font-bold text-[#71869B] uppercase tracking-wider">
+                          Lead Date
+                        </div>
+                        <div className="text-sm font-semibold text-[#19324D] mt-0.5 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-[#4689C8]" />
+                          <span>{formatDate(lead.lead_date || lead.created_at)}</span>
+                        </div>
+                      </div>
+
                       {/* Logged Date */}
                       <div className="border border-[#DFEAF2] p-2.5 rounded-lg bg-white hover:border-[#4689C8]/40 transition">
                         <div className="text-[11px] font-bold text-[#71869B] uppercase tracking-wider">
-                          Registration Date &amp; Time
+                          Logged Date &amp; Time
                         </div>
                         <div className="text-sm font-semibold text-[#19324D] mt-0.5 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[#71869B]" />

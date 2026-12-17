@@ -1,5 +1,21 @@
 import * as leadService from '../services/lead.service.js';
 
+const parseLeadDateInput = (rawDate) => {
+  if (rawDate === undefined || rawDate === null || String(rawDate).trim() === '') {
+    return { valid: true, value: null };
+  }
+  const candidate = String(rawDate).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(candidate)) {
+    return { valid: false, message: 'lead_date must be a valid YYYY-MM-DD date' };
+  }
+  const [y, m, d] = candidate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+    return { valid: false, message: 'lead_date is not a valid calendar date' };
+  }
+  return { valid: true, value: candidate };
+};
+
 // 1. Create a Lead
 export const createLead = async (req, res, next) => {
   try {
@@ -33,11 +49,22 @@ export const createLead = async (req, res, next) => {
       });
     }
 
+    const parsedDate = parseLeadDateInput(req.body.lead_date);
+    if (!parsedDate.valid) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: parsedDate.message
+        }
+      });
+    }
+
     const payload = { 
       ...req.body, 
       name: name.trim(),
       phone: phone.trim(),
       requirement,
+      lead_date: parsedDate.value,
       lead_type: 'Client',
       assigned_to: req.body.assigned_to || req.user.id
     };
@@ -130,7 +157,21 @@ export const getLeadById = async (req, res, next) => {
 // 6. Update Lead Details
 export const updateLead = async (req, res, next) => {
   try {
-    const updatedLead = await leadService.updateLead(req.params.id, req.body);
+    const updatePayload = { ...req.body };
+    if (req.body.lead_date !== undefined) {
+      const parsedDate = parseLeadDateInput(req.body.lead_date);
+      if (!parsedDate.valid) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: parsedDate.message
+          }
+        });
+      }
+      updatePayload.lead_date = parsedDate.value;
+    }
+
+    const updatedLead = await leadService.updateLead(req.params.id, updatePayload);
 
     res.status(200).json({
       success: true,

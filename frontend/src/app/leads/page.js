@@ -397,8 +397,12 @@ export default function LeadsPage() {
         aVal = Number(a.estimated_budget) || 0;
         bVal = Number(b.estimated_budget) || 0;
       } else if (sortField === 'created_at') {
-        aVal = new Date(a.created_at || 0).getTime();
-        bVal = new Date(b.created_at || 0).getTime();
+        aVal = new Date(a.lead_date || a.created_at || 0).getTime();
+        bVal = new Date(b.lead_date || b.created_at || 0).getTime();
+        if (aVal === bVal) {
+          aVal = new Date(a.created_at || 0).getTime();
+          bVal = new Date(b.created_at || 0).getTime();
+        }
       } else if (sortField === 'next_follow_up_at') {
         aVal = a.next_follow_up_at ? new Date(a.next_follow_up_at).getTime() : (sortDirection === 'asc' ? Infinity : -Infinity);
         bVal = b.next_follow_up_at ? new Date(b.next_follow_up_at).getTime() : (sortDirection === 'asc' ? Infinity : -Infinity);
@@ -874,7 +878,7 @@ export default function LeadsPage() {
                           </span>
                         </div>
                         <div className="text-[11px] text-[#71869B] mt-1">
-                          {formatDate(lead.created_at)}
+                          {formatDate(lead.lead_date || lead.created_at)}
                         </div>
                       </td>
 
@@ -1205,6 +1209,7 @@ export default function LeadsPage() {
           <>
             <SheetSection title="Contact Information">
               <SheetField label="Lead Number" value={detailLead.lead_number || '—'} />
+              <SheetField label="Lead Date" value={formatDate(detailLead.lead_date || detailLead.created_at)} />
               <SheetField label="Assigned Owner" value={detailLead.assigned_to_name || 'Unassigned'} />
               <SheetField
                 label="Phone / WhatsApp"

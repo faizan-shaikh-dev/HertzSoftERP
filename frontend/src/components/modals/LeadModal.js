@@ -80,6 +80,8 @@ const STATUS_OPTIONS = [
 const PRIORITY_OPTIONS = ['Low', 'Normal', 'High', 'Urgent'];
 const AVAILABILITY_OPTIONS = ['Unknown', 'Yes', 'No'];
 
+const getTodayDateInput = () => new Date().toLocaleDateString('en-CA');
+
 export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
   const { user: currentUser } = useAuth();
   const [mounted, setMounted] = useState(false);
@@ -107,6 +109,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
   const [hostingAvailable, setHostingAvailable] = useState('Unknown');
 
   // 4. Pipeline & Assignment
+  const [leadDate, setLeadDate] = useState(getTodayDateInput);
   const [assignedTo, setAssignedTo] = useState('');
   const [status, setStatus] = useState('New');
   const [priority, setPriority] = useState('Normal');
@@ -186,6 +189,11 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       setSource(SOURCE_OPTIONS.includes(savedSource) ? savedSource : CUSTOM_SOURCE_VALUE);
       setCustomSource(SOURCE_OPTIONS.includes(savedSource) ? '' : savedSource);
       setSourceDetails(lead.source_details || '');
+      setLeadDate(
+        lead.lead_date
+          ? String(lead.lead_date).slice(0, 10)
+          : (lead.created_at ? String(lead.created_at).slice(0, 10) : getTodayDateInput())
+      );
       setLostReason(lead.lost_reason || '');
       setOnHoldReason(lead.on_hold_reason || '');
       setRevisitDate(lead.revisit_date ? lead.revisit_date.slice(0, 10) : '');
@@ -215,6 +223,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       setSource(SOURCE_OPTIONS[0]);
       setCustomSource('');
       setSourceDetails('');
+      setLeadDate(getTodayDateInput());
       setLostReason('');
       setOnHoldReason('');
       setRevisitDate('');
@@ -316,6 +325,7 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
       service_interest: serviceInterest.trim() || requirement.trim() || null,
       source: source === CUSTOM_SOURCE_VALUE ? customSource.trim() : source,
       source_details: sourceDetails.trim() || null,
+      lead_date: leadDate || getTodayDateInput(),
       estimated_budget: null,
       expected_decision_date: null,
       domain_available: domainAvailable,
@@ -403,8 +413,8 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
         {/* Form Body (Exact OJT clean input fields with red asterisk) */}
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4 overflow-y-auto flex-1">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Name* (Full width) */}
-            <div className="md:col-span-2">
+            {/* Name* */}
+            <div>
               <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
                 Name<span className="text-[#F5365C] font-bold ml-0.5">*</span>
               </label>
@@ -415,6 +425,21 @@ export default function LeadModal({ isOpen, onClose, lead = null, onSuccess }) {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter client / POC full name"
                 className="w-full px-3.5 py-2.5 bg-white text-[#19324D] placeholder-[#adb5bd] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition"
+              />
+            </div>
+
+            {/* Lead Date* */}
+            <div>
+              <label className="block text-xs font-semibold text-[#71869B] mb-1.5">
+                Lead Date<span className="text-[#F5365C] font-bold ml-0.5">*</span>
+                <span className="text-[10px] font-normal text-[#71869B] ml-1.5">(Date lead arrived)</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={leadDate}
+                onChange={(e) => setLeadDate(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-white text-[#19324D] text-sm rounded-md border border-[#DFEAF2] focus:border-[#4689C8] focus:ring-2 focus:ring-[#5FC8D6]/20 outline-none transition font-medium"
               />
             </div>
 
