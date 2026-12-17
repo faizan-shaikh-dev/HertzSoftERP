@@ -25,9 +25,10 @@ import {
   AlertCircle,
   FilePlus2,
   Mail,
-  Phone
+  Phone,
+  Edit3
 } from 'lucide-react';
-import { TaxInvoiceModal, BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
+import { TaxInvoiceModal, QuotationModal, BottomSheetModal, SheetSection, SheetField } from '@/components/modals';
 
 export default function InvoicesPage() {
   const { user } = useAuth();
@@ -46,9 +47,11 @@ export default function InvoicesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Preview Modal
+  // Preview & Edit Modals
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [isTaxInvoiceOpen, setIsTaxInvoiceOpen] = useState(false);
+  const [editingInvoice, setEditingInvoice] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [convertingId, setConvertingId] = useState(null);
   const [detailInvoice, setDetailInvoice] = useState(null);
 
@@ -189,6 +192,18 @@ export default function InvoicesPage() {
     } catch (err) {
       console.error('Error fetching invoice details:', err);
       toast.error('Could not load detailed invoice items.');
+    }
+  };
+
+  // Open Edit Invoice / Estimate Modal with complete item breakdown
+  const handleOpenEdit = async (item) => {
+    try {
+      const fullDoc = await quotationService.getQuotationById(item.id);
+      setEditingInvoice(fullDoc.data || fullDoc);
+      setIsEditModalOpen(true);
+    } catch (err) {
+      console.error('Error fetching invoice for edit:', err);
+      toast.error('Could not load invoice details for editing.');
     }
   };
 
@@ -413,7 +428,9 @@ export default function InvoicesPage() {
                             <div className="font-mono font-extrabold text-sm text-[#19324D]">
                               {formatCurrency(item.total_amount)}
                             </div>
-                            <div className="text-[10px] text-[#71869B]">{formatDate(item.quotation_date)}</div>
+                            <div className="text-[10px] text-[#71869B]">
+                              {formatDate(invNumber ? (item.invoice_date || item.quotation_date) : item.quotation_date)}
+                            </div>
                           </div>
 
                           <div className="flex items-center gap-1.5">
@@ -435,6 +452,16 @@ export default function InvoicesPage() {
                               >
                                 <Receipt className="w-3.5 h-3.5" />
                                 <span>Issue</span>
+                              </button>
+                            )}
+                            {item.status !== 'Superseded' && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEdit(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5 text-[#0077B6]" />
+                                <span>Edit</span>
                               </button>
                             )}
                             <button
@@ -533,7 +560,7 @@ export default function InvoicesPage() {
                               )}
                               <div className="flex items-center gap-1.5 text-[11px] text-[#71869B] mt-0.5">
                                 <Calendar className="w-3 h-3 text-[#71869B]" />
-                                <span>{formatDate(item.quotation_date)}</span>
+                                <span>{formatDate(invNumber ? (item.invoice_date || item.quotation_date) : item.quotation_date)}</span>
                               </div>
                             </td>
 
@@ -634,6 +661,12 @@ export default function InvoicesPage() {
                                         onClick: () => handleGenerateInvoice(item.id)
                                       },
                                   {
+                                    label: invNumber ? 'Edit Invoice' : 'Edit Estimate',
+                                    icon: Edit3,
+                                    hidden: item.status === 'Superseded',
+                                    onClick: () => handleOpenEdit(item)
+                                  },
+                                  {
                                     label: 'View Invoice & Scope',
                                     icon: Eye,
                                     href: `/quotations/view?id=${item.id}&tab=invoice`
@@ -711,6 +744,25 @@ export default function InvoicesPage() {
           setPreviewInvoice(null);
         }}
         quotation={previewInvoice}
+        onEdit={() => {
+          const target = previewInvoice;
+          setIsTaxInvoiceOpen(false);
+          setPreviewInvoice(null);
+          if (target) handleOpenEdit(target);
+        }}
+      />
+
+      {/* Edit Invoice / Estimate Modal */}
+      <QuotationModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingInvoice(null);
+        }}
+        quotation={editingInvoice}
+        mode="edit"
+        documentType={editingInvoice?.invoice_number ? 'invoice' : 'estimate'}
+        onSuccess={() => fetchData(false)}
       />
 
       {/* Bottom-Sheet Invoice Detail Modal (Mobile & Tablet) */}
@@ -756,6 +808,20 @@ export default function InvoicesPage() {
               <CreditCard className="w-3.5 h-3.5" />
               <span>Record Payment</span>
             </Link>
+            {detailInvoice.status !== 'Superseded' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = detailInvoice;
+                  setDetailInvoice(null);
+                  handleOpenEdit(target);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#19324D] bg-white border border-[#DFEAF2] cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-[#0077B6]" />
+                <span>{detailInvoice.invoice_number ? 'Edit Invoice' : 'Edit Estimate'}</span>
+              </button>
+            )}
             <Link
               href={`/quotations/view?id=${detailInvoice.id}&tab=invoice`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-[#4689C8] bg-[#EAF3FB] border border-[#4689C8]/30"
@@ -780,7 +846,7 @@ export default function InvoicesPage() {
               <SheetSection title="Invoice Summary">
                 <SheetField label="Invoice Number" value={invNo || 'Not Generated (Estimate)'} />
                 <SheetField label="Estimate Ref" value={detailInvoice.quotation_number} />
-                <SheetField label="Issue Date" value={formatDate(detailInvoice.quotation_date)} />
+                <SheetField label="Issue Date" value={formatDate(invNo ? (detailInvoice.invoice_date || detailInvoice.quotation_date) : detailInvoice.quotation_date)} />
                 <SheetField label="Line Items" value={`${detailInvoice.items_count || 1} item(s)`} />
                 <SheetField label="Total Amount" value={<span className="font-mono font-extrabold text-[#19324D]">{formatCurrency(detailInvoice.total_amount)}</span>} />
                 <SheetField label="Tax / GST" value={<span className="font-mono">{formatCurrency(detailInvoice.tax_amount)}</span>} />

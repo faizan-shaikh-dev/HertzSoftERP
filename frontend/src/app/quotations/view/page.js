@@ -66,6 +66,7 @@ function QuotationViewContent() {
   // Modals state
   const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState('edit'); // 'edit' | 'revise'
+  const [editDocumentType, setEditDocumentType] = useState('estimate'); // 'estimate' | 'invoice'
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isTaxInvoiceOpen, setIsTaxInvoiceOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -282,6 +283,7 @@ function QuotationViewContent() {
                   <button
                     type="button"
                     onClick={() => {
+                      setEditDocumentType('estimate');
                       setModalMode('revise');
                       setIsQuotationModalOpen(true);
                     }}
@@ -293,19 +295,20 @@ function QuotationViewContent() {
                   </button>
                 )}
 
-                {/* Edit Button (Draft or Sent) */}
+                {/* Edit Button (Estimate or Issued Tax Invoice) */}
                 {quotation.status !== 'Superseded' && (
                   <button
                     type="button"
                     onClick={() => {
+                      setEditDocumentType(viewTab === 'invoice' && quotation.invoice_number ? 'invoice' : 'estimate');
                       setModalMode('edit');
                       setIsQuotationModalOpen(true);
                     }}
                     className="btn btn-sm inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded shadow-xs transition cursor-pointer"
-                    title="Edit Estimate Details Directly"
+                    title={viewTab === 'invoice' && quotation.invoice_number ? 'Edit Invoice Details Directly' : 'Edit Estimate Details Directly'}
                   >
                     <Edit3 className="w-3.5 h-3.5 text-[#0077B6]" />
-                    <span>Edit Estimate</span>
+                    <span>{viewTab === 'invoice' && quotation.invoice_number ? 'Edit Invoice' : 'Edit Estimate'}</span>
                   </button>
                 )}
 
@@ -636,6 +639,7 @@ function QuotationViewContent() {
         onClose={() => setIsQuotationModalOpen(false)}
         quotation={quotation}
         mode={modalMode}
+        documentType={editDocumentType}
         onSuccess={() => fetchQuotationDetails()}
       />
 
@@ -644,6 +648,12 @@ function QuotationViewContent() {
         isOpen={isTaxInvoiceOpen}
         onClose={() => setIsTaxInvoiceOpen(false)}
         quotation={quotation}
+        onEdit={() => {
+          setIsTaxInvoiceOpen(false);
+          setEditDocumentType(quotation?.invoice_number ? 'invoice' : 'estimate');
+          setModalMode('edit');
+          setIsQuotationModalOpen(true);
+        }}
       />
 
       {/* Official Printable Preview Modal */}

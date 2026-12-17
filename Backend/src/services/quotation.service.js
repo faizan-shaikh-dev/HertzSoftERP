@@ -331,7 +331,8 @@ export const updateQuotation = async (id, data, userId) => {
   const {
     title = current.title,
     quotation_date = current.quotation_date,
-    valid_until = current.valid_until,
+    invoice_date = data.invoice_date !== undefined ? (data.invoice_date || null) : current.invoice_date,
+    valid_until = data.valid_until !== undefined ? (data.valid_until || null) : current.valid_until,
     timeline = current.timeline,
     project_type = current.project_type,
     project_id = current.project_id,
@@ -360,7 +361,7 @@ export const updateQuotation = async (id, data, userId) => {
   await withTransaction(async (connection) => {
   await connection.query(
     `UPDATE quotations 
-     SET title = ?, quotation_date = ?, valid_until = ?, timeline = ?, project_type = ?, project_id = ?,
+     SET title = ?, quotation_date = ?, invoice_date = ?, valid_until = ?, timeline = ?, project_type = ?, project_id = ?,
          subtotal = ?, discount_rate = ?, discount_amount = ?, tax_rate = ?, tax_amount = ?, total_amount = ?,
          terms_and_conditions = ?, notes = ?,
          scope_modules = ?, third_party_costs = ?, payment_milestones = ?
@@ -368,7 +369,8 @@ export const updateQuotation = async (id, data, userId) => {
     [
       title,
       quotation_date,
-      valid_until,
+      invoice_date || null,
+      valid_until || null,
       timeline,
       project_type,
       project_id || null,
@@ -386,6 +388,14 @@ export const updateQuotation = async (id, data, userId) => {
       id
     ]
   );
+
+  // Sync issued invoice total on existing payment receipts when the invoice is edited.
+  if (current.invoice_number) {
+    await connection.query(
+      'UPDATE payments SET invoice_amount = ? WHERE invoice_number = ?',
+      [total_amount, current.invoice_number]
+    );
+  }
 
   // Replace Line Items
   await connection.query('DELETE FROM quotation_items WHERE quotation_id = ?', [id]);
@@ -463,13 +473,17 @@ export const updateQuotation = async (id, data, userId) => {
   });
 
   // Audit Log
+  const docLabel = current.invoice_number
+    ? `Updated Invoice ${current.invoice_number} (${current.quotation_number} v${current.version})`
+    : `Updated Estimate ${current.quotation_number} (v${current.version})`;
+
   await logAudit({
     actor_user_id: userId,
     action: 'UPDATED',
     entity_type: 'quotation',
     entity_id: current.quotation_number,
-    summary: `Updated Estimate ${current.quotation_number} (v${current.version}) - New Grand Total: ₹ ${total_amount.toLocaleString('en-IN')}`,
-    metadata: { old_total: current.total_amount, new_total: total_amount }
+    summary: `${docLabel} - New Grand Total: ₹ ${total_amount.toLocaleString('en-IN')}`,
+    metadata: { invoice_number: current.invoice_number || null, old_total: current.total_amount, new_total: total_amount }
   });
 
   return getQuotationById(id);

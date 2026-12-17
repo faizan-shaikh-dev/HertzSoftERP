@@ -131,7 +131,7 @@ export default function QuotationModal({
           ? quotation.quotation_date.slice(0, 10)
           : new Date().toISOString().slice(0, 10)
       );
-setInvoiceDate(
+      setInvoiceDate(
         quotation.invoice_date
           ? quotation.invoice_date.slice(0, 10)
           : (quotation.quotation_date
@@ -209,6 +209,7 @@ setInvoiceDate(
       setProjectType('');
       setTimeline('');
       setQuotationDate(today.toISOString().slice(0, 10));
+      setInvoiceDate(today.toISOString().slice(0, 10));
       setValidUntil(fifteenDays.toISOString().slice(0, 10));
       setDiscountType('flat');
       setFlatDiscount('0');
@@ -551,6 +552,7 @@ setInvoiceDate(
         timeline: timeline.trim(),
         project_type: projectType.trim(),
         quotation_date: quotationDate,
+        ...(isInvoice ? { invoice_date: invoiceDate || null } : {}),
         valid_until: validUntil || null,
         discount_rate: discountType === 'percent' ? Number(discountRate) || 0 : 0,
         discount_amount: discountType === 'flat' ? Number(flatDiscount) || 0 : calculations.discountAmount,
@@ -738,20 +740,20 @@ setInvoiceDate(
                     </div>
                   ) : (
                     <>
-                    <select
-                      required
+                      <select
+                        required
                         disabled={isInvoice}
-                      value={clientId}
-                      onChange={(e) => handleClientChange(e.target.value)}
+                        value={clientId}
+                        onChange={(e) => handleClientChange(e.target.value)}
                         className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-lg border border-slate-300 focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/20 outline-none cursor-pointer disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed"
-                    >
-                      <option value="">-- Select Client --</option>
-                      {clients.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} {c.company_name ? `(${c.company_name})` : ''} - {c.phone}
-                        </option>
-                      ))}
-                    </select>
+                      >
+                        <option value="">-- Select Client --</option>
+                        {clients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} {c.company_name ? `(${c.company_name})` : ''} - {c.phone}
+                          </option>
+                        ))}
+                      </select>
                       {isInvoice && (
                         <p className="text-[11px] text-slate-500 mt-1">
                           Client account is locked on issued tax invoices.

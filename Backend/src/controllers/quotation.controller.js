@@ -69,9 +69,18 @@ export const getQuotationById = async (req, res, next) => {
   }
 };
 
-// 4. Update Draft Quotation
+// 4. Update Draft Quotation or Official Invoice
 export const updateQuotation = async (req, res, next) => {
   try {
+    if (req.body.items !== undefined && (!Array.isArray(req.body.items) || req.body.items.length === 0)) {
+      return res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Document must have at least one line item'
+        }
+      });
+    }
+
     const updated = await quotationService.updateQuotation(req.params.id, req.body, req.user?.id);
 
     res.status(200).json({
