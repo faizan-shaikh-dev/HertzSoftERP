@@ -339,6 +339,11 @@ tbody.table-striped-rows > tr:hover {
 }
 
 /* Printable Documents Safety (always retain white paper, background colors, and black ink) */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
 @media print {
   body {
     background-color: #FFFFFF !important;
@@ -402,11 +407,25 @@ tbody.table-striped-rows > tr:hover {
   .printable-document {
     box-shadow: none !important;
     border: none !important;
-    padding: 10mm 8mm !important;
+    padding: 6mm 9mm !important;
     margin: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
     page-break-after: avoid;
+  }
+
+  .printable-document.estimate-document table th {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+
+  .printable-document.estimate-document table td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+    font-size: 11px !important;
+    line-height: 1.22 !important;
   }
 
   tr {
