@@ -40,10 +40,10 @@ export default function InvoiceDocument({ quotation, printable = false }) {
   const invoiceNumber = quotation.invoice_number || quotation.quotation_number?.replace('HE', 'HIN') || 'HIN26001';
 
   return (
-    <div className={`printable-document w-full max-w-4xl mx-auto bg-white text-[#1e293b] font-sans ${printable ? 'px-5 py-4 sm:px-8 sm:py-6 shadow-none' : 'p-6 sm:p-10 shadow-lg rounded-xl border border-slate-200'}`}>
+    <div className={`printable-document w-full max-w-4xl mx-auto bg-white text-[#1e293b] font-sans ${printable ? 'px-5 py-4 sm:px-7 sm:py-5 shadow-none' : 'p-6 sm:p-8 shadow-lg rounded-xl border border-slate-200'}`}>
       
       {/* 1. Header Row */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-3 mb-2">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pb-2 mb-1.5">
         {/* Brand / Logo + Contact Details underneath */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
@@ -79,7 +79,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
       </div>
 
       {/* 2. Blue Divider Line with Document Meta */}
-      <div className="flex flex-wrap items-center justify-between text-xs sm:text-[13px] text-slate-800 font-medium border-b-2 border-[#0077B6] pb-1.5 mb-6 gap-2">
+      <div className="flex flex-wrap items-center justify-between text-xs sm:text-[13px] text-slate-800 font-medium border-b-2 border-[#0077B6] pb-1.5 mb-3.5 gap-2">
         <div>
           <span className="text-slate-600">Invoice No.:</span>{' '}
           <strong className="text-[#0077B6] underline font-mono font-bold tracking-tight">
@@ -97,15 +97,15 @@ export default function InvoiceDocument({ quotation, printable = false }) {
       </div>
 
       {/* 3. FROM and BILL TO (Single Unified 2-Column Container matching Real PDF) */}
-      <div className="border border-slate-200 overflow-hidden mb-6">
+      <div className="border border-slate-200 overflow-hidden mb-3.5">
         {/* Blue Header Bar */}
-        <div className="grid grid-cols-2 bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-4">
+        <div className="grid grid-cols-2 bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-3">
           <div className="text-center font-bold">FROM</div>
           <div className="text-center font-bold border-l border-[#0077B6]/40">BILL TO</div>
         </div>
 
         {/* Light Grey Body */}
-        <div className="grid grid-cols-2 bg-[#F1F5F9]/80 divide-x divide-slate-200 text-xs py-3.5 px-4">
+        <div className="grid grid-cols-2 bg-[#F1F5F9]/80 divide-x divide-slate-200 text-xs py-2.5 px-3">
           {/* FROM Column */}
           <div className="space-y-1 pr-2">
             <div className="font-bold text-slate-900 text-sm">
@@ -150,19 +150,19 @@ export default function InvoiceDocument({ quotation, printable = false }) {
       </div>
 
       {/* 4. SERVICE / PRODUCT DETAILS TABLE */}
-      <div className="mb-6">
-        <div className="text-[#0077B6] font-bold text-xs uppercase tracking-wider mb-1.5">
+      <div className="mb-3.5">
+        <div className="text-[#0077B6] font-bold text-xs uppercase tracking-wider mb-1">
           SERVICE / PRODUCT DETAILS
         </div>
         <div className="border border-slate-200 overflow-hidden">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider">
               <tr>
-                <th className="py-2 px-3 text-center w-14 border-r border-[#0077B6]/40">SR. NO.</th>
-                <th className="py-2 px-4 text-center">DESCRIPTION</th>
-                <th className="py-2 px-3 text-center w-20 border-l border-r border-[#0077B6]/40">QTY</th>
-                <th className="py-2 px-4 text-center w-36 border-r border-[#0077B6]/40">BASE AMOUNT (₹)</th>
-                <th className="py-2 px-4 text-center w-36">TOTAL AMOUNT (₹)</th>
+                <th className="py-1.5 px-2.5 text-center w-14 border-r border-[#0077B6]/40">SR. NO.</th>
+                <th className="py-1.5 px-3 text-center">DESCRIPTION</th>
+                <th className="py-1.5 px-2.5 text-center w-16 border-l border-r border-[#0077B6]/40">QTY</th>
+                <th className="py-1.5 px-3 text-center w-36 border-r border-[#0077B6]/40">BASE AMOUNT (₹)</th>
+                <th className="py-1.5 px-3 text-center w-36">TOTAL AMOUNT (₹)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
@@ -172,19 +172,19 @@ export default function InvoiceDocument({ quotation, printable = false }) {
                 const total = Number(item.amount) || (qty * rate);
                 return (
                   <tr key={idx} className={idx % 2 === 1 ? 'bg-white' : 'bg-[#F1F5F9]/80'}>
-                    <td className="py-2.5 px-3 text-center font-semibold text-slate-700 border-r border-slate-200">
+                    <td className="py-1 px-2.5 text-center font-semibold text-slate-700 border-r border-slate-200">
                       {idx + 1}
                     </td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900 border-r border-slate-200">
+                    <td className="py-1 px-3 font-medium text-slate-900 border-r border-slate-200">
                       {item.description}
                     </td>
-                    <td className="py-2.5 px-3 text-center text-slate-700 border-r border-slate-200">
+                    <td className="py-1 px-2.5 text-center text-slate-700 border-r border-slate-200">
                       {qty}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-slate-700 border-r border-slate-200">
+                    <td className="py-1 px-3 text-right font-mono text-slate-700 border-r border-slate-200">
                       {formatCurrency(rate)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                    <td className="py-1 px-3 text-right font-mono font-medium text-slate-900">
                       {formatCurrency(total)}
                     </td>
                   </tr>
@@ -194,18 +194,18 @@ export default function InvoiceDocument({ quotation, printable = false }) {
           </table>
 
           {/* Invoice Summary and Note matching Real PDF */}
-          <div className="border-t border-slate-200 bg-white p-4 flex flex-col sm:flex-row justify-between items-start gap-4">
-            <div className="text-xs text-slate-600 max-w-sm pt-1 space-y-2">
+          <div className="border-t border-slate-200 bg-white px-3 py-2.5 flex flex-col sm:flex-row justify-between items-start gap-3">
+            <div className="text-xs text-slate-600 max-w-sm pt-0.5 space-y-1.5">
               <div>
                 <span className="font-semibold text-slate-700">Amount in words:</span>{' '}
                 <span className="font-semibold text-slate-900">{amountWords}</span>
               </div>
-              <div className="text-slate-600 font-medium text-[11.5px] pt-1">
+              <div className="text-slate-600 font-medium text-[11.5px] pt-0.5">
                 <strong>Note:</strong> Thank you for your business!
               </div>
             </div>
 
-            <div className="w-full sm:w-72 space-y-1.5 text-xs">
+            <div className="w-full sm:w-72 space-y-1 text-xs">
               <div className="flex justify-between text-slate-700">
                 <span className="font-medium">Subtotal:</span>
                 <span className="font-mono font-semibold text-slate-900">₹ {formatCurrency(subtotal)}</span>
@@ -226,7 +226,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
                   <span className="font-mono font-semibold text-slate-900">+ ₹ {formatCurrency(taxAmount)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center bg-[#E0F2FE] border border-[#BAE6FD] text-[#0077B6] p-2.5 rounded-none font-bold text-sm mt-1">
+              <div className="flex justify-between items-center bg-[#E0F2FE] border border-[#BAE6FD] text-[#0077B6] px-2.5 py-2 rounded-none font-bold text-sm mt-1">
                 <span className="uppercase tracking-wider">GRAND TOTAL:</span>
                 <span className="font-mono text-base">₹ {formatCurrency(grandTotal)}</span>
               </div>
@@ -236,15 +236,15 @@ export default function InvoiceDocument({ quotation, printable = false }) {
       </div>
 
       {/* 5. Bottom Unified Container: ACCOUNT DETAILS & AUTHORIZED SIGNATORY (Matching Real PDF) */}
-      <div className="border border-slate-200 overflow-hidden mb-2 break-inside-avoid">
+      <div className="border border-slate-200 overflow-hidden mb-1 break-inside-avoid">
         {/* Blue Header Bar */}
-        <div className="grid grid-cols-2 bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-4">
+        <div className="grid grid-cols-2 bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-3">
           <div className="text-center font-bold">ACCOUNT DETAILS</div>
           <div className="text-center font-bold border-l border-[#0077B6]/40">AUTHORIZED SIGNATORY</div>
         </div>
 
         {/* Light Grey Body */}
-        <div className="grid grid-cols-2 bg-[#F1F5F9]/80 divide-x divide-slate-200 text-xs py-3.5 px-4">
+        <div className="grid grid-cols-2 bg-[#F1F5F9]/80 divide-x divide-slate-200 text-xs py-2.5 px-3">
           {/* Left Column: Bank Details & QR */}
           <div className="flex justify-between items-start gap-3 pr-2">
             <div className="space-y-1">
