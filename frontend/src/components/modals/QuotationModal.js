@@ -21,8 +21,12 @@ import {
   Clock,
   Calendar,
   Percent,
-  FileText
+  FileText,
+  Save,
+  RotateCcw
 } from 'lucide-react';
+
+const CREATE_DRAFT_STORAGE_KEY = 'hertzsoft_create_estimate_draft_v1';
 
 const DEFAULT_TERMS = `Estimate valid for 15 days. Third party fees (hosting, domain, app store accounts, SMS / WhatsApp / email credits, paid APIs and gateway transaction fees) are extra. Client to provide content, branding and access credentials. Additional features / scope changes will be quoted separately. Includes 30 day defect fix warranty after handover; ongoing maintenance is excluded. GST invoicing will follow applicable law. This estimate is not a tax invoice or receipt.`;
 
@@ -89,7 +93,93 @@ export default function QuotationModal({
   const [notes, setNotes] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [savingContinue, setSavingContinue] = useState(false);
   const [error, setError] = useState('');
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState(null);
+  const draftReadyRef = useRef(false);
+
+  const resetCreateForm = useCallback((overrideClientId = '') => {
+    const today = new Date();
+    const fifteenDays = new Date();
+    fifteenDays.setDate(today.getDate() + 15);
+
+    setActiveTab('details');
+    setClientId(overrideClientId || '');
+    setProjectId('');
+    setTitle('');
+    setProjectType('');
+    setTimeline('');
+    setQuotationDate(today.toISOString().slice(0, 10));
+    setInvoiceDate(today.toISOString().slice(0, 10));
+    setValidUntil(fifteenDays.toISOString().slice(0, 10));
+    setDiscountType('flat');
+    setFlatDiscount('0');
+    setDiscountRate(0);
+    setTaxRate(0);
+    setTerms(DEFAULT_TERMS);
+    setNotes('');
+    setScopeModules([]);
+    setThirdPartyCosts([]);
+    setPaymentMilestones(DEFAULT_PAYMENT_MILESTONES);
+    setItems([DEFAULT_EMPTY_ITEM]);
+  }, []);
+
+  const buildDraftSnapshot = useCallback(() => ({
+    activeTab,
+    clientId,
+    projectId,
+    title,
+    projectType,
+    timeline,
+    quotationDate,
+    validUntil,
+    scopeModules,
+    items,
+    discountType,
+    flatDiscount,
+    discountRate,
+    taxRate,
+    thirdPartyCosts,
+    paymentMilestones,
+    terms,
+    notes,
+    savedAt: new Date().toISOString()
+  }), [
+    activeTab,
+    clientId,
+    projectId,
+    title,
+    projectType,
+    timeline,
+    quotationDate,
+    validUntil,
+    scopeModules,
+    items,
+    discountType,
+    flatDiscount,
+    discountRate,
+    taxRate,
+    thirdPartyCosts,
+    paymentMilestones,
+    terms,
+    notes
+  ]);
+
+  const hasEnteredCreateData = useMemo(() => {
+    if (mode !== 'create') return false;
+    return Boolean(
+      clientId ||
+      projectId ||
+      title.trim() ||
+      projectType.trim() ||
+      timeline.trim() ||
+      notes.trim() ||
+      scopeModules.length > 0 ||
+      thirdPartyCosts.length > 0 ||
+      items.some((it) => String(it.description || '').trim() || String(it.rate || '').trim())
+    );
+  }, [mode, clientId, projectId, title, projectType, timeline, notes, scopeModules, thirdPartyCosts, items]);
 
   useEffect(() => {
     setMounted(true);
@@ -115,10 +205,15 @@ export default function QuotationModal({
 
   // Initialize or reset form values
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      draftReadyRef.current = false;
+      return;
+    }
 
     setError('');
     setActiveTab('details');
+    setHasRestoredDraft(false);
+    setLastSavedAt(null);
 
     if (quotation && (mode === 'edit' || mode === 'revise')) {
       setClientId(quotation.client_id || '');
@@ -198,31 +293,69 @@ export default function QuotationModal({
         setItems([DEFAULT_EMPTY_ITEM]);
       }
     } else {
-      // Create mode default values
-      const today = new Date();
-      const fifteenDays = new Date();
-      fifteenDays.setDate(today.getDate() + 15);
+      // Create mode: restore saved local draft if present, otherwise initialize clean defaults
+      let restored = false;
+      try {
+        const rawDraft = localStorage.getItem(CREATE_DRAFT_STORAGE_KEY);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft);
+          const clientMatches =
+            !defaultClientId || !draft.clientId || String(draft.clientId) === String(defaultClientId);
+          if (draft && clientMatches) {
+            setActiveTab(draft.activeTab || 'details');
+            setClientId(draft.clientId || defaultClientId || '');
+            setProjectId(draft.projectId || '');
+            setTitle(draft.title || '');
+            setProjectType(draft.projectType || '');
+            setTimeline(draft.timeline || '');
+            setQuotationDate(draft.quotationDate || new Date().toISOString().slice(0, 10));
+            setInvoiceDate(draft.quotationDate || new Date().toISOString().slice(0, 10));
+            setValidUntil(draft.validUntil || '');
+            setDiscountType(draft.discountType || 'flat');
+            setFlatDiscount(draft.flatDiscount !== undefined ? String(draft.flatDiscount) : '0');
+            setDiscountRate(draft.discountRate !== undefined ? Number(draft.discountRate) : 0);
+            setTaxRate(draft.taxRate !== undefined ? Number(draft.taxRate) : 0);
+            setTerms(draft.terms !== undefined ? draft.terms : DEFAULT_TERMS);
+            setNotes(draft.notes || '');
+            setScopeModules(Array.isArray(draft.scopeModules) ? draft.scopeModules : []);
+            setThirdPartyCosts(Array.isArray(draft.thirdPartyCosts) ? draft.thirdPartyCosts : []);
+            setPaymentMilestones(
+              Array.isArray(draft.paymentMilestones) && draft.paymentMilestones.length > 0
+                ? draft.paymentMilestones
+                : DEFAULT_PAYMENT_MILESTONES
+            );
+            setItems(
+              Array.isArray(draft.items) && draft.items.length > 0 ? draft.items : [DEFAULT_EMPTY_ITEM]
+            );
+            setHasRestoredDraft(true);
+            setLastSavedAt(draft.savedAt || null);
+            restored = true;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to restore estimate draft:', e);
+      }
 
-      setClientId(defaultClientId || '');
-      setProjectId('');
-      setTitle('');
-      setProjectType('');
-      setTimeline('');
-      setQuotationDate(today.toISOString().slice(0, 10));
-      setInvoiceDate(today.toISOString().slice(0, 10));
-      setValidUntil(fifteenDays.toISOString().slice(0, 10));
-      setDiscountType('flat');
-      setFlatDiscount('0');
-      setDiscountRate(0);
-      setTaxRate(0);
-      setTerms(DEFAULT_TERMS);
-      setNotes('');
-      setScopeModules([]);
-      setThirdPartyCosts([]);
-      setPaymentMilestones(DEFAULT_PAYMENT_MILESTONES);
-      setItems([DEFAULT_EMPTY_ITEM]);
+      if (!restored) {
+        resetCreateForm(defaultClientId);
+      }
+      draftReadyRef.current = true;
     }
-  }, [isOpen, quotation, mode, defaultClientId]);
+  }, [isOpen, quotation, mode, defaultClientId, resetCreateForm]);
+
+  // Auto-save create draft while user is typing so accidental closes never lose entered fields
+  useEffect(() => {
+    if (!isOpen || mode !== 'create' || !draftReadyRef.current) return;
+    if (!hasEnteredCreateData) return;
+
+    try {
+      const snapshot = buildDraftSnapshot();
+      localStorage.setItem(CREATE_DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+      setLastSavedAt(snapshot.savedAt);
+    } catch (e) {
+      console.error('Failed to auto-save estimate draft:', e);
+    }
+  }, [isOpen, mode, hasEnteredCreateData, buildDraftSnapshot]);
 
   // Project & Client selection handlers
   const handleClientChange = (selectedClientId) => {
@@ -511,67 +644,124 @@ export default function QuotationModal({
     }).format(amt || 0);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const buildValidatedPayload = () => {
     setError('');
 
     if (!clientId) {
       setError('Please select a client for this estimate.');
       setActiveTab('details');
-      return;
+      return null;
     }
 
     if (!title.trim()) {
       setError('Please provide a project/estimate title.');
       setActiveTab('details');
-      return;
+      return null;
     }
 
-    // Validate line items
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!it.description.trim()) {
         setError(`Please enter a description for item #${i + 1}.`);
         setActiveTab('pricing');
-        return;
+        return null;
       }
       if (Number(it.rate) <= 0) {
         setError(`Please enter a valid rate greater than zero for item #${i + 1}.`);
         setActiveTab('pricing');
-        return;
+        return null;
       }
     }
+
+    return {
+      client_id: clientId,
+      project_id: projectId || null,
+      title: title.trim(),
+      timeline: timeline.trim(),
+      project_type: projectType.trim(),
+      quotation_date: quotationDate,
+      ...(isInvoice ? { invoice_date: invoiceDate || null } : {}),
+      valid_until: validUntil || null,
+      discount_rate: discountType === 'percent' ? Number(discountRate) || 0 : 0,
+      discount_amount: discountType === 'flat' ? Number(flatDiscount) || 0 : calculations.discountAmount,
+      tax_rate: Number(taxRate) || 0,
+      terms_and_conditions: terms.trim() || null,
+      notes: notes.trim() || null,
+      scope_modules: scopeModules.filter(s => s.module.trim()),
+      third_party_costs: thirdPartyCosts.filter(t => t.service.trim()),
+      payment_milestones: paymentMilestones.filter(m => Number(m.percent) > 0),
+      items: items.map((it, idx) => ({
+        description: it.description.trim(),
+        quantity: Number(it.quantity) || 1,
+        rate: Number(it.rate) || 0,
+        discount_percent: Number(it.discount_percent) || 0,
+        tax_percent: Number(it.tax_percent) || 0,
+        sort_order: idx
+      }))
+    };
+  };
+
+  const handleDiscardDraft = () => {
+    try {
+      localStorage.removeItem(CREATE_DRAFT_STORAGE_KEY);
+    } catch (e) {
+      console.error('Failed to clear draft:', e);
+    }
+    setHasRestoredDraft(false);
+    setLastSavedAt(null);
+    setError('');
+    resetCreateForm(defaultClientId);
+    toast.info('Saved draft cleared. Started a fresh estimate.');
+  };
+
+  const handleSaveAndContinue = async () => {
+    if (mode === 'create') {
+      try {
+        const snapshot = buildDraftSnapshot();
+        localStorage.setItem(CREATE_DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+        setLastSavedAt(snapshot.savedAt);
+        setError('');
+        toast.success('Progress saved! You can continue filling the estimate safely.');
+      } catch (err) {
+        console.error('Error saving local draft:', err);
+        toast.error('Could not save draft in browser storage.');
+      }
+      return;
+    }
+
+    if (mode === 'edit' && quotation?.id) {
+      const payload = buildValidatedPayload();
+      if (!payload) return;
+
+      setSavingContinue(true);
+      try {
+        await quotationService.updateQuotation(quotation.id, payload);
+        setLastSavedAt(new Date().toISOString());
+        if (onSuccess) onSuccess();
+        toast.success(
+          isInvoice
+            ? `Invoice ${quotation.invoice_number || quotation.quotation_number} saved! Continue editing.`
+            : `Estimate ${quotation.quotation_number} saved! Continue editing.`
+        );
+      } catch (err) {
+        console.error('Error saving document:', err);
+        const msg = err.message || 'Failed to save progress.';
+        setError(msg);
+        toast.error(msg);
+      } finally {
+        setSavingContinue(false);
+      }
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const payload = buildValidatedPayload();
+    if (!payload) return;
 
     setLoading(true);
 
     try {
-      const payload = {
-        client_id: clientId,
-        project_id: projectId || null,
-        title: title.trim(),
-        timeline: timeline.trim(),
-        project_type: projectType.trim(),
-        quotation_date: quotationDate,
-        ...(isInvoice ? { invoice_date: invoiceDate || null } : {}),
-        valid_until: validUntil || null,
-        discount_rate: discountType === 'percent' ? Number(discountRate) || 0 : 0,
-        discount_amount: discountType === 'flat' ? Number(flatDiscount) || 0 : calculations.discountAmount,
-        tax_rate: Number(taxRate) || 0,
-        terms_and_conditions: terms.trim() || null,
-        notes: notes.trim() || null,
-        scope_modules: scopeModules.filter(s => s.module.trim()),
-        third_party_costs: thirdPartyCosts.filter(t => t.service.trim()),
-        payment_milestones: paymentMilestones.filter(m => Number(m.percent) > 0),
-        items: items.map((it, idx) => ({
-          description: it.description.trim(),
-          quantity: Number(it.quantity) || 1,
-          rate: Number(it.rate) || 0,
-          discount_percent: Number(it.discount_percent) || 0,
-          tax_percent: Number(it.tax_percent) || 0,
-          sort_order: idx
-        }))
-      };
-
       if (mode === 'revise') {
         await quotationService.reviseQuotation(quotation.id, payload);
         toast.success(`Revised Estimate (v${Number(quotation.version || 1) + 1}) created successfully!`);
@@ -584,6 +774,13 @@ export default function QuotationModal({
         );
       } else {
         const created = await quotationService.createQuotation(payload);
+        try {
+          localStorage.removeItem(CREATE_DRAFT_STORAGE_KEY);
+        } catch (err) {
+          console.error('Failed to remove saved draft:', err);
+        }
+        setHasRestoredDraft(false);
+        setLastSavedAt(null);
         toast.success(`Estimate ${created.data?.quotation_number || ''} generated successfully!`);
       }
 
@@ -604,7 +801,10 @@ export default function QuotationModal({
   const modalContent = (
     <div 
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={onClose}
+      onClick={() => {
+        if (mode === 'create' && hasEnteredCreateData) return;
+        onClose();
+      }}
     >
       <div 
         className="relative w-full max-w-5xl bg-white rounded-2xl erp-modal-panel border border-[#DFEAF2] overflow-hidden my-auto max-h-[94vh] flex flex-col animate-in fade-in zoom-in-95 duration-200"
@@ -716,6 +916,26 @@ export default function QuotationModal({
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1 bg-white">
+          {mode === 'create' && hasRestoredDraft && (
+            <div className="p-3 rounded-lg bg-[#EAF3FB] border border-[#0077B6]/25 text-xs text-[#19324D] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Save className="w-4 h-4 text-[#0077B6] shrink-0" />
+                <span>
+                  Unsaved estimate draft restored
+                  {lastSavedAt ? ` (${new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})` : ''}.
+                  You can continue right where you left off.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleDiscardDraft}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white hover:bg-red-50 text-[#0077B6] hover:text-red-600 border border-[#DFEAF2] font-semibold text-[11px] transition cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Start Fresh</span>
+              </button>
+            </div>
+          )}
           {error && (
             <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1353,23 +1573,50 @@ export default function QuotationModal({
           )}
 
           {/* Modal Footer Actions */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3 mt-4 shrink-0">
-            <div className="text-xs text-slate-500 font-medium">
-              Grand Total: <strong className="text-[#0077B6] font-mono text-sm">{formatCurrency(calculations.grandTotal)}</strong>
+          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 shrink-0">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="text-xs text-slate-500 font-medium">
+                Grand Total: <strong className="text-[#0077B6] font-mono text-sm">{formatCurrency(calculations.grandTotal)}</strong>
+              </div>
+              {lastSavedAt && (
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  Saved at {new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 flex-wrap justify-end">
               <button
                 type="button"
                 onClick={onClose}
-                disabled={loading}
+                disabled={loading || savingContinue}
                 className="px-4 py-2.5 bg-white hover:bg-[#F4F8FC] border border-[#DFEAF2] text-[#71869B] hover:text-[#19324D] font-semibold text-xs sm:text-sm rounded-lg shadow-xs transition cursor-pointer"
               >
                 Cancel
               </button>
+              {(mode === 'create' || mode === 'edit') && (
+                <button
+                  type="button"
+                  onClick={handleSaveAndContinue}
+                  disabled={loading || savingContinue}
+                  className="px-4 py-2.5 bg-[#EAF3FB] hover:bg-[#d8ebfa] border border-[#0077B6]/30 text-[#0077B6] font-bold text-xs sm:text-sm rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {savingContinue ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4" />
+                      <span>Save &amp; Continue</span>
+                    </>
+                  )}
+                </button>
+              )}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || savingContinue}
                 className="px-6 py-2.5 bg-gradient-to-r from-[#0077B6] to-[#4689C8] hover:from-[#005f92] hover:to-[#3475B2] text-white font-bold text-xs sm:text-sm rounded-lg shadow-md shadow-[#0077B6]/25 transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
