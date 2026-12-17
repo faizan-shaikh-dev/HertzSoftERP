@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import InvoiceDocument from '@/components/templates/InvoiceDocument';
-import { X, Printer, FileText } from 'lucide-react';
+import { X, Printer, FileText, Edit3 } from 'lucide-react';
 import GmailComposeButton from '@/components/GmailComposeButton';
 
-export default function TaxInvoiceModal({ isOpen, onClose, quotation }) {
+export default function TaxInvoiceModal({ isOpen, onClose, quotation, onEdit = null }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -70,6 +70,16 @@ export default function TaxInvoiceModal({ isOpen, onClose, quotation }) {
               subject={`Invoice ${invoiceNo} - ${quotation.title || 'Project'}`}
               body={`Hello ${quotation.client_name || 'there'},\n\nPlease find the tax invoice for ${quotation.title || 'your project'} in the attached document.\nInvoice: ${invoiceNo}\nTotal: INR ${Number(quotation.total_amount || 0).toLocaleString('en-IN')}\n\nPlease contact us if you need any clarification.\n\nRegards,\nHertzsoft\n\nSave this invoice as a PDF and attach it before sending.`}
             />
+            {onEdit && quotation.status !== 'Superseded' && (
+              <button
+                onClick={onEdit}
+                type="button"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg transition cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Invoice</span>
+              </button>
+            )}
             <button
               onClick={handlePrint}
               type="button"
