@@ -47,9 +47,11 @@ export default function QuotationModal({
   onClose,
   quotation = null,
   mode = 'create', // 'create' | 'edit' | 'revise'
+  documentType = 'estimate', // 'estimate' | 'invoice'
   defaultClientId = '',
   onSuccess
 }) {
+  const isInvoice = mode === 'edit' && documentType === 'invoice';
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState('details'); // 'details' | 'scope' | 'pricing' | 'thirdparty' | 'terms'
 
@@ -65,6 +67,7 @@ export default function QuotationModal({
   const [projectType, setProjectType] = useState('');
   const [timeline, setTimeline] = useState('');
   const [quotationDate, setQuotationDate] = useState(new Date().toISOString().slice(0, 10));
+  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
   const [validUntil, setValidUntil] = useState('');
 
   // Tab 2: Scope Modules
@@ -127,6 +130,13 @@ export default function QuotationModal({
         quotation.quotation_date
           ? quotation.quotation_date.slice(0, 10)
           : new Date().toISOString().slice(0, 10)
+      );
+setInvoiceDate(
+        quotation.invoice_date
+          ? quotation.invoice_date.slice(0, 10)
+          : (quotation.quotation_date
+            ? quotation.quotation_date.slice(0, 10)
+            : new Date().toISOString().slice(0, 10))
       );
 
       if (mode === 'revise') {
@@ -565,7 +575,11 @@ export default function QuotationModal({
         toast.success(`Revised Estimate (v${Number(quotation.version || 1) + 1}) created successfully!`);
       } else if (mode === 'edit') {
         await quotationService.updateQuotation(quotation.id, payload);
-        toast.success(`Estimate ${quotation.quotation_number} updated successfully!`);
+        toast.success(
+          isInvoice
+            ? `Invoice ${quotation.invoice_number || quotation.quotation_number} updated successfully!`
+            : `Estimate ${quotation.quotation_number} updated successfully!`
+        );
       } else {
         const created = await quotationService.createQuotation(payload);
         toast.success(`Estimate ${created.data?.quotation_number || ''} generated successfully!`);
@@ -604,6 +618,8 @@ export default function QuotationModal({
               <h3 className="text-base sm:text-lg font-bold text-[#19324D] tracking-tight m-0">
                 {mode === 'revise'
                   ? `Revise Estimate #${quotation?.quotation_number} (Create v${Number(quotation?.version || 1) + 1})`
+                  : isInvoice
+                  ? `Edit Invoice #${quotation?.invoice_number || quotation?.quotation_number}`
                   : mode === 'edit'
                   ? `Edit Estimate #${quotation?.quotation_number} (v${quotation?.version || 1})`
                   : 'New Commercial Estimate (HE26001)'}
@@ -611,6 +627,8 @@ export default function QuotationModal({
               <p className="text-xs text-[#71869B] mt-0.5">
                 {mode === 'revise'
                   ? 'Revisions allow updating rates and scope while archiving prior proposals in the audit ledger.'
+                  : isInvoice
+                  ? 'Update invoice date, due date, line items, discounts, GST/tax, and billing details.'
                   : 'Customize deliverables, line items, third-party costs, discounts, and payment terms.'}
               </p>
             </div>
@@ -719,11 +737,13 @@ export default function QuotationModal({
                       <span>Loading clients...</span>
                     </div>
                   ) : (
+                    <>
                     <select
                       required
+                        disabled={isInvoice}
                       value={clientId}
                       onChange={(e) => handleClientChange(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-lg border border-slate-300 focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/20 outline-none cursor-pointer"
+                        className="w-full px-3.5 py-2.5 bg-white text-slate-900 text-sm rounded-lg border border-slate-300 focus:border-[#0077B6] focus:ring-2 focus:ring-[#0077B6]/20 outline-none cursor-pointer disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed"
                     >
                       <option value="">-- Select Client --</option>
                       {clients.map((c) => (
@@ -732,6 +752,12 @@ export default function QuotationModal({
                         </option>
                       ))}
                     </select>
+                      {isInvoice && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Client account is locked on issued tax invoices.
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -823,20 +849,20 @@ export default function QuotationModal({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Estimate Date <span className="text-red-500 font-bold">*</span>
+                    {isInvoice ? 'Invoice Date' : 'Estimate Date'} <span className="text-red-500 font-bold">*</span>
                   </label>
                   <input
                     type="date"
                     required
-                    value={quotationDate}
-                    onChange={(e) => setQuotationDate(e.target.value)}
+                    value={isInvoice ? invoiceDate : quotationDate}
+                    onChange={(e) => (isInvoice ? setInvoiceDate(e.target.value) : setQuotationDate(e.target.value))}
                     className="w-full px-3 py-2 bg-white text-slate-900 text-xs rounded border border-slate-300 focus:border-[#0077B6] outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Valid Until <span className="text-red-500 font-bold">*</span>
+                    {isInvoice ? 'Due Date' : 'Valid Until'} <span className="text-red-500 font-bold">*</span>
                   </label>
                   <input
                     type="date"
@@ -1347,7 +1373,7 @@ export default function QuotationModal({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin text-white" />
-                    <span>Saving Estimate...</span>
+                    <span>{isInvoice ? 'Saving Invoice...' : 'Saving Estimate...'}</span>
                   </>
                 ) : (
                   <>
@@ -1355,6 +1381,8 @@ export default function QuotationModal({
                     <span>
                       {mode === 'revise'
                         ? `Save Revised Estimate (v${Number(quotation?.version || 1) + 1})`
+                        : isInvoice
+                        ? 'Update Invoice'
                         : mode === 'edit'
                         ? 'Update Estimate'
                         : 'Save & Issue Estimate'}
