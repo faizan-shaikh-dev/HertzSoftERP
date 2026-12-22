@@ -52,6 +52,19 @@ export const createRecord = async (req, res, next) => {
   }
 };
 
+export const createInvoice = async (req, res, next) => {
+  try {
+    const invoice = await domainHostingService.createDomainHostingInvoice(
+      req.params.id,
+      req.body || {},
+      req.user?.id
+    );
+    res.status(201).json({ success: true, data: invoice });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateRecord = async (req, res, next) => {
   try {
     const updated = await domainHostingService.updateDomainHostingRecord(req.params.id, req.body);

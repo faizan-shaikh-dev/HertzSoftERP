@@ -29,6 +29,16 @@ export async function migrateProjectsHostingSchema() {
     if (!quotationCols.some((c) => c.Field === 'invoice_date')) {
       await conn.query('ALTER TABLE quotations ADD COLUMN invoice_date DATE NULL AFTER invoice_number');
     }
+    const quotationColumnDefinitions = [
+      ['invoice_category', "VARCHAR(40) NOT NULL DEFAULT 'Project'"],
+      ['domain_hosting_record_id', 'CHAR(36) NULL'],
+      ['invoice_details', 'JSON NULL']
+    ];
+    for (const [column, definition] of quotationColumnDefinitions) {
+      if (!quotationCols.some((c) => c.Field === column)) {
+        await conn.query(`ALTER TABLE quotations ADD COLUMN ${column} ${definition}`);
+      }
+    }
     await conn.query(
       'UPDATE quotations SET invoice_date = quotation_date WHERE invoice_number IS NOT NULL AND invoice_date IS NULL'
     );

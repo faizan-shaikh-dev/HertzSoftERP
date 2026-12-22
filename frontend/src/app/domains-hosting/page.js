@@ -10,6 +10,8 @@ import domainHostingService from '@/services/domainHostingService';
 import { useAuth } from '@/context/AuthContext';
 import {
   DomainHostingModal,
+  DomainHostingInvoiceModal,
+  TaxInvoiceModal,
   ConfirmDeleteModal,
   BottomSheetModal,
   SheetSection,
@@ -34,7 +36,8 @@ import {
   Copy,
   ShieldCheck,
   Loader2,
-  Building2
+  Building2,
+  FileText
 } from 'lucide-react';
 
 function DomainsHostingContent() {
@@ -59,6 +62,8 @@ function DomainsHostingContent() {
   const [detailRecord, setDetailRecord] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionBusyId, setActionBusyId] = useState(null);
+  const [invoiceRecord, setInvoiceRecord] = useState(null);
+  const [previewInvoice, setPreviewInvoice] = useState(null);
 
   const fetchRecords = async (isManual = false) => {
     try {
@@ -674,6 +679,11 @@ function DomainsHostingContent() {
                                 onClick: () => handleRenewYear(item)
                               },
                               {
+                                label: 'Generate Invoice',
+                                icon: FileText,
+                                onClick: () => setInvoiceRecord(item)
+                              },
+                              {
                                 label: 'View Record & Logs',
                                 icon: Eye,
                                 dividerBefore: true,
@@ -736,6 +746,23 @@ function DomainsHostingContent() {
         loading={deleting}
       />
 
+      <DomainHostingInvoiceModal
+        isOpen={!!invoiceRecord}
+        record={invoiceRecord}
+        onClose={() => setInvoiceRecord(null)}
+        onIssued={(invoice) => {
+          setInvoiceRecord(null);
+          setDetailRecord(null);
+          if (invoice) setPreviewInvoice(invoice);
+          fetchRecords(false);
+        }}
+      />
+      <TaxInvoiceModal
+        isOpen={!!previewInvoice}
+        quotation={previewInvoice}
+        onClose={() => setPreviewInvoice(null)}
+      />
+
       {/* Detail & Client Notification Modal Sheet */}
       <BottomSheetModal
         isOpen={!!detailRecord}
@@ -774,6 +801,15 @@ function DomainsHostingContent() {
                   <span>Gmail Draft</span>
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setInvoiceRecord(detailRecord)}
+                disabled={Number(detailRecord.total_yearly_cost || 0) <= 0}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-[#0077B6] text-white hover:bg-[#005f92] cursor-pointer disabled:opacity-50"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Generate Invoice</span>
+              </button>
               <button
                 type="button"
                 onClick={() => handleRenewYear(detailRecord)}

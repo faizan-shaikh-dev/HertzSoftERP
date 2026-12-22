@@ -45,7 +45,7 @@ export const recordPayment = async (paymentData, userId) => {
           'SELECT id, client_id, total_cost FROM projects WHERE id = ? FOR UPDATE', [quotation.project_id]
         );
         project = projectRows[0] || null;
-      } else {
+      } else if (quotation.invoice_category !== 'Domain Hosting') {
         // Adopt a legacy project created manually for this exact estimate so
         // the new milestone flow does not create a duplicate for existing data.
         const [legacyProjects] = await connection.query(
@@ -129,7 +129,7 @@ export const recordPayment = async (paymentData, userId) => {
 
     let createdProjectId = null;
     let projectActivated = false;
-    if (quotation && !projectWasAlreadyLinked && projectTotal > 0) {
+    if (quotation && quotation.invoice_category !== 'Domain Hosting' && !projectWasAlreadyLinked && projectTotal > 0) {
       let milestones = quotation.payment_milestones || [];
       if (typeof milestones === 'string') {
         try { milestones = JSON.parse(milestones); } catch { milestones = []; }

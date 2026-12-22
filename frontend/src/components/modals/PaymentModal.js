@@ -140,6 +140,7 @@ export default function PaymentModal({ isOpen, onClose, project = null, prefille
 
   const kickoffAmount = (invoice) => {
     if (!invoice) return '';
+    if (invoice.invoice_category === 'Domain Hosting') return String(Number(invoice.total_amount || 0));
     let milestones = invoice.payment_milestones || [];
     if (typeof milestones === 'string') {
       try { milestones = JSON.parse(milestones); } catch { milestones = []; }

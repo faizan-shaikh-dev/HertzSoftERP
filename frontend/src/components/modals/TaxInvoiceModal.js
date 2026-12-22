@@ -70,7 +70,7 @@ export default function TaxInvoiceModal({ isOpen, onClose, quotation, onEdit = n
               subject={`Invoice ${invoiceNo} - ${quotation.title || 'Project'}`}
               body={`Hello ${quotation.client_name || 'there'},\n\nPlease find the tax invoice for ${quotation.title || 'your project'} in the attached document.\nInvoice: ${invoiceNo}\nTotal: INR ${Number(quotation.total_amount || 0).toLocaleString('en-IN')}\n\nPlease contact us if you need any clarification.\n\nRegards,\nHertzsoft\n\nSave this invoice as a PDF and attach it before sending.`}
             />
-            {onEdit && quotation.status !== 'Superseded' && (
+            {onEdit && quotation.invoice_category !== 'Domain Hosting' && quotation.status !== 'Superseded' && (
               <button
                 onClick={onEdit}
                 type="button"

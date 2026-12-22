@@ -38,6 +38,8 @@ export default function InvoiceDocument({ quotation, printable = false }) {
   const amountWords = quotation.amount_in_words || numberToIndianWords(grandTotal);
 
   const invoiceNumber = quotation.invoice_number || quotation.quotation_number?.replace('HE', 'HIN') || 'HIN26001';
+  const invoiceDetails = quotation.invoice_details || {};
+  const isDomainHostingInvoice = quotation.invoice_category === 'Domain Hosting';
 
   return (
     <div className={`printable-document w-full max-w-4xl mx-auto bg-white text-[#1e293b] font-sans ${printable ? 'px-5 py-4 sm:px-7 sm:py-5 shadow-none' : 'p-6 sm:p-8 shadow-lg rounded-xl border border-slate-200'}`}>
@@ -136,7 +138,7 @@ export default function InvoiceDocument({ quotation, printable = false }) {
             <div>
               <span className="text-slate-600">Contact No.:</span>{' '}
               <span className="text-slate-800 font-mono">
-                {quotation.client_phone ? `+91 ${quotation.client_phone.replace('+91', '').trim()}` : '+91 87654 10982'}
+                {quotation.client_phone ? `+91 ${quotation.client_phone.replace('+91', '').trim()}` : '-'}
               </span>
             </div>
             <div>
@@ -148,6 +150,32 @@ export default function InvoiceDocument({ quotation, printable = false }) {
           </div>
         </div>
       </div>
+
+      {isDomainHostingInvoice && (
+        <section className="mb-3.5 border border-slate-200 overflow-hidden break-inside-avoid">
+          <div className="bg-[#0077B6] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5">
+            Domain &amp; Hosting Details
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 bg-[#F1F5F9]/80 px-3 py-2.5 text-xs">
+            {[
+              ['Domain Name', invoiceDetails.domain_name],
+              ['Subscription ID', invoiceDetails.subscription_id],
+              ['Hosting Type', invoiceDetails.hosting_type],
+              ['Hosting Plan', invoiceDetails.hosting_plan],
+              ['Subscription Type', invoiceDetails.subscription_type],
+              ['Validity', invoiceDetails.validity],
+              ['Activation Date', invoiceDetails.activation_date && formatDate(invoiceDetails.activation_date)],
+              ['Domain Expiry', invoiceDetails.domain_expiry_date && formatDate(invoiceDetails.domain_expiry_date)],
+              ['Hosting Expiry', invoiceDetails.hosting_expiry_date && formatDate(invoiceDetails.hosting_expiry_date)]
+            ].filter(([, value]) => value).map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <span className="text-slate-500">{label}: </span>
+                <strong className="text-slate-900 break-words">{value}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 4. SERVICE / PRODUCT DETAILS TABLE */}
       <div className="mb-3.5">

@@ -50,11 +50,12 @@ export const getDashboardMetrics = async () => {
       pm.payment_method, 
       pm.payment_date, 
       pm.transaction_reference,
-      p.title AS project_title,
+      COALESCE(p.title, q.title) AS project_title,
       c.name AS client_name,
       c.company_name AS client_company
     FROM payments pm
-    JOIN projects p ON pm.project_id = p.id
+    LEFT JOIN projects p ON pm.project_id = p.id
+    LEFT JOIN quotations q ON q.invoice_number = pm.invoice_number
     JOIN clients c ON pm.client_id = c.id
     ORDER BY pm.created_at DESC 
     LIMIT 10

@@ -1,5 +1,8 @@
 import pool from '../models/db.js';
 import { createRequire } from 'module';
+import { generateEstimateNumber, generateInvoiceNumber } from '../utils/financeNumbering.js';
+import { logAudit } from '../utils/auditLogger.js';
+import { withTransaction } from '../utils/withTransaction.js';
 
 const require = createRequire(import.meta.url);
 
@@ -358,6 +361,131 @@ export const createDomainHostingRecord = async (data, userId) => {
     'SELECT * FROM domain_hosting_records ORDER BY created_at DESC LIMIT 1'
   );
   return await getDomainHostingById(created[0].id);
+};
+
+// Issue a standalone domain/hosting invoice while keeping it inside the shared
+// invoice and payment ledger. It deliberately has no project link.
+export const createDomainHostingInvoice = async (recordId, data, userId) => {
+  const invoiceDate = cleanDate(data.invoice_date) || new Date().toISOString().slice(0, 10);
+  const dateObj = new Date(`${invoiceDate}T12:00:00`);
+  dateObj.setDate(dateObj.getDate() + 15);
+  const dueDate = cleanDate(data.due_date) || dateObj.toISOString().slice(0, 10);
+  const taxRate = Number(data.tax_rate || 0);
+  if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+    const err = new Error('Tax rate must be between 0 and 100%.');
+    err.statusCode = 400;
+    err.code = 'VALIDATION_ERROR';
+    throw err;
+  }
+
+  let quotationId;
+  let invoiceNumber;
+  let subtotal = 0;
+  await withTransaction(async (connection) => {
+    const [rows] = await connection.query(
+      `SELECT dh.*, c.name AS client_name
+       FROM domain_hosting_records dh
+       JOIN clients c ON c.id = dh.client_id
+       WHERE dh.id = ? FOR UPDATE`,
+      [recordId]
+    );
+    const record = rows[0];
+    if (!record) {
+      const err = new Error('Domain/hosting record not found.');
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+
+    const items = [];
+    if (Number(record.domain_renewal_cost || 0) > 0) {
+      items.push({ description: 'Domain Renewal', quantity: 1, rate: Number(record.domain_renewal_cost) });
+    }
+    if (Number(record.hosting_renewal_cost || 0) > 0) {
+      items.push({ description: record.hosting_plan ? `Shared Web Hosting - ${record.hosting_plan}` : 'Shared Web Hosting', quantity: 1, rate: Number(record.hosting_renewal_cost) });
+    }
+    if (Number(record.maintenance_charge || 0) > 0) {
+      items.push({ description: 'Maintenance Service', quantity: 1, rate: Number(record.maintenance_charge) });
+    }
+    subtotal = Math.round(items.reduce((sum, item) => sum + item.rate * item.quantity, 0) * 100) / 100;
+    if (!items.length || subtotal <= 0) {
+      const err = new Error('Add a domain, hosting, or maintenance amount to this record before issuing its invoice.');
+      err.statusCode = 400;
+      err.code = 'INVOICE_AMOUNT_REQUIRED';
+      throw err;
+    }
+
+    const taxAmount = Math.round(subtotal * taxRate) / 100;
+    const totalAmount = Math.round((subtotal + taxAmount) * 100) / 100;
+    const quotationNumber = await generateEstimateNumber(invoiceDate, connection);
+    invoiceNumber = await generateInvoiceNumber(invoiceDate, connection);
+    const invoiceDetails = {
+      domain_name: record.domain_name,
+      subscription_id: String(data.subscription_id || '').trim(),
+      hosting_type: String(data.hosting_type || record.record_type || 'Domain & Hosting').trim(),
+      hosting_plan: String(data.hosting_plan || record.hosting_plan || '').trim(),
+      subscription_type: String(data.subscription_type || 'Renewal').trim(),
+      validity: String(data.validity || record.renewal_cycle || 'Yearly').trim(),
+      activation_date: cleanDate(data.activation_date) || cleanDate(record.purchase_date),
+      domain_expiry_date: cleanDate(data.domain_expiry_date) || cleanDate(record.domain_expiry_date),
+      hosting_expiry_date: cleanDate(data.hosting_expiry_date) || cleanDate(record.hosting_expiry_date)
+    };
+
+    const [insertResult] = await connection.query(
+      `INSERT INTO quotations
+        (quotation_number, version, client_id, project_id, title, quotation_date, invoice_number, invoice_date,
+         valid_until, timeline, project_type, status, subtotal, discount_rate, discount_amount, tax_rate,
+         tax_amount, total_amount, terms_and_conditions, notes, scope_modules, third_party_costs,
+         payment_milestones, created_by, invoice_category, domain_hosting_record_id, invoice_details)
+       VALUES (?, 1, ?, NULL, ?, ?, ?, ?, ?, ?, 'Domain & Hosting', 'Accepted', ?, 0, 0, ?, ?, ?, ?, ?, '[]', '[]', '[]', ?, 'Domain Hosting', ?, ?)` ,
+      [
+        quotationNumber,
+        record.client_id,
+        `${record.domain_name} domain and hosting`,
+        invoiceDate,
+        invoiceNumber,
+        invoiceDate,
+        dueDate,
+        invoiceDetails.validity,
+        subtotal,
+        taxRate,
+        taxAmount,
+        totalAmount,
+        'Payment is due by the date shown. Domain and hosting services are provided for the validity period listed in the service details.',
+        data.notes ? String(data.notes).trim() : null,
+        userId || null,
+        record.id,
+        JSON.stringify(invoiceDetails)
+      ]
+    );
+    quotationId = insertResult.insertId;
+
+    const [idRows] = await connection.query(
+      'SELECT id FROM quotations WHERE quotation_number = ? AND version = 1 ORDER BY created_at DESC LIMIT 1',
+      [quotationNumber]
+    );
+    quotationId = idRows[0]?.id;
+    if (!quotationId) throw new Error('Could not create the domain/hosting invoice.');
+
+    await connection.query(
+      `INSERT INTO quotation_items
+        (quotation_id, description, quantity, rate, discount_percent, tax_percent, amount, sort_order)
+       VALUES ?`,
+      [items.map((item, index) => [quotationId, item.description, item.quantity, item.rate, 0, 0, item.rate, index])]
+    );
+  });
+
+  await logAudit({
+    actor_user_id: userId,
+    action: 'DOMAIN_HOSTING_INVOICE_ISSUED',
+    entity_type: 'quotation',
+    entity_id: invoiceNumber,
+    summary: `Issued domain/hosting Invoice ${invoiceNumber} for ${recordId} (INR ${subtotal.toFixed(2)} before tax)`,
+    metadata: { invoice_number: invoiceNumber, domain_hosting_record_id: recordId, subtotal, tax_rate: taxRate }
+  });
+
+  const { getQuotationById } = await import('./quotation.service.js');
+  return getQuotationById(quotationId);
 };
 
 // 5. Update Domain & Hosting record

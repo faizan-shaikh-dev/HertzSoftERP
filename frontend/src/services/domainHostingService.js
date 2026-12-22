@@ -21,6 +21,11 @@ export const domainHostingService = {
     return response.data;
   },
 
+  generateInvoice: async (id, payload = {}) => {
+    const response = await api.post(`/domains-hosting/${id}/invoices`, payload);
+    return response.data;
+  },
+
   updateRecord: async (id, payload) => {
     const response = await api.put(`/domains-hosting/${id}`, payload);
     return response.data;

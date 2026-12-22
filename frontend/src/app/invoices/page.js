@@ -808,7 +808,7 @@ export default function InvoicesPage() {
               <CreditCard className="w-3.5 h-3.5" />
               <span>Record Payment</span>
             </Link>
-            {detailInvoice.status !== 'Superseded' && (
+            {detailInvoice.invoice_category !== 'Domain Hosting' && detailInvoice.status !== 'Superseded' && (
               <button
                 type="button"
                 onClick={() => {

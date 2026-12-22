@@ -284,6 +284,12 @@ export const getQuotationById = async (id) => {
     quotation.payment_milestones = typeof quotation.payment_milestones === 'string' ? JSON.parse(quotation.payment_milestones) : (quotation.payment_milestones || []);
   } catch (e) { quotation.payment_milestones = []; }
 
+  try {
+    quotation.invoice_details = typeof quotation.invoice_details === 'string'
+      ? JSON.parse(quotation.invoice_details)
+      : (quotation.invoice_details || {});
+  } catch (e) { quotation.invoice_details = {}; }
+
   // Fetch Line Items
   const [items] = await pool.query(
     'SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY sort_order ASC, id ASC',

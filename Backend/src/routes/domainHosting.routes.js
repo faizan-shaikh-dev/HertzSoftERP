@@ -4,6 +4,7 @@ import {
   getAlerts,
   getRecordById,
   createRecord,
+  createInvoice,
   updateRecord,
   renewRecord,
   notifyClient,
@@ -21,6 +22,7 @@ router.post('/run-alerts', triggerAlertScan);
 
 router.get('/', getRecords);
 router.post('/', createRecord);
+router.post('/:id/invoices', createInvoice);
 router.get('/:id', getRecordById);
 router.put('/:id', updateRecord);
 router.patch('/:id', updateRecord);
