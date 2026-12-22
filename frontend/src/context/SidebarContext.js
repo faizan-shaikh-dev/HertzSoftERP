@@ -8,7 +8,11 @@ const SidebarContext = createContext({
   setIsCollapsed: () => {},
   mobileOpen: false,
   setMobileOpen: () => {},
-  toggleMobile: () => {}
+  toggleMobile: () => {},
+  isFinanceOpen: false,
+  setIsFinanceOpen: () => {},
+  isHrOpen: false,
+  setIsHrOpen: () => {}
 });
 
 export function SidebarProvider({ children }) {
@@ -25,6 +29,8 @@ export function SidebarProvider({ children }) {
   });
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isFinanceOpen, setIsFinanceOpen] = useState(false);
+  const [isHrOpen, setIsHrOpen] = useState(false);
 
   const toggleCollapse = () => {
     setIsCollapsed((prev) => {
@@ -46,7 +52,11 @@ export function SidebarProvider({ children }) {
         setIsCollapsed,
         mobileOpen,
         setMobileOpen,
-        toggleMobile
+        toggleMobile,
+        isFinanceOpen,
+        setIsFinanceOpen,
+        isHrOpen,
+        setIsHrOpen
       }}
     >
       {children}

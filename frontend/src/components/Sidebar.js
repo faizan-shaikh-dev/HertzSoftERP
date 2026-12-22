@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useSidebar } from '@/context/SidebarContext';
 import { 
   LayoutDashboard, 
   Users, 
@@ -96,6 +97,7 @@ const HR_ITEMS = [
 
 export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggleCollapse }) {
   const pathname = usePathname();
+  const { isFinanceOpen, setIsFinanceOpen, isHrOpen, setIsHrOpen } = useSidebar();
   const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   useEffect(() => {
@@ -127,22 +129,19 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
   const effectiveCollapsed = isCollapsed && !isMobileViewport && !isOpen;
   
   const isFinanceActive = pathname.startsWith('/quotations') || pathname.startsWith('/invoices') || pathname.startsWith('/payments');
-  const [isFinanceOpen, setIsFinanceOpen] = useState(isFinanceActive);
-
   const isHrActive = pathname.startsWith('/hr') || pathname === '/certificates';
-  const [isHrOpen, setIsHrOpen] = useState(isHrActive);
 
   useEffect(() => {
-    if (pathname.startsWith('/quotations') || pathname.startsWith('/invoices') || pathname.startsWith('/payments')) {
+    if (isFinanceActive) {
       setIsFinanceOpen(true);
     }
-  }, [pathname]);
+  }, [isFinanceActive, setIsFinanceOpen]);
 
   useEffect(() => {
-    if (pathname.startsWith('/hr')) {
+    if (isHrActive) {
       setIsHrOpen(true);
     }
-  }, [pathname]);
+  }, [isHrActive, setIsHrOpen]);
 
   return (
     <>
@@ -277,7 +276,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               <>
                 <button
                   type="button"
-                  onClick={() => setIsFinanceOpen(!isFinanceOpen)}
+                  onClick={() => setIsFinanceOpen((open) => !open)}
                   className={`w-full flex items-center justify-between text-xs sm:text-sm rounded-lg transition-colors px-3.5 py-2.5 mx-0.5 cursor-pointer ${
                     isFinanceActive
                       ? 'bg-[#EAF3FB]/70 text-[#0077B6] font-bold'
@@ -377,7 +376,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed = false, onToggle
               <>
                 <button
                   type="button"
-                  onClick={() => setIsHrOpen(!isHrOpen)}
+                  onClick={() => setIsHrOpen((open) => !open)}
                   className={`w-full flex items-center justify-between text-xs sm:text-sm rounded-lg transition-colors px-3.5 py-2.5 mx-0.5 cursor-pointer ${
                     isHrActive
                       ? 'bg-[#EAF3FB]/70 text-[#0077B6] font-bold'
