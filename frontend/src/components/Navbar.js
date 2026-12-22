@@ -9,6 +9,9 @@ import { useAuth } from '@/context/AuthContext';
 import domainHostingService from '@/services/domainHostingService';
 import { EditProfileModal } from '@/components/modals';
 
+const alertSummaryCache = new Map();
+const ALERT_SUMMARY_CACHE_MS = 30_000;
+
 export default function Navbar({ 
   onMenuToggle, 
   onMobileToggle, 
@@ -26,11 +29,21 @@ export default function Navbar({
 
   useEffect(() => {
     let active = true;
-    const loadAlerts = async () => {
+    const cacheKey = user?.id || user?.email;
+    const loadAlerts = async (forceRefresh = false) => {
+      const cached = alertSummaryCache.get(cacheKey);
+      if (!forceRefresh && cached && Date.now() - cached.loadedAt < ALERT_SUMMARY_CACHE_MS) {
+        Promise.resolve().then(() => {
+          if (active) setAlertSummary(cached.data);
+        });
+        return;
+      }
+
       try {
         const res = await domainHostingService.getAlerts();
-        if (active && res?.success && res?.data) {
-          setAlertSummary(res.data);
+        if (res?.success && res?.data) {
+          alertSummaryCache.set(cacheKey, { data: res.data, loadedAt: Date.now() });
+          if (active) setAlertSummary(res.data);
         }
       } catch {
         // Ignore unauthenticated or transient background fetch errors
@@ -40,7 +53,7 @@ export default function Navbar({
       loadAlerts();
     }
     const handleRefreshAlerts = () => {
-      if (user) loadAlerts();
+      if (user) loadAlerts(true);
     };
     window.addEventListener('hertzsoft:refresh-alerts', handleRefreshAlerts);
     return () => {

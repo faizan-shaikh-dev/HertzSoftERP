@@ -21,7 +21,7 @@ export default function AppLayout({ children, title, allowedRoles, requiredRoles
         />
 
         {/* Main Panel Content Area: dynamically shifts margin based on isCollapsed */}
-        <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
+        <div className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-150 ease-out ${
           isCollapsed ? 'lg:pl-20' : 'lg:pl-64'
         }`}>
           {/* Top Sticky Header */}
