@@ -39,8 +39,11 @@ export const certificateService = {
   },
 
   // Download a branded digital PDF (separate from printing on physical letterhead).
-  downloadCertificatePdf: async (id) => {
-    const response = await api.get(`/certificates/${id}/pdf`, { responseType: 'blob' });
+  downloadCertificatePdf: async (id, letterhead = 'with') => {
+    const response = await api.get(`/certificates/${id}/pdf`, {
+      params: { letterhead },
+      responseType: 'blob'
+    });
     return response.data;
   },
 

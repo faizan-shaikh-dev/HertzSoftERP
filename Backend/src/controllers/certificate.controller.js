@@ -140,14 +140,21 @@ export const previewCertificateHtml = async (req, res, next) => {
 export const downloadCertificatePdf = async (req, res, next) => {
   try {
     const certificate = await certService.getCertificateById(req.params.id);
-    const html = await certService.getCertificateHtml(req.params.id);
+    let html = await certService.getCertificateHtml(req.params.id);
+    const includeLetterhead = req.query.letterhead !== 'without';
+    if (!includeLetterhead) {
+      html = html.replace(/<body([^>]*)>/i, (_match, attributes) =>
+        `<body${attributes} class="print-on-physical-letterhead">`
+      );
+    }
     const pdf = await renderCertificatePdf(html);
     const name = `${certificate.document_type || 'HR-Document'}-${certificate.certificate_number || 'document'}`
       .replace(/[^a-z0-9._-]+/gi, '-')
       .replace(/^-+|-+$/g, '');
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${name}.pdf"`);
+    const fileSuffix = includeLetterhead ? '' : '-without-letterhead';
+    res.setHeader('Content-Disposition', `attachment; filename="${name}${fileSuffix}.pdf"`);
     res.setHeader('Content-Length', pdf.length);
     res.setHeader('Cache-Control', 'private, no-store');
     return res.send(pdf);

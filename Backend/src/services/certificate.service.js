@@ -1165,7 +1165,7 @@ export const getCertificateHtml = async (id) => {
 
             <div style="margin-top: 6px;">
               Sincerely,<br>
-              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <div style="height: 50px;"></div>
               <strong>TAHSEEN S. GHATTE</strong><br>
               Chief Executive Officer
             </div>
@@ -1909,7 +1909,7 @@ export const getCertificateHtml = async (id) => {
       <body>
 
         <!-- PAGE 1: Offer cum Appointment of Internship -->
-        <div class="page">
+        <div class="page offer-letter-first-page">
           ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
           <div class="page-content">
             <div class="meta-row">
@@ -1945,7 +1945,7 @@ export const getCertificateHtml = async (id) => {
 
             <div style="margin-top: 6px;">
               Sincerely,<br>
-              ${stampSrc ? `<img src="${stampSrc}" class="ceo-stamp-img" alt="Official Stamp & Signature" />` : '<div style="height: 50px;"></div>'}
+              <div style="height: 50px;"></div>
               <strong>TAHSEEN S. GHATTE</strong><br>
               Chief Executive Officer
             </div>
