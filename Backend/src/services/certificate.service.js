@@ -746,6 +746,11 @@ export const getCertificateHtml = async (id) => {
       color: #000000;
     }
 
+    /* Keep the first offer letter's reference and recipient below the printed letterhead artwork. */
+    .offer-letter-first-page .meta-row {
+      margin-top: 8mm;
+    }
+
     .candidate-address-box {
       font-size: 12.8px;
       line-height: 1.35;
@@ -1125,7 +1130,7 @@ export const getCertificateHtml = async (id) => {
       <body>
 
         <!-- PAGE 1: Offer cum Appointment Letter -->
-        <div class="page">
+        <div class="page offer-letter-first-page">
           ${letterheadBg ? `<img src="${letterheadBg}" class="letterhead-bg" alt="Hertzsoft Letterhead" />` : ''}
           <div class="page-content">
             <div class="meta-row">
